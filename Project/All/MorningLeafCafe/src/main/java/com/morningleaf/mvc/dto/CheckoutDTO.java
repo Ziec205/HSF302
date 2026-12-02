@@ -1,0 +1,65 @@
+package com.morningleaf.mvc.dto;
+
+import jakarta.validation.constraints.*;
+import com.morningleaf.mvc.entity.PaymentMethod;
+import org.springframework.format.annotation.DateTimeFormat;
+import java.time.LocalDate;
+
+/** Checkout form (F-CU05, F-CU06, F-CU07). */
+public class CheckoutDTO {
+
+    @NotNull(message = "Please choose a pickup date")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate pickupDate;
+
+    @NotNull(message = "Please choose a pickup slot")
+    private Integer slotId;
+
+    @NotNull(message = "Please choose a payment method")
+    private PaymentMethod paymentMethod;
+
+    @Size(max = 500, message = "Note must not exceed 500 characters")
+    private String note;
+
+    private String checkoutToken;
+
+    public LocalDate getPickupDate() {
+        return pickupDate;
+    }
+
+    public void setPickupDate(LocalDate pickupDate) {
+        this.pickupDate = pickupDate;
+    }
+
+    public Integer getSlotId() {
+        return slotId;
+    }
+
+    public void setSlotId(Integer slotId) {
+        this.slotId = slotId;
+    }
+
+    public PaymentMethod getPaymentMethod() {
+        return paymentMethod;
+    }
+
+    public void setPaymentMethod(PaymentMethod paymentMethod) {
+        this.paymentMethod = paymentMethod;
+    }
+
+    public String getNote() {
+        return note;
+    }
+
+    public void setNote(String note) {
+        this.note = note == null ? null : note.trim();
+    }
+
+    public String getCheckoutToken() {
+        return checkoutToken;
+    }
+
+    public void setCheckoutToken(String checkoutToken) {
+        this.checkoutToken = checkoutToken == null ? null : checkoutToken.trim();
+    }
+}
