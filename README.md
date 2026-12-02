@@ -1,8 +1,8 @@
 # HSF302 – Working with Spring Framework
 
-Kho lưu trữ học tập cho môn **HSF302 – Working with Spring Framework** (3 tín chỉ, tiên quyết: PRJ301).
+Kho lưu trữ học tập và Group Project của môn **HSF302 – Working with Spring Framework** (3 tín chỉ, tiên quyết: PRJ301).
 
-Nội dung môn học: **JPA/Hibernate**, **Spring Framework** (IoC/DI, AOP), **Spring Boot**, **Spring Data JPA**, **Spring MVC / Thymeleaf** và **JavaFX** để xây dựng ứng dụng desktop.
+Group Project: **Morning Leaf Cafe – Coffee and Breakfast Ordering System**, hệ thống đặt cà phê và đồ ăn sáng cho chuỗi nhiều chi nhánh (đề tài #5).
 
 ## Môi trường
 
@@ -10,46 +10,83 @@ Nội dung môn học: **JPA/Hibernate**, **Spring Framework** (IoC/DI, AOP), **
 |---|---|
 | JDK | 21 |
 | IDE | IntelliJ IDEA |
-| Build | Maven |
-| ORM | Jakarta Persistence 3.1 / Hibernate 6.x |
-| Framework | Spring Framework 6 / Spring Boot 3 |
+| Build | Maven (Maven Wrapper đi kèm project) |
+| Framework | Spring Boot 4.0.9 (Spring MVC, Spring Data JPA, Spring Security, Validation) |
+| View | Thymeleaf + Tailwind (theo thiết kế Morning Leaf) + Three.js |
+| ORM | Hibernate / Jakarta Persistence |
 | CSDL | Microsoft SQL Server |
-| UI desktop | JavaFX + Scene Builder 23 |
 
 ## Cấu trúc thư mục
 
 ```
 HSF302/
-├── Document/                 # Tài liệu môn học (chỉ lưu cục bộ, không đẩy lên repo)
-│   └── Slides/               # Slide bài giảng Chapter 00 → 09
-├── Project/                  # Mã nguồn bài tập, lab, assignment, group project
+├── Business Plan/
+│   └── Business_Plan.md            # Kế hoạch nghiệp vụ: vai trò, quy tắc BR01–BR26, chống bơm đơn S1–S9, kiến trúc
+├── Conceptual DB/
+│   ├── Conceptual_DB.drawio        # ERD khái niệm: 10 thực thể, 17 quan hệ
+│   └── Conceptual_DB.png
+├── Project/
+│   ├── All/MorningLeafCafe/        # Source code Spring Boot của Group Project
+│   ├── FE/                         # Thiết kế giao diện có sẵn (HTML) cho các màn hình khách hàng
+│   └── Phan_Cong_Nhiem_Vu.xlsx     # Phân công nhiệm vụ chi tiết cho 5 thành viên
+├── Tes_Exam/                       # Bài luyện đề Practical Exam
+├── Document/                       # Slide môn học (chỉ lưu cục bộ)
 └── README.md
 ```
 
-### Quy ước tổ chức mã nguồn trong `Project/`
-
-Mỗi bài là một Maven project riêng, đặt trong `Project/<TênBài>/`, theo kiến trúc phân lớp giống các demo trên slide:
+### Cấu trúc package của project
 
 ```
-<TênBài>/
-├── pom.xml
-└── src/main/
-    ├── java/<package>/
-    │   ├── pojo/          # Entity (@Entity, @Table, @Id, quan hệ @OneToMany/@ManyToMany…)
-    │   ├── dao/           # Truy cập dữ liệu bằng EntityManager (bài JPA thuần)
-    │   ├── repository/    # Repository interface (+ Impl, hoặc extends JpaRepository)
-    │   ├── service/       # Service interface + ServiceImpl (business logic)
-    │   └── controller/    # Spring MVC Controller hoặc JavaFX Controller
-    └── resources/
-        ├── META-INF/persistence.xml   # (JPA thuần)
-        ├── application.properties     # (Spring Boot)
-        ├── templates/ | static/       # (Thymeleaf)
-        └── *.fxml, *.css              # (JavaFX)
+com.morningleaf.mvc
+├── MorningLeafCafeApplication.java
+├── entity        # JPA entity + enum (Branch, Account, Category, MenuItem, Combo, PickupSlot, Order, Payment, ...)
+├── repository    # Spring Data JPA repository
+├── service       # Interface service
+│   └── impl      # Cài đặt service (business rules)
+├── controller    # @Controller (admin / manager / staff / customer)
+├── dto           # Form object + Bean Validation
+├── config        # SecurityConfig, AppSettings, dữ liệu mẫu
+└── exception     # BusinessException, @ControllerAdvice
 ```
 
-Luồng gọi: `Controller → Service → Repository/DAO → Database`.
+Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
-## Lộ trình nội dung
+## Vai trò trong hệ thống
+
+| Vai trò | Phụ trách |
+|---|---|
+| Admin | Quản lý toàn bộ chi nhánh, tạo Branch Manager, menu chung, combo, báo cáo toàn chuỗi |
+| Branch Manager | Quản lý 1 chi nhánh: tạo Staff, menu và quota chi nhánh, khung giờ, duyệt đơn lớn |
+| Staff | Xử lý đơn của chi nhánh, xác nhận thanh toán, báo hết món |
+| Customer | Chọn chi nhánh, đặt đồ ăn sáng / đồ uống / combo, chọn khung giờ nhận, thanh toán QR |
+
+## Nhóm và nhánh làm việc
+
+| Thành viên | Nhánh Git | Phạm vi |
+|---|---|---|
+| Việt (trưởng nhóm) | `Viet` (nhánh tích hợp) | Bảo mật, tài khoản, layout chung, dữ liệu mẫu, tích hợp |
+| Gia Long | `GiaLong` | Admin: chi nhánh, danh mục, món, combo |
+| Phúc | `Phuc` | Trang chủ Three.js, menu chi nhánh, chi tiết món, giỏ hàng |
+| Gia Anh | `GiaAnh` | Khung giờ, checkout, luồng trạng thái đơn, đơn của khách |
+| Tiến Phát | `TienPhat` | Thanh toán, màn hình nhân viên, duyệt đơn lớn, báo cáo |
+
+Chi tiết từng nhiệm vụ (file cần tạo, cách làm, quy tắc nghiệp vụ, tiêu chí hoàn thành) nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](Project/Phan_Cong_Nhiem_Vu.xlsx). Mỗi thành viên làm trên nhánh của mình rồi tạo Pull Request vào nhánh `Viet`.
+
+## Chạy project
+
+1. Tạo database trong SQL Server:
+   ```sql
+   CREATE DATABASE MorningLeafCafeDB;
+   ```
+2. Sửa `spring.datasource.username` / `password` trong `Project/All/MorningLeafCafe/src/main/resources/application.properties` cho đúng máy của bạn.
+3. Mở thư mục `Project/All/MorningLeafCafe` bằng IntelliJ và chạy `MorningLeafCafeApplication`, hoặc:
+   ```
+   cd Project/All/MorningLeafCafe
+   mvnw spring-boot:run
+   ```
+4. Mở http://localhost:8080/
+
+## Lộ trình nội dung môn học
 
 | Chương | Chủ đề |
 |---|---|
@@ -61,8 +98,8 @@ Luồng gọi: `Controller → Service → Repository/DAO → Database`.
 | 05 | Spring MVC (Controller, Model, View, Validation, i18n) |
 | 06 | Spring Web Development (Thymeleaf, REST, Security, WebFlux) |
 | 07 | Ứng dụng CRUD với Spring Boot + Spring Data JPA + Thymeleaf |
-| 08 | Giới thiệu JavaFX (Stage, Scene, FXML, Layout, Controls) |
-| 09 | Ứng dụng JavaFX + JPA (Student Management System) |
+| 08 | Giới thiệu JavaFX |
+| 09 | Ứng dụng JavaFX + JPA |
 
 ## Đánh giá
 
@@ -75,13 +112,3 @@ Luồng gọi: `Controller → Service → Repository/DAO → Database`.
 | Final Exam – lý thuyết (FE) | 30% |
 
 Điều kiện qua môn: mọi thành phần on-going > 0, **PE ≥ 4**, **FE ≥ 4** và **tổng ≥ 5**.
-
-## Tài liệu tham khảo
-
-- [Spring Data JPA Reference](https://docs.spring.io/spring-data/jpa/reference/jpa.html)
-- [Spring Framework – Core Technologies](https://docs.spring.io/spring-framework/reference/core.html)
-- [Spring Framework Essentials – Spring Academy](https://spring.academy/courses/spring-framework-essentials)
-- [Spring Framework Specialization – Coursera](https://www.coursera.org/specializations/spring-framework)
-- [OpenJFX Docs](https://openjfx.io/openjfx-docs/)
-- [Spring 6 & Spring Boot 3 for Beginners – Udemy](https://www.udemy.com/course/learn-spring-boot/)
-- *Beginning Spring Data* – Andres Sacco, Apress, 2022
