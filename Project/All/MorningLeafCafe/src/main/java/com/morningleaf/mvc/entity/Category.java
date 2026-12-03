@@ -1,11 +1,18 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
 
+/** Dish category, managed by Admin for the whole system (Classifies). */
 @Entity
 @Table(name = "categories")
 public class Category {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "category_id")
@@ -17,6 +24,9 @@ public class Category {
     @Enumerated(EnumType.STRING)
     @Column(name = "type", length = 30, nullable = false)
     private CategoryType type;
+
+    @Column(name = "description", length = 255)
+    private String description;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -45,6 +55,14 @@ public class Category {
         this.type = type;
     }
 
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description;
+    }
+
     public boolean isActive() {
         return active;
     }
@@ -52,5 +70,4 @@ public class Category {
     public void setActive(boolean active) {
         this.active = active;
     }
-
 }

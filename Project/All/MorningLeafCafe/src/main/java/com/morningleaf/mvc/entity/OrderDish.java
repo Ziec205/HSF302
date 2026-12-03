@@ -1,12 +1,21 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.math.BigDecimal;
 
+/** Contains Item: single dishes in an order, price frozen at order time. */
 @Entity
-@Table(name = "order_items")
-public class OrderItem {
-
+@Table(name = "order_dishes")
+public class OrderDish {
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id")
@@ -17,8 +26,8 @@ public class OrderItem {
     private Order order;
 
     @ManyToOne(fetch = FetchType.EAGER)
-    @JoinColumn(name = "item_id", nullable = false)
-    private MenuItem menuItem;
+    @JoinColumn(name = "dish_id", nullable = false)
+    private Dish dish;
 
     @Column(name = "quantity", nullable = false)
     private int quantity;
@@ -42,12 +51,12 @@ public class OrderItem {
         this.order = order;
     }
 
-    public MenuItem getMenuItem() {
-        return menuItem;
+    public Dish getDish() {
+        return dish;
     }
 
-    public void setMenuItem(MenuItem menuItem) {
-        this.menuItem = menuItem;
+    public void setDish(Dish dish) {
+        this.dish = dish;
     }
 
     public int getQuantity() {
@@ -66,8 +75,8 @@ public class OrderItem {
         this.unitPrice = unitPrice;
     }
 
+
     public BigDecimal getLineTotal() {
         return unitPrice.multiply(BigDecimal.valueOf(quantity));
     }
-
 }

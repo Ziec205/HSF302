@@ -5,7 +5,7 @@ import java.io.Serializable;
 /** One cart line: a menu item or a combo, with a quantity. */
 public class CartLine implements Serializable {
 
-    public enum Type { ITEM, COMBO }
+    public enum Type { DISH, COMBO }
 
     private Type type;
     private Integer refId;

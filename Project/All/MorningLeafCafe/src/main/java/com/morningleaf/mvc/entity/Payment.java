@@ -1,13 +1,24 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
+/** has: money in (DEPOSIT/FULL/REMAINING) or out (REFUND) for an order. */
 @Entity
 @Table(name = "payments")
 public class Payment {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "payment_id")
@@ -34,6 +45,11 @@ public class Payment {
 
     @Column(name = "transaction_code", length = 50)
     private String transactionCode;
+
+    /** Staff/Manager who confirmed the payment or paid the refund. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "processed_by")
+    private Account processedBy;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt = LocalDateTime.now();
@@ -100,6 +116,14 @@ public class Payment {
         this.transactionCode = transactionCode;
     }
 
+    public Account getProcessedBy() {
+        return processedBy;
+    }
+
+    public void setProcessedBy(Account processedBy) {
+        this.processedBy = processedBy;
+    }
+
     public LocalDateTime getCreatedAt() {
         return createdAt;
     }
@@ -123,5 +147,4 @@ public class Payment {
     public void setNote(String note) {
         this.note = note;
     }
-
 }

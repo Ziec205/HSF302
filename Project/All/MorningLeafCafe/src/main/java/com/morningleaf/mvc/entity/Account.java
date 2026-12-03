@@ -1,12 +1,23 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.time.LocalDateTime;
 
+/** Login account for every role (Admin, Manager, Staff, Customer). */
 @Entity
 @Table(name = "accounts")
 public class Account {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "account_id")
@@ -35,9 +46,15 @@ public class Account {
     @Column(name = "status", length = 30, nullable = false)
     private AccountStatus status = AccountStatus.ACTIVE;
 
+    /** Work place of a Staff (Works At) or the branch a Manager runs. Null for Admin and Customer. */
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "branch_id")
     private Branch branch;
+
+    /** Staff only: the Manager this staff reports to (Manager creates Staff). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "manager_id")
+    private Account manager;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "created_by")
@@ -127,6 +144,14 @@ public class Account {
         this.branch = branch;
     }
 
+    public Account getManager() {
+        return manager;
+    }
+
+    public void setManager(Account manager) {
+        this.manager = manager;
+    }
+
     public Account getCreatedBy() {
         return createdBy;
     }
@@ -167,8 +192,8 @@ public class Account {
         this.createdAt = createdAt;
     }
 
+
     public boolean isLocked() {
         return status == AccountStatus.LOCKED;
     }
-
 }

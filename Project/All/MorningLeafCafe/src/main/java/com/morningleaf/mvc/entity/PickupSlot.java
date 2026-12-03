@@ -1,13 +1,22 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 
+/** Opens: a daily pickup time window of a branch with its capacity. */
 @Entity
 @Table(name = "pickup_slots")
 public class PickupSlot {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "slot_id")
@@ -88,10 +97,9 @@ public class PickupSlot {
         this.active = active;
     }
 
-    /** e.g. "08:15 AM - 08:30 AM" (design system format). */
+
     public String getLabel() {
         DateTimeFormatter f = DateTimeFormatter.ofPattern("hh:mm a");
         return startTime.format(f) + " \u2013 " + endTime.format(f);
     }
-
 }

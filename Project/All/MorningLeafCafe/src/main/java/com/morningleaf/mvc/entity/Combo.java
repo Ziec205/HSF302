@@ -1,21 +1,37 @@
 package com.morningleaf.mvc.entity;
 
-import jakarta.persistence.*;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
+/** Combo of dishes created by a Manager for his own branch only (Sells combo). */
 @Entity
-@Table(name = "combos")
+@Table(name = "combos", uniqueConstraints = {@UniqueConstraint(columnNames = {"branch_id", "combo_name"})})
 public class Combo {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "combo_id")
     private Integer comboId;
 
-    @Column(name = "combo_name", nullable = false, unique = true, length = 100)
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "branch_id", nullable = false)
+    private Branch branch;
+
+    @Column(name = "combo_name", nullable = false, length = 100)
     private String comboName;
 
     @Column(name = "description", length = 500)
@@ -36,8 +52,13 @@ public class Combo {
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
 
+    /** Manager who created the combo (Manages combo). */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "created_by")
+    private Account createdBy;
+
     @OneToMany(mappedBy = "combo", cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
-    private List<ComboItem> items = new ArrayList<>();
+    private List<ComboDish> items = new ArrayList<>();
 
     public Integer getComboId() {
         return comboId;
@@ -45,6 +66,14 @@ public class Combo {
 
     public void setComboId(Integer comboId) {
         this.comboId = comboId;
+    }
+
+    public Branch getBranch() {
+        return branch;
+    }
+
+    public void setBranch(Branch branch) {
+        this.branch = branch;
     }
 
     public String getComboName() {
@@ -103,19 +132,28 @@ public class Combo {
         this.active = active;
     }
 
-    public List<ComboItem> getItems() {
+    public Account getCreatedBy() {
+        return createdBy;
+    }
+
+    public void setCreatedBy(Account createdBy) {
+        this.createdBy = createdBy;
+    }
+
+    public List<ComboDish> getItems() {
         return items;
     }
 
-    public void setItems(List<ComboItem> items) {
+    public void setItems(List<ComboDish> items) {
         this.items = items;
     }
 
-    /** BR08: original price = sum of item price x quantity. */
+
+    /** BR08: original price = sum of dish price x quantity. */
     public BigDecimal getOriginalPrice() {
         BigDecimal total = BigDecimal.ZERO;
-        for (ComboItem ci : items) {
-            total = total.add(ci.getMenuItem().getPrice().multiply(BigDecimal.valueOf(ci.getQuantity())));
+        for (ComboDish cd : items) {
+            total = total.add(cd.getDish().getPrice().multiply(BigDecimal.valueOf(cd.getQuantity())));
         }
         return total;
     }
@@ -130,5 +168,4 @@ public class Combo {
                 && (startDate == null || !day.isBefore(startDate))
                 && (endDate == null || !day.isAfter(endDate));
     }
-
 }

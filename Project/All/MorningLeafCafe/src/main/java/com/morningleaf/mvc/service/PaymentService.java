@@ -2,8 +2,9 @@ package com.morningleaf.mvc.service;
 
 import com.morningleaf.mvc.dto.*;
 import com.morningleaf.mvc.entity.*;
+import java.util.List;
 
-/** Payments of an order: deposit, full, remaining and refund (8.6, BR19-BR26). */
+/** Payments of an order: deposit, full, remaining and refund (8.6, BR19-BR26, BR31). */
 public interface PaymentService {
 
     /** Customer submits the bank / e-wallet transaction code for the pending payment. */
@@ -17,8 +18,14 @@ public interface PaymentService {
     /** Staff receives money at the counter for what is still owed (FULL or REMAINING). */
     void recordCounterPayment(Account user, Integer orderId, PaymentMethod method, String transactionCode);
 
-    /** Refunds everything paid so far (BR23). */
-    void refundAll(Order order, Account by, String reason);
+    /** BR31: creates a PENDING refund row and sets the order to REFUND_PENDING. */
+    void requestRefund(Order order, Account by, java.math.BigDecimal amount, String reason);
+
+    /** Staff/Manager pays the refund back; order becomes REFUNDED. */
+    void completeRefund(Account user, Integer paymentId, String transactionCode);
+
+    /** Refunds waiting to be paid back at a branch. */
+    List<Payment> findPendingRefunds(Branch branch);
 
     void cancelPending(Order order);
 

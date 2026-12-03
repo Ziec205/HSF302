@@ -4,19 +4,27 @@ import com.morningleaf.mvc.dto.*;
 import com.morningleaf.mvc.entity.*;
 import java.util.List;
 
-/** Branches managed by the Admin (F-AD01, F-AD02). */
+/** Branches managed by the Admin (F-AD01, F-AD02, BR27). */
 public interface BranchService {
 
     List<Branch> findAll();
 
+    /** Branches that take new orders (status OPEN). */
     List<Branch> findOpen();
 
     Branch getById(Integer id);
 
-    Branch save(BranchDTO dto);
+    Branch save(Account admin, BranchDTO dto);
 
-    /** BR05: a branch can only be closed when it has no open orders. */
-    void setOpen(Integer branchId, boolean open);
+    /** Pause / resume new orders; orders already placed still go on. */
+    void setTemporarilyClosed(Integer branchId, boolean closed);
+
+    /**
+     * BR27 - close a branch for good (soft delete, the row is never removed):
+     * cancel and refund its active orders with a compensation voucher, stop its recurring plans,
+     * deactivate its combos and slots, unassign the Manager, move or lock its Staff.
+     */
+    void closeBranch(Account admin, BranchCloseDTO dto);
 
     BranchDTO toDto(Branch branch);
 

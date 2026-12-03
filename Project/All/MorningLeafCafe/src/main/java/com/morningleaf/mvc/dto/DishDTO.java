@@ -3,14 +3,14 @@ package com.morningleaf.mvc.dto;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 
-/** Create / edit a master menu item (F-AD04). */
-public class MenuItemDTO {
+/** Create / edit a dish in the system catalogue (F-AD04). */
+public class DishDTO {
 
-    private Integer itemId;
+    private Integer dishId;
 
-    @NotBlank(message = "Item name is required")
-    @Size(max = 100, message = "Item name must not exceed 100 characters")
-    private String itemName;
+    @NotBlank(message = "Dish name is required")
+    @Size(max = 100, message = "Dish name must not exceed 100 characters")
+    private String dishName;
 
     @Size(max = 500, message = "Description must not exceed 500 characters")
     private String description;
@@ -21,27 +21,27 @@ public class MenuItemDTO {
     private BigDecimal price;
 
     @Size(max = 500, message = "Image URL is too long")
-    private String imageUrl;
+    private String thumbnailUrl;
 
     @NotNull(message = "Category is required")
     private Integer categoryId;
 
     private boolean active = true;
 
-    public Integer getItemId() {
-        return itemId;
+    public Integer getDishId() {
+        return dishId;
     }
 
-    public void setItemId(Integer itemId) {
-        this.itemId = itemId;
+    public void setDishId(Integer dishId) {
+        this.dishId = dishId;
     }
 
-    public String getItemName() {
-        return itemName;
+    public String getDishName() {
+        return dishName;
     }
 
-    public void setItemName(String itemName) {
-        this.itemName = itemName == null ? null : itemName.trim();
+    public void setDishName(String dishName) {
+        this.dishName = dishName == null ? null : dishName.trim();
     }
 
     public String getDescription() {
@@ -60,12 +60,12 @@ public class MenuItemDTO {
         this.price = price;
     }
 
-    public String getImageUrl() {
-        return imageUrl;
+    public String getThumbnailUrl() {
+        return thumbnailUrl;
     }
 
-    public void setImageUrl(String imageUrl) {
-        this.imageUrl = imageUrl == null ? null : imageUrl.trim();
+    public void setThumbnailUrl(String thumbnailUrl) {
+        this.thumbnailUrl = thumbnailUrl == null ? null : thumbnailUrl.trim();
     }
 
     public Integer getCategoryId() {

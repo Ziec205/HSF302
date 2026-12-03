@@ -23,6 +23,10 @@ public class CheckoutDTO {
 
     private String checkoutToken;
 
+    /** Optional PUBLIC code or code of a PERSONAL voucher in the wallet. */
+    @Size(max = 50, message = "Voucher code is too long")
+    private String voucherCode;
+
     public LocalDate getPickupDate() {
         return pickupDate;
     }
@@ -61,5 +65,13 @@ public class CheckoutDTO {
 
     public void setCheckoutToken(String checkoutToken) {
         this.checkoutToken = checkoutToken == null ? null : checkoutToken.trim();
+    }
+
+    public String getVoucherCode() {
+        return voucherCode;
+    }
+
+    public void setVoucherCode(String voucherCode) {
+        this.voucherCode = voucherCode == null || voucherCode.isBlank() ? null : voucherCode.trim();
     }
 }

@@ -12,6 +12,24 @@ import java.math.BigDecimal;
 @Component
 public class AppSettings {
 
+    @Value("${app.order.pre-order-min-hours}")
+    private int preOrderMinHours;
+
+    @Value("${app.order.pre-order-discount-percent}")
+    private int preOrderDiscountPercent;
+
+    @Value("${app.order.late-grace-minutes}")
+    private int lateGraceMinutes;
+
+    @Value("${app.order.free-cancel-hours}")
+    private int freeCancelHours;
+
+    @Value("${app.order.recurring-generate-days-ahead}")
+    private int recurringGenerateDaysAhead;
+
+    @Value("${app.upload.dir}")
+    private String uploadDir;
+
     @Value("${app.order.normal-max-items}")
     private int normalMaxItems;
 
@@ -101,5 +119,29 @@ public class AppSettings {
 
     public int getCheckoutRateWindowMinutes() {
         return checkoutRateWindowMinutes;
+    }
+
+    public int getPreOrderMinHours() {
+        return preOrderMinHours;
+    }
+
+    public int getPreOrderDiscountPercent() {
+        return preOrderDiscountPercent;
+    }
+
+    public int getLateGraceMinutes() {
+        return lateGraceMinutes;
+    }
+
+    public int getFreeCancelHours() {
+        return freeCancelHours;
+    }
+
+    public int getRecurringGenerateDaysAhead() {
+        return recurringGenerateDaysAhead;
+    }
+
+    public String getUploadDir() {
+        return uploadDir;
     }
 }

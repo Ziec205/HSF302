@@ -5,9 +5,10 @@ import com.morningleaf.mvc.entity.*;
 import java.time.LocalDate;
 import java.util.List;
 
-/** Order placement and the status workflow (BR10-BR18, Business Plan 9). */
+/** Order placement and the status workflow (BR10-BR18, BR28-BR31). */
 public interface OrderService {
 
+    /** One order = one branch (BR28). Applies pre-order discount and voucher. */
     Order checkout(Account customer, Cart cart, CheckoutDTO dto);
 
     Order getById(Integer id);
@@ -28,9 +29,13 @@ public interface OrderService {
 
     List<Order> findAll();
 
+    /** Customer cancels; refund rule depends on how close to pickup time (BR31). */
     void cancelByCustomer(Account customer, Integer orderId);
 
-    /** Staff moves an order forward (Confirmed -> Preparing -> Ready -> Completed / No-show). */
+    /** Store cancels (out of stock, branch closed): full refund + compensation voucher (BR31). */
+    void cancelByStore(Account user, Integer orderId, String reason);
+
+    /** Staff moves an order forward (Confirmed -> Preparing -> Ready -> Completed / No-show); sets readyAt / completedAt. */
     void changeStatus(Account user, Integer orderId, OrderStatus target, String reason);
 
     /** Manager approves a bulk order once the deposit is paid (F-BM04). */
@@ -43,5 +48,6 @@ public interface OrderService {
 
     boolean isLate(Order order);
 
-    void addHistory(Order order, String status, Account by, String note);
+    /** BR30 (scheduled): issues one late-compensation voucher per late order. */
+    int compensateLateOrders();
 }

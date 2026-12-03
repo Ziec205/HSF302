@@ -5,17 +5,17 @@ import com.morningleaf.mvc.entity.*;
 import java.util.List;
 
 /** Master menu managed by the Admin (F-AD04). */
-public interface MenuItemService {
+public interface DishService {
 
-    List<MenuItem> findAll();
+    List<Dish> findAll();
 
-    List<MenuItem> findActive();
+    List<Dish> findActive();
 
-    MenuItem getById(Integer id);
+    Dish getById(Integer id);
 
-    MenuItem save(MenuItemDTO dto);
+    Dish save(DishDTO dto);
 
     void toggleActive(Integer id);
 
-    MenuItemDTO toDto(MenuItem item);
+    DishDTO toDto(Dish dish);
 }

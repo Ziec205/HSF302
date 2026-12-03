@@ -6,7 +6,7 @@ import jakarta.validation.constraints.*;
 public class BranchMenuDTO {
 
     @NotNull(message = "Item is required")
-    private Integer itemId;
+    private Integer dishId;
 
     @Min(value = 0, message = "Daily quota cannot be negative")
     @Max(value = 1000, message = "Daily quota must be at most 1000")
@@ -14,12 +14,12 @@ public class BranchMenuDTO {
 
     private boolean available = true;
 
-    public Integer getItemId() {
-        return itemId;
+    public Integer getDishId() {
+        return dishId;
     }
 
-    public void setItemId(Integer itemId) {
-        this.itemId = itemId;
+    public void setDishId(Integer dishId) {
+        this.dishId = dishId;
     }
 
     public int getDailyQuota() {

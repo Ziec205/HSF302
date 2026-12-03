@@ -4,21 +4,25 @@ import com.morningleaf.mvc.dto.*;
 import com.morningleaf.mvc.entity.*;
 import java.util.List;
 
-/** Chain-wide combos with price rule BR08 (F-AD05). */
+/** Combos are per branch: a Manager only manages combos of the branch he runs (BR08, F-BM05). */
 public interface ComboService {
 
-    List<Combo> findAll();
+    List<Combo> findByBranch(Branch branch);
 
-    List<Combo> findActive();
+    List<Combo> findActiveByBranch(Branch branch);
 
     Combo getById(Integer id);
 
-    Combo save(ComboDTO dto);
+    /** Throws BusinessException when the combo is not in the manager's branch. */
+    Combo getForManager(Account manager, Integer comboId);
 
-    void toggleActive(Integer id);
+    /** Dishes in the combo must be sold by the manager's branch. */
+    Combo save(Account manager, ComboDTO dto);
+
+    void toggleActive(Account manager, Integer comboId);
 
     ComboDTO toDto(Combo combo);
 
-    /** Empty form with one line per active menu item. */
-    ComboDTO newForm();
+    /** Empty form with one line per dish the branch sells. */
+    ComboDTO newForm(Branch branch);
 }

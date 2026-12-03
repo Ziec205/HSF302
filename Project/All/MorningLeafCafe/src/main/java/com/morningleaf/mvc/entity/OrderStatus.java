@@ -33,12 +33,12 @@ public enum OrderStatus {
         return ACTIVE.contains(this);
     }
 
-    /** Allowed next statuses from this one. */
+    /** Allowed next statuses. CONFIRMED/PREPARING may still be CANCELLED by the store (branch closed, out of stock). */
     public Set<OrderStatus> next() {
         return switch (this) {
             case AWAITING_APPROVAL, PENDING -> EnumSet.of(CONFIRMED, REJECTED, CANCELLED, EXPIRED);
-            case CONFIRMED -> EnumSet.of(PREPARING);
-            case PREPARING -> EnumSet.of(READY);
+            case CONFIRMED -> EnumSet.of(PREPARING, CANCELLED);
+            case PREPARING -> EnumSet.of(READY, CANCELLED);
             case READY -> EnumSet.of(COMPLETED, NO_SHOW);
             default -> EnumSet.noneOf(OrderStatus.class);
         };

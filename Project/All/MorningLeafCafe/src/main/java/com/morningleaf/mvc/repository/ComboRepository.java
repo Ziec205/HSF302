@@ -8,14 +8,18 @@ import org.springframework.data.repository.query.Param;
 
 public interface ComboRepository extends JpaRepository<Combo, Integer> {
 
-    List<Combo> findAllByOrderByComboNameAsc();
+    /** A Manager only sees and edits combos of his own branch. */
+    List<Combo> findByBranchOrderByComboNameAsc(Branch branch);
 
-    List<Combo> findByActiveTrueOrderByComboNameAsc();
+    List<Combo> findByBranchAndActiveTrueOrderByComboNameAsc(Branch branch);
 
-    boolean existsByComboName(String comboName);
+    boolean existsByBranchAndComboName(Branch branch, String comboName);
 
-    boolean existsByComboNameAndComboIdNot(String comboName, Integer comboId);
+    boolean existsByBranchAndComboNameAndComboIdNot(Branch branch, String comboName, Integer comboId);
 
-    @Query("select count(ci) > 0 from ComboItem ci where ci.menuItem = :item")
-    boolean isItemUsedInCombo(@Param("item") MenuItem item);
+    @Query("select count(cd) > 0 from ComboDish cd where cd.dish = :dish")
+    boolean isDishUsedInCombo(@Param("dish") Dish dish);
+
+    @Query("select count(cd) > 0 from ComboDish cd where cd.dish = :dish and cd.combo.branch = :branch and cd.combo.active = true")
+    boolean isDishUsedInActiveCombo(@Param("dish") Dish dish, @Param("branch") Branch branch);
 }

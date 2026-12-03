@@ -21,7 +21,11 @@ public interface AccountService {
     Account createManager(Account admin, AccountFormDTO dto);
 
     /** BR03: a Manager creates Staff for their own branch. */
+    /** Staff works at the manager's branch and reports to that manager (Works At, Manager creates Staff). */
     Account createStaff(Account manager, AccountFormDTO dto);
+
+    /** Admin moves a staff to another branch; the staff then reports to that branch's manager. */
+    void transferStaff(Account admin, Integer staffId, Integer newBranchId);
 
     /** Lock or unlock; Admin: anyone except admins, Manager: own staff and customers (F-BM05). */
     void setLocked(Account actor, Integer accountId, boolean locked);
