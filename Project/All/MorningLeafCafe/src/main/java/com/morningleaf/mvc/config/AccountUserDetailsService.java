@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.config;
 
-import com.morningleaf.mvc.entity.Account;
-import com.morningleaf.mvc.repository.AccountRepository;
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.repository.account.AccountRepository;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
