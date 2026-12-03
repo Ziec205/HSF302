@@ -1,0 +1,8 @@
+package com.morningleaf.mvc.entity;
+
+
+/** Kind of file attached to a dish. */
+public enum MediaType {
+    IMAGE,
+    VIDEO
+}

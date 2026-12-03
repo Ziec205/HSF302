@@ -1,0 +1,202 @@
+package com.morningleaf.mvc.dto;
+
+import jakarta.validation.constraints.*;
+import com.morningleaf.mvc.entity.DiscountType;
+import com.morningleaf.mvc.entity.VoucherPurpose;
+import com.morningleaf.mvc.entity.VoucherType;
+import java.math.BigDecimal;
+import java.time.LocalDateTime;
+import org.springframework.format.annotation.DateTimeFormat;
+
+/** Create / edit a voucher (Admin, F-AD09). */
+public class VoucherDTO {
+
+    private Integer voucherId;
+
+    @NotBlank(message = "Code is required")
+    @Pattern(regexp = "^[A-Za-z0-9_-]{3,50}$", message = "Code: 3-50 letters, digits, - or _")
+    private String code;
+
+    @NotBlank(message = "Name is required")
+    @Size(max = 100, message = "Name must not exceed 100 characters")
+    private String voucherName;
+
+    @Size(max = 500, message = "Description must not exceed 500 characters")
+    private String description;
+
+    @NotNull(message = "Voucher type is required")
+    private VoucherType voucherType;
+
+    @NotNull(message = "Purpose is required")
+    private VoucherPurpose purpose = VoucherPurpose.GENERAL;
+
+    @NotNull(message = "Discount type is required")
+    private DiscountType discountType;
+
+    @NotNull(message = "Discount value is required")
+    @DecimalMin(value = "0", inclusive = false, message = "Discount must be greater than 0")
+    private BigDecimal discountValue;
+
+    @DecimalMin(value = "0", inclusive = false, message = "Max discount must be greater than 0")
+    private BigDecimal maxDiscount;
+
+    @NotNull(message = "Minimum order is required")
+    @DecimalMin(value = "0", message = "Minimum order must not be negative")
+    private BigDecimal minOrderAmount = BigDecimal.ZERO;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
+    private LocalDateTime startAt;
+
+    @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
+    private LocalDateTime endAt;
+
+    @Min(value = 1, message = "Valid days must be at least 1")
+    private Integer validDays;
+
+    @Min(value = 1, message = "Usage limit must be at least 1")
+    private Integer usageLimit;
+
+    @Min(value = 1, message = "Per customer limit must be at least 1")
+    private int perCustomerLimit = 1;
+
+    /** Null = all branches. */
+    private Integer branchId;
+
+    private boolean active = true;
+
+    public Integer getVoucherId() {
+        return voucherId;
+    }
+
+    public void setVoucherId(Integer voucherId) {
+        this.voucherId = voucherId;
+    }
+
+    public String getCode() {
+        return code;
+    }
+
+    public void setCode(String code) {
+        this.code = code == null ? null : code.trim();
+    }
+
+    public String getVoucherName() {
+        return voucherName;
+    }
+
+    public void setVoucherName(String voucherName) {
+        this.voucherName = voucherName == null ? null : voucherName.trim();
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description == null ? null : description.trim();
+    }
+
+    public VoucherType getVoucherType() {
+        return voucherType;
+    }
+
+    public void setVoucherType(VoucherType voucherType) {
+        this.voucherType = voucherType;
+    }
+
+    public VoucherPurpose getPurpose() {
+        return purpose;
+    }
+
+    public void setPurpose(VoucherPurpose purpose) {
+        this.purpose = purpose;
+    }
+
+    public DiscountType getDiscountType() {
+        return discountType;
+    }
+
+    public void setDiscountType(DiscountType discountType) {
+        this.discountType = discountType;
+    }
+
+    public BigDecimal getDiscountValue() {
+        return discountValue;
+    }
+
+    public void setDiscountValue(BigDecimal discountValue) {
+        this.discountValue = discountValue;
+    }
+
+    public BigDecimal getMaxDiscount() {
+        return maxDiscount;
+    }
+
+    public void setMaxDiscount(BigDecimal maxDiscount) {
+        this.maxDiscount = maxDiscount;
+    }
+
+    public BigDecimal getMinOrderAmount() {
+        return minOrderAmount;
+    }
+
+    public void setMinOrderAmount(BigDecimal minOrderAmount) {
+        this.minOrderAmount = minOrderAmount;
+    }
+
+    public LocalDateTime getStartAt() {
+        return startAt;
+    }
+
+    public void setStartAt(LocalDateTime startAt) {
+        this.startAt = startAt;
+    }
+
+    public LocalDateTime getEndAt() {
+        return endAt;
+    }
+
+    public void setEndAt(LocalDateTime endAt) {
+        this.endAt = endAt;
+    }
+
+    public Integer getValidDays() {
+        return validDays;
+    }
+
+    public void setValidDays(Integer validDays) {
+        this.validDays = validDays;
+    }
+
+    public Integer getUsageLimit() {
+        return usageLimit;
+    }
+
+    public void setUsageLimit(Integer usageLimit) {
+        this.usageLimit = usageLimit;
+    }
+
+    public int getPerCustomerLimit() {
+        return perCustomerLimit;
+    }
+
+    public void setPerCustomerLimit(int perCustomerLimit) {
+        this.perCustomerLimit = perCustomerLimit;
+    }
+
+    public Integer getBranchId() {
+        return branchId;
+    }
+
+    public void setBranchId(Integer branchId) {
+        this.branchId = branchId;
+    }
+
+    public boolean isActive() {
+        return active;
+    }
+
+    public void setActive(boolean active) {
+        this.active = active;
+    }
+}

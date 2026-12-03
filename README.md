@@ -23,11 +23,10 @@ HSF302/
 ├── Business Plan/
 │   └── Business_Plan.md            # Kế hoạch nghiệp vụ: vai trò, quy tắc BR01–BR26, chống bơm đơn S1–S9, kiến trúc
 ├── Conceptual DB/
-│   ├── Conceptual_DB.drawio        # ERD khái niệm: 10 thực thể, 17 quan hệ
+│   ├── Conceptual_DB.drawio        # ERD khái niệm (bản cũ; bản mới: Dish, Voucher, 4 vai trò)
 │   └── Conceptual_DB.png
 ├── Project/
 │   ├── All/MorningLeafCafe/        # Source code Spring Boot của Group Project
-│   ├── FE/                         # Thiết kế giao diện có sẵn (HTML) cho các màn hình khách hàng
 │   └── Phan_Cong_Nhiem_Vu.xlsx     # Phân công nhiệm vụ chi tiết cho 5 thành viên
 ├── Tes_Exam/                       # Bài luyện đề Practical Exam
 ├── Document/                       # Slide môn học (chỉ lưu cục bộ)
@@ -39,7 +38,8 @@ HSF302/
 ```
 com.morningleaf.mvc
 ├── MorningLeafCafeApplication.java
-├── entity        # JPA entity + enum (Branch, Account, Category, MenuItem, Combo, PickupSlot, Order, Payment, ...)
+├── entity        # JPA entity + enum (Account, Branch, Category, Dish, DishMedia, BranchDish, Combo, PickupSlot,
+│                 #   Order, OrderDish, OrderCombo, Payment, Voucher, CustomerVoucher, RecurringOrder, ...)
 ├── repository    # Spring Data JPA repository
 ├── service       # Interface service
 │   └── impl      # Cài đặt service (business rules)
@@ -47,7 +47,14 @@ com.morningleaf.mvc
 ├── dto           # Form object + Bean Validation
 ├── config        # SecurityConfig, AppSettings, dữ liệu mẫu
 └── exception     # BusinessException, @ControllerAdvice
+
+src/main/resources
+├── db/migration  # Flyway: V1__create_schema.sql, V2__seed_data.sql
+├── templates     # View (Thymeleaf)
+└── static        # css, js, images
 ```
+
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới `V3__mo_ta.sql`, **không sửa** V1/V2 đã chạy.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
@@ -55,10 +62,10 @@ Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
 | Vai trò | Phụ trách |
 |---|---|
-| Admin | Quản lý toàn bộ chi nhánh, tạo Branch Manager, menu chung, combo, báo cáo toàn chuỗi |
-| Branch Manager | Quản lý 1 chi nhánh: tạo Staff, menu và quota chi nhánh, khung giờ, duyệt đơn lớn |
+| Admin | Quản lý toàn bộ chi nhánh (mở, tạm đóng, đóng hẳn), tạo Branch Manager, danh mục và món ăn toàn hệ thống (ảnh/video), voucher, báo cáo toàn chuỗi |
+| Branch Manager | Quản lý 1 chi nhánh: tạo Staff, món bán và quota, **combo của chi nhánh mình**, khung giờ, duyệt đơn lớn |
 | Staff | Xử lý đơn của chi nhánh, xác nhận thanh toán, báo hết món |
-| Customer | Chọn chi nhánh, đặt đồ ăn sáng / đồ uống / combo, chọn khung giờ nhận, thanh toán QR |
+| Customer | Chọn chi nhánh, đặt món / combo, đặt trước theo ngày giờ, đặt định kỳ theo tuần, dùng voucher, thanh toán QR |
 
 ## Nhóm và nhánh làm việc
 
@@ -74,10 +81,11 @@ Chi tiết từng nhiệm vụ (file cần tạo, cách làm, quy tắc nghiệp
 
 ## Chạy project
 
-1. Tạo database trong SQL Server:
+1. Tạo database **trống** trong SQL Server (Flyway tự tạo bảng và dữ liệu mẫu khi chạy lần đầu):
    ```sql
    CREATE DATABASE MorningLeafCafeDB;
    ```
+   Tài khoản mẫu: `admin`, `manager1`, `manager2`, `staff1`–`staff3`, `customer1`, `customer2`, mật khẩu `123456`.
 2. Sửa `spring.datasource.username` / `password` trong `Project/All/MorningLeafCafe/src/main/resources/application.properties` cho đúng máy của bạn.
 3. Mở thư mục `Project/All/MorningLeafCafe` bằng IntelliJ và chạy `MorningLeafCafeApplication`, hoặc:
    ```
