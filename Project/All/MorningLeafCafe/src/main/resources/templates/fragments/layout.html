@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--
+  Reusable pieces of the master page (V1). Pages do NOT include these directly:
+  layouts/backoffice.html and layouts/customer.html put them around the page content.
+  Model values from GlobalModelAttributes: ${currentUser}, ${cartCount}, ${currentPath}.
+  Money in pages: th:text="${@fmt.vnd(order.totalAmount)}"  ->  65.000 ₫
+-->
+<body>
+
+<!-- ================= Flash banner (success / error / info), never alert() ================= -->
+<div th:fragment="flash" class="flex flex-col gap-2 empty:hidden" th:if="${success != null or error != null or info != null}">
+    <div th:if="${success}" role="status" class="alert alert-success">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">check_circle</span>
+            <span th:text="${success}">Saved.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+    <div th:if="${error}" role="alert" class="alert alert-error">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-error" aria-hidden="true">error</span>
+            <span th:text="${error}">Something went wrong.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+    <div th:if="${info}" role="status" class="alert alert-info">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
+            <span th:text="${info}">Info.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+</div>
+
+<!-- ================= Sidebar link. exact=true: active only on that exact path ================= -->
+<a th:fragment="navLink(href, icon, label, exact)" th:href="@{${href}}"
+   th:with="isActive=${currentPath == href or (!exact and #strings.startsWith(currentPath, href + '/'))}"
+   th:classappend="${isActive} ? 'active'" th:attr="aria-current=${isActive} ? 'page' : null"
+   class="nav-link">
+    <span class="material-symbols-outlined" aria-hidden="true" th:text="${icon}">dashboard</span>
+    <span th:text="${label}">Dashboard</span>
+</a>
+
+<!-- ================= Brand block on top of a sidebar ================= -->
+<a th:fragment="brand(home, subtitle)" th:href="@{${home}}" class="flex items-center gap-gutter-sm px-2">
+    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">
+        <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+    </span>
+    <span class="flex flex-col min-w-0">
+        <span class="font-headline text-headline-sm text-primary leading-tight">Morning Leaf</span>
+        <span class="font-label text-label-sm text-on-surface-variant truncate" th:text="${subtitle}">Admin Console</span>
+    </span>
+</a>
+
+<!-- ================= Signed-in user + sign out (bottom of every sidebar) ================= -->
+<div th:fragment="sidebarUser" th:if="${currentUser != null}" class="pt-4 border-t border-outline-variant flex flex-col gap-2 px-2">
+    <a th:href="@{/profile}" class="flex items-center gap-3 rounded-full p-1 -m-1 hover:bg-surface">
+        <span class="w-10 h-10 rounded-full bg-lime-yellow border border-primary text-primary font-title text-title-md inline-flex items-center justify-center shrink-0"
+              th:text="${#strings.substring(currentUser.fullName, 0, 1)}">L</span>
+        <span class="flex flex-col min-w-0 gap-0.5">
+            <span class="font-title text-title-md text-on-surface truncate" th:text="${currentUser.fullName}">Linh Tran</span>
+            <span class="badge badge-primary w-fit" th:text="${currentUser.role}">ADMIN</span>
+        </span>
+    </a>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="nav-link w-full hover:text-error">
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span> Sign out
+        </button>
+    </form>
+</div>
+
+<!-- ================= Admin sidebar ================= -->
+<aside th:fragment="adminSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/layout :: brand('/admin', 'Admin Console')}"></a>
+        <nav aria-label="Admin navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/layout :: navLink('/admin', 'dashboard', 'Dashboard', true)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/branches', 'storefront', 'Branches', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/accounts', 'group', 'Accounts', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/categories', 'category', 'Categories', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/dishes', 'bakery_dining', 'Dishes', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/vouchers', 'confirmation_number', 'Vouchers', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/admin/reports', 'bar_chart', 'Reports', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/layout :: sidebarUser}"></div>
+</aside>
+
+<!-- ================= Manager sidebar ================= -->
+<aside th:fragment="managerSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/layout :: brand('/manager', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Branch Manager')}"></a>
+        <nav aria-label="Manager navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/layout :: navLink('/manager', 'dashboard', 'Dashboard', true)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/staff', 'badge', 'Staff', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/flagged', 'flag', 'Flagged Customers', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/menu', 'restaurant_menu', 'Menu', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/combos', 'bento', 'Combos', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/slots', 'schedule', 'Pickup Slots', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/bulk', 'inventory_2', 'Bulk Orders', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/manager/reports', 'bar_chart', 'Reports', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/layout :: sidebarUser}"></div>
+</aside>
+
+<!-- ================= Staff sidebar ================= -->
+<aside th:fragment="staffSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/layout :: brand('/staff', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Staff')}"></a>
+        <nav aria-label="Staff navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/layout :: navLink('/staff', 'receipt_long', 'Order Queue', true)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/staff/menu', 'no_meals', 'Sold Out', false)}"></a>
+            <a th:replace="~{fragments/layout :: navLink('/staff/refunds', 'currency_exchange', 'Refunds', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/layout :: sidebarUser}"></div>
+</aside>
+
+<!-- ================= Customer top header link ================= -->
+<a th:fragment="topLink(href, label)" th:href="@{${href}}"
+   th:with="isActive=${currentPath == href or (href != '/' and #strings.startsWith(currentPath, href))}"
+   th:classappend="${isActive} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant'"
+   class="px-3.5 py-2 rounded-full hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg whitespace-nowrap"
+   th:text="${label}">Homepage</a>
+
+<!-- ================= Customer top header ================= -->
+<header th:fragment="customerHeader" class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-3 flex items-center justify-between gap-gutter-md">
+        <a th:href="@{/}" class="flex items-center gap-gutter-sm rounded-full pr-2 shrink-0">
+            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary">
+                <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+            </span>
+            <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+        </a>
+        <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2 overflow-x-auto">
+            <a th:replace="~{fragments/layout :: topLink('/', 'Homepage')}"></a>
+            <a th:replace="~{fragments/layout :: topLink('/menu', 'Menu & Branch')}"></a>
+            <th:block th:if="${currentUser != null and currentUser.role.name() == 'CUSTOMER'}">
+                <a th:href="@{/cart}"
+                   th:classappend="${#strings.startsWith(currentPath, '/cart')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant'"
+                   class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full hover:bg-surface-container-low hover:text-on-surface font-label text-label-lg whitespace-nowrap">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_bag</span>
+                    <span>Cart</span>
+                    <span th:if="${cartCount > 0}" th:text="${cartCount}" class="badge badge-lime font-mono">2</span>
+                </a>
+                <a th:replace="~{fragments/layout :: topLink('/orders', 'Orders')}"></a>
+                <a th:replace="~{fragments/layout :: topLink('/recurring', 'Recurring')}"></a>
+                <a th:replace="~{fragments/layout :: topLink('/vouchers', 'Vouchers')}"></a>
+            </th:block>
+            <th:block th:if="${currentUser != null}"><a th:replace="~{fragments/layout :: topLink('/profile', 'Profile')}"></a></th:block>
+            <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="inline">
+                <button type="submit" class="px-3.5 py-2 rounded-full text-on-surface-variant hover:bg-surface-container-low hover:text-error font-label text-label-lg whitespace-nowrap">Sign out</button>
+            </form>
+            <a th:if="${currentUser == null}" th:href="@{/login}" class="btn btn-primary">Sign in</a>
+        </nav>
+    </div>
+</header>
+
+<!-- ================= Customer footer ================= -->
+<footer th:fragment="footer" class="bg-surface-container-low border-t border-outline-variant mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-12 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+        <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+            <a th:href="@{/}" class="inline-flex items-center gap-gutter-sm w-fit">
+                <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+                </span>
+                <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+            </a>
+            <p class="page-subtitle max-w-prose">Fresh coffee &amp; breakfast, ready at your pickup time.</p>
+        </div>
+        <div class="lg:col-span-2 flex flex-col gap-gutter-sm">
+            <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">Explore</h2>
+            <ul class="flex flex-col gap-2 page-subtitle">
+                <li><a th:href="@{/}" class="hover:text-primary">Home</a></li>
+                <li><a th:href="@{/menu}" class="hover:text-primary">Our Menu</a></li>
+            </ul>
+        </div>
+        <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">Customer Service</h2>
+            <ul class="flex flex-col gap-2 page-subtitle">
+                <li><a th:href="@{/orders}" class="hover:text-primary">My Orders</a></li>
+                <li><a th:href="@{/vouchers}" class="hover:text-primary">My Vouchers</a></li>
+                <li><a th:href="@{/profile}" class="hover:text-primary">My Account</a></li>
+            </ul>
+        </div>
+        <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+            <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">Visit Us</h2>
+            <p class="page-subtitle">Daily, 06:00 – 14:00</p>
+        </div>
+    </div>
+    <div class="border-t border-outline-variant py-4 text-center font-label text-label-md text-on-surface-variant">
+        © 2026 Morning Leaf Cafe — HSF302 Group Project
+    </div>
+</footer>
+
+</body>
+</html>

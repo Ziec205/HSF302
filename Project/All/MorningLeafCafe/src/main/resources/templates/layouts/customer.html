@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<!--
+  Customer / guest layout: top header + footer around the page content. Decorates the master page.
+  Pages use: layout:decorate="~{layouts/customer}" and fill layout:fragment="content".
+-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/master}">
+<head>
+    <title>Morning Leaf Cafe</title>
+</head>
+<body>
+<div layout:fragment="shell" class="min-h-screen flex flex-col">
+    <header th:replace="~{fragments/layout :: customerHeader}"></header>
+    <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
+        <div th:replace="~{fragments/layout :: flash}"></div>
+        <section layout:fragment="content" class="flex flex-col gap-gutter-lg"></section>
+    </main>
+    <footer th:replace="~{fragments/layout :: footer}"></footer>
+</div>
+</body>
+</html>
