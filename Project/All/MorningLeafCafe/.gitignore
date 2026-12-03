@@ -34,3 +34,7 @@ build/
 
 ### Uploaded dish images / videos
 uploads/
+
+### Local environment secrets
+.env
+.env.local
