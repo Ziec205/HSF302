@@ -1,9 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Create Account')}"></head>
-<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
-<div th:replace="~{fragments/header :: header}"></div>
-<main class="flex-1 bg-surface-container-low py-12 px-gutter-md flex items-center justify-center">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>Create Account</title>
+</head>
+<body>
+<section layout:fragment="content" class="py-8 flex items-center justify-center">
     <div class="w-full max-w-lg mx-auto">
         <div class="text-center mb-6">
             <h1 class="font-headline text-headline-md text-on-surface">Create your account</h1>
@@ -12,11 +14,6 @@
 
         <!-- White Card (20px = rounded-lg, tonal outline) -->
         <div class="bg-surface rounded-lg border border-outline-variant p-7 sm:p-8 hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
-
-            <!-- Business Error Banner -->
-            <div th:if="${error}"
-                 class="mb-5 rounded border border-error/30 bg-error-container px-4 py-3 text-body-md text-on-error-container"
-                 th:text="${error}"></div>
 
             <!-- Google Quick Sign-Up -->
             <a th:href="@{/oauth2/authorization/google}"
@@ -158,7 +155,9 @@
             </p>
         </div>
     </div>
+</section>
 
+<th:block layout:fragment="scripts">
     <script>
         (function () {
             var emailInput = document.getElementById('email');
@@ -207,7 +206,6 @@
             confirmPassword.addEventListener('input', checkPasswordMatch);
         })();
     </script>
-</main>
-<div th:replace="~{fragments/footer :: footer}"></div>
+</th:block>
 </body>
 </html>

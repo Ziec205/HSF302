@@ -53,14 +53,12 @@ public class AuthController {
     }
 
     @GetMapping("/login")
-    public String loginPage(Model model) {
-        model.addAttribute("activeNav", "login");
+    public String loginPage() {
         return "auth/login";
     }
 
     @GetMapping("/register")
     public String registerPage(Model model) {
-        model.addAttribute("activeNav", "register");
         if (!model.containsAttribute("registerForm")) {
             model.addAttribute("registerForm", new RegisterDTO());
         }
@@ -96,8 +94,7 @@ public class AuthController {
     }
 
     @GetMapping("/verify-pending")
-    public String verifyPendingPage(Model model) {
-        model.addAttribute("activeNav", "register");
+    public String verifyPendingPage() {
         return "auth/verify-pending";
     }
 

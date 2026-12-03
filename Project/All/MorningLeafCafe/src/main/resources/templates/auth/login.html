@@ -1,10 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Sign In')}"></head>
-
-<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
-    <div th:replace="~{fragments/header :: header}"></div>
-    <main class="flex-1 bg-surface-container-low py-12 px-gutter-md flex items-center justify-center">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>Sign In</title>
+</head>
+<body>
+    <section layout:fragment="content" class="py-8 flex items-center justify-center">
         <div class="w-full max-w-md mx-auto">
             <div class="text-center mb-6">
                 <h1 class="font-headline text-headline-md text-on-surface">Welcome back</h1>
@@ -16,19 +17,7 @@
             <div
                 class="bg-surface rounded-lg border border-outline-variant p-7 sm:p-8 hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
 
-                <!-- Flash & Status Alerts (No browser alert()) -->
-                <div th:if="${success}"
-                    class="mb-5 rounded border border-primary/30 bg-primary-container/50 px-4 py-3 text-body-md text-on-primary-container"
-                    th:text="${success}"></div>
-
-                <div th:if="${info}"
-                    class="mb-5 rounded border border-secondary/30 bg-lime-yellow/60 px-4 py-3 text-body-md text-on-secondary-container"
-                    th:text="${info}"></div>
-
-                <div th:if="${error}"
-                    class="mb-5 rounded border border-error/30 bg-error-container px-4 py-3 text-body-md text-on-error-container"
-                    th:text="${error}"></div>
-
+                <!-- Status Alerts (flash success/error/info rendered by layouts/customer) -->
                 <div th:if="${param.error}"
                     class="mb-5 rounded border border-error/30 bg-error-container px-4 py-3 text-body-md text-on-error-container">
                     Invalid username/email or password. Please try again.
@@ -121,7 +110,9 @@
                 </p>
             </div>
         </div>
+    </section>
 
+    <th:block layout:fragment="scripts">
         <script>
             (function () {
                 var usernameInput = document.getElementById('username');
@@ -143,8 +134,7 @@
                 usernameInput.addEventListener('blur', checkLoginIdentifier);
             })();
         </script>
-    </main>
-    <div th:replace="~{fragments/footer :: footer}"></div>
+    </th:block>
 </body>
 
 </html>
