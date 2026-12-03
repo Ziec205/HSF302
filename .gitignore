@@ -1,0 +1,23 @@
+# IDE and editor settings
+.idea/
+.vscode/
+*.iml
+*.iws
+*.ipr
+
+# Build outputs and logs
+target/
+build/
+*.log
+
+# Local environment and credentials
+.env
+.env.*
+!.env.example
+*.local.properties
+
+# Operating system files
+Thumbs.db
+.DS_Store
+
+.run/
