@@ -1,8 +1,0 @@
-/* Morning Leaf Cafe - small additions on top of Tailwind (design tokens live in fragments/layout.html) */
-.material-symbols-outlined {
-    display: inline-block; width: 1em; height: 1em; line-height: 1 !important; overflow: hidden;
-    white-space: nowrap; direction: ltr; vertical-align: middle; box-sizing: content-box;
-}
-.tabular-nums { font-variant-numeric: tabular-nums; }
-/* Field validation error under an input (th:errors) */
-.field-error { color: #BA1A1A; font-size: 12px; line-height: 16px; margin-top: 4px; }
