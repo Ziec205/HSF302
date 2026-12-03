@@ -7,18 +7,30 @@ import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.account.AccountRepository;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
 import com.morningleaf.mvc.repository.order.OrderRepository;
+import com.morningleaf.mvc.repository.order.RecurringOrderRepository;
+import com.morningleaf.mvc.repository.branch.PickupSlotRepository;
+import com.morningleaf.mvc.repository.menu.ComboRepository;
+import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
+import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.voucher.VoucherService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.time.LocalDateTime;
 
 @Service
 @Transactional(readOnly = true)
@@ -27,12 +39,27 @@ public class BranchServiceImpl implements BranchService {
     private final BranchRepository branchRepository;
     private final AccountRepository accountRepository;
     private final OrderRepository orderRepository;
+    private final RecurringOrderRepository recurringOrderRepository;
+    private final PickupSlotRepository pickupSlotRepository;
+    private final ComboRepository comboRepository;
+    private final AccountService accountService;
+    private final ObjectProvider<OrderService> orderServiceProvider;
+    private final ObjectProvider<VoucherService> voucherServiceProvider;
 
     public BranchServiceImpl(BranchRepository branchRepository, AccountRepository accountRepository,
-                             OrderRepository orderRepository) {
+                             OrderRepository orderRepository, RecurringOrderRepository recurringOrderRepository,
+                             PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
+                             AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
+                             ObjectProvider<VoucherService> voucherServiceProvider) {
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
         this.orderRepository = orderRepository;
+        this.recurringOrderRepository = recurringOrderRepository;
+        this.pickupSlotRepository = pickupSlotRepository;
+        this.comboRepository = comboRepository;
+        this.accountService = accountService;
+        this.orderServiceProvider = orderServiceProvider;
+        this.voucherServiceProvider = voucherServiceProvider;
     }
     @Override
     public List<Branch> findAll() {
@@ -122,8 +149,66 @@ public class BranchServiceImpl implements BranchService {
     }
 
     @Override
+    @Transactional
     public void closeBranch(Account admin, BranchCloseDTO dto) {
-        throw new BusinessException("Permanent branch closure is not available yet");
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Only an active admin can close a branch");
+        }
+        if (dto == null || dto.getBranchId() == null || dto.getReason() == null
+                || dto.getReason().isBlank() || dto.getReason().length() > 500) {
+            throw new BusinessException("Branch and a reason of up to 500 characters are required");
+        }
+        Branch branch = getById(dto.getBranchId());
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("Branch is already permanently closed");
+        }
+
+        List<Account> staff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
+        Map<Integer, Integer> transfers = dto.getStaffTargetBranch();
+        if (transfers == null) {
+            throw new BusinessException("Staff transfer choices are required");
+        }
+        Set<Integer> staffIds = staff.stream().map(Account::getAccountId).collect(Collectors.toSet());
+        if (!staffIds.containsAll(transfers.keySet()) || transfers.containsValue(null)) {
+            throw new BusinessException("Staff transfer choices must refer to staff of this branch");
+        }
+        for (Integer targetId : transfers.values()) {
+            Branch target = getById(targetId);
+            if (Objects.equals(target.getBranchId(), branch.getBranchId()) || target.getStatus() == BranchStatus.CLOSED) {
+                throw new BusinessException("Staff must be transferred to another available branch");
+            }
+        }
+
+        List<Order> orders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        OrderService orderService = null;
+        if (!orders.isEmpty()) {
+            orderService = orderServiceProvider.getIfAvailable();
+            if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
+                throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
+            }
+        }
+        for (Order order : orders) {
+            orderService.cancelByStore(admin, order.getOrderId(), dto.getReason());
+        }
+        recurringOrderRepository.findByBranchAndActiveTrue(branch).forEach(plan -> plan.setActive(false));
+        comboRepository.findByBranchAndActiveTrueOrderByComboNameAsc(branch).forEach(combo -> combo.setActive(false));
+        pickupSlotRepository.findByBranchAndActiveTrueOrderByStartTimeAsc(branch).forEach(slot -> slot.setActive(false));
+
+        for (Account member : staff) {
+            Integer targetId = transfers.get(member.getAccountId());
+            if (targetId == null) {
+                accountService.setLocked(admin, member.getAccountId(), true);
+            } else {
+                accountService.transferStaff(admin, member.getAccountId(), targetId);
+            }
+        }
+        if (branch.getManager() != null) {
+            branch.getManager().setBranch(null);
+            branch.setManager(null);
+        }
+        branch.setStatus(BranchStatus.CLOSED);
+        branch.setClosedAt(LocalDateTime.now());
+        branch.setClosedReason(dto.getReason());
     }
 
     @Override
