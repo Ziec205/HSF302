@@ -22,6 +22,8 @@ public class RegisterDTO {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Email is not valid")
+    @Pattern(regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+            message = "Please enter a valid email address (e.g. you@example.com)")
     @Size(max = 100, message = "Email is too long")
     private String email;
 

@@ -18,4 +18,10 @@ public interface BranchRepository extends JpaRepository<Branch, Integer> {
     boolean existsByBranchNameAndBranchIdNot(String branchName, Integer branchId);
 
     Optional<Branch> findByManager(Account manager);
+
+    List<Branch> findByManagerIsNullAndStatusNotOrderByBranchNameAsc(BranchStatus status);
+
+    List<Branch> findByStatusNotOrderByBranchNameAsc(BranchStatus status);
+
+    long countByStatus(BranchStatus status);
 }

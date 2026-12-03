@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--/*
+  Back-office layout (Admin / Manager / Staff). Decorates the master page and adds the left sidebar
+  that matches the signed-in role. The active menu item is found from the request path.
+  Pages use: layout:decorate="~{layouts/backoffice}" and fill layout:fragment="content".
+*/-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/master}">
+<head>
+    <title>Back office</title>
+</head>
+<body>
+<div layout:fragment="shell" class="flex min-h-screen">
+    <th:block th:switch="${currentUser != null} ? ${currentUser.role.name()} : ''">
+        <th:block th:case="'ADMIN'"><aside th:replace="~{fragments/backoffice :: adminSidebar}"></aside></th:block>
+        <th:block th:case="'MANAGER'"><aside th:replace="~{fragments/backoffice :: managerSidebar}"></aside></th:block>
+        <th:block th:case="'STAFF'"><aside th:replace="~{fragments/backoffice :: staffSidebar}"></aside></th:block>
+    </th:block>
+    <main class="page-content">
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
+        <section layout:fragment="content" class="flex flex-col gap-gutter-lg"></section>
+    </main>
+</div>
+</body>
+</html>

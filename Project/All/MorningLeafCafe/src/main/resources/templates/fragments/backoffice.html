@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<!--/*
+  Back-office pieces of the master page (V1): flash banner and the Admin / Manager / Staff sidebars.
+  Pages do NOT include these directly - layouts/backoffice.html puts them around the page content.
+  Customer header / footer live in fragments/header.html and fragments/footer.html (shared with auth pages).
+  Model values from GlobalModelAttributes: ${currentUser}, ${cartCount}, ${currentPath}.
+  Money in pages: th:text="${@fmt.vnd(order.totalAmount)}"  ->  65.000 ₫
+*/-->
+<body>
+
+<!-- ================= Flash banner (success / error / info), never alert() ================= -->
+<div th:fragment="flash" class="flex flex-col gap-2 empty:hidden" th:if="${success != null or error != null or info != null}">
+    <div th:if="${success}" role="status" class="alert alert-success">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-primary" aria-hidden="true">check_circle</span>
+            <span th:text="${success}">Saved.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+    <div th:if="${error}" role="alert" class="alert alert-error">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined text-error" aria-hidden="true">error</span>
+            <span th:text="${error}">Something went wrong.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+    <div th:if="${info}" role="status" class="alert alert-info">
+        <span class="flex items-center gap-2.5">
+            <span class="material-symbols-outlined" aria-hidden="true">info</span>
+            <span th:text="${info}">Info.</span>
+        </span>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+    </div>
+</div>
+
+<!-- ================= Sidebar link. exact=true: active only on that exact path ================= -->
+<a th:fragment="navLink(href, icon, label, exact)" th:href="@{${href}}"
+   th:with="isActive=${currentPath == href or (!exact and #strings.startsWith(currentPath, href + '/'))}"
+   th:classappend="${isActive} ? 'active'" th:attr="aria-current=${isActive} ? 'page' : null"
+   class="nav-link">
+    <span class="material-symbols-outlined" aria-hidden="true" th:text="${icon}">dashboard</span>
+    <span th:text="${label}">Dashboard</span>
+</a>
+
+<!-- ================= Brand block on top of a sidebar ================= -->
+<a th:fragment="brand(home, subtitle)" th:href="@{${home}}" class="flex items-center gap-gutter-sm px-2">
+    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary shrink-0">
+        <span class="material-symbols-outlined" aria-hidden="true">eco</span>
+    </span>
+    <span class="flex flex-col min-w-0">
+        <span class="font-headline text-headline-sm text-primary leading-tight">Morning Leaf</span>
+        <span class="font-label text-label-sm text-on-surface-variant truncate" th:text="${subtitle}">Admin Console</span>
+    </span>
+</a>
+
+<!-- ================= Signed-in user + sign out (bottom of every sidebar) ================= -->
+<div th:fragment="sidebarUser" th:if="${currentUser != null}" class="pt-4 border-t border-outline-variant flex flex-col gap-2 px-2">
+    <a th:href="@{/profile}" class="flex items-center gap-3 rounded-full p-1 -m-1 hover:bg-surface">
+        <span class="w-10 h-10 rounded-full bg-lime-yellow border border-primary text-primary font-title text-title-md inline-flex items-center justify-center shrink-0"
+              th:text="${#strings.substring(currentUser.fullName, 0, 1)}">L</span>
+        <span class="flex flex-col min-w-0 gap-0.5">
+            <span class="font-title text-title-md text-on-surface truncate" th:text="${currentUser.fullName}">Linh Tran</span>
+            <span class="badge badge-primary w-fit" th:text="${currentUser.role}">ADMIN</span>
+        </span>
+    </a>
+    <form th:action="@{/logout}" method="post">
+        <button type="submit" class="nav-link w-full hover:text-error">
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span> Sign out
+        </button>
+    </form>
+</div>
+
+<!-- ================= Admin sidebar ================= -->
+<aside th:fragment="adminSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/backoffice :: brand('/admin', 'Admin Console')}"></a>
+        <nav aria-label="Admin navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/admin', 'dashboard', 'Dashboard', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/branches', 'storefront', 'Branches', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/accounts', 'group', 'Accounts', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/categories', 'category', 'Categories', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/dishes', 'bakery_dining', 'Dishes', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/vouchers', 'confirmation_number', 'Vouchers', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/reports', 'bar_chart', 'Reports', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>
+</aside>
+
+<!-- ================= Manager sidebar ================= -->
+<aside th:fragment="managerSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/backoffice :: brand('/manager', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Branch Manager')}"></a>
+        <nav aria-label="Manager navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/manager', 'dashboard', 'Dashboard', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/staff', 'badge', 'Staff', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/flagged', 'flag', 'Flagged Customers', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/menu', 'restaurant_menu', 'Menu', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/combos', 'bento', 'Combos', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/slots', 'schedule', 'Pickup Slots', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/bulk', 'inventory_2', 'Bulk Orders', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/reports', 'bar_chart', 'Reports', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>
+</aside>
+
+<!-- ================= Staff sidebar ================= -->
+<aside th:fragment="staffSidebar" class="sidebar">
+    <div class="flex flex-col gap-gutter-lg">
+        <a th:replace="~{fragments/backoffice :: brand('/staff', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Staff')}"></a>
+        <nav aria-label="Staff navigation" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/staff', 'receipt_long', 'Order Queue', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/staff/menu', 'no_meals', 'Sold Out', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/staff/refunds', 'currency_exchange', 'Refunds', false)}"></a>
+        </nav>
+    </div>
+    <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>
+</aside>
+
+
+</body>
+</html>

@@ -34,3 +34,6 @@ build/
 
 ### Uploaded dish images / videos
 uploads/
+
+### Local overrides (the shared .env is committed on purpose)
+.env.local

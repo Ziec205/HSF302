@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Dashboard</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex items-end justify-between gap-4">
+        <div>
+            <h1 class="page-title">Admin Operations Dashboard</h1>
+            <p class="page-subtitle" th:text="'Chain-wide snapshot for ' + ${#temporals.format(today, 'dd/MM/yyyy')} + ' across all Morning Leaf Cafe branches.'">
+                Chain-wide snapshot for today across all Morning Leaf Cafe branches.</p>
+        </div>
+        <a th:href="@{/admin/vouchers}" class="btn btn-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span> Manage Vouchers
+        </a>
+    </header>
+
+    <!-- 6 stat cards -->
+    <section aria-label="Key metrics" class="grid grid-cols-3 gap-gutter-md items-stretch">
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Branch Status</span>
+            <div class="flex items-baseline gap-2">
+                <span class="stat-value text-primary" th:text="${dash.openBranches} + ' Open'">2 Open</span>
+                <span class="page-subtitle" th:text="'/ ' + ${dash.temporarilyClosedBranches} + ' Temp. Closed / ' + ${dash.closedBranches} + ' Closed'">/ 1 Temp. Closed / 0 Closed</span>
+            </div>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Orders Today</span>
+            <span class="stat-value" th:text="${dash.ordersToday}">184</span>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Revenue Today</span>
+            <span class="stat-value text-primary" th:text="${@fmt.vnd(dash.revenueToday)}">2.418.000 ₫</span>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Refunds Pending</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value text-warning" th:text="${dash.refundsPending}">3</span>
+                <span th:if="${dash.refundsPending > 0}" class="badge badge-warning">Needs Review</span>
+            </div>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Flagged Customers</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value text-error" th:text="${dash.flaggedCustomers}">7</span>
+                <span class="badge badge-danger">≥ 2 No-Shows</span>
+            </div>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Vouchers Almost Used Up</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value" th:text="${dash.vouchersAlmostUsedUp}">2</span>
+                <span class="badge badge-lime">&gt; 90% Claimed</span>
+            </div>
+        </article>
+    </section>
+
+    <!-- Quick links -->
+    <section class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Quick Links</h2>
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <a th:href="@{/admin/accounts}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">group</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Accounts</p>
+                        <p class="page-subtitle">Manage roles &amp; transfers</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a th:href="@{/admin/accounts/new}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">person_add</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Create Manager</p>
+                        <p class="page-subtitle">Assign branch leads</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a th:href="@{/admin/branches}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Branches</p>
+                        <p class="page-subtitle">Open, pause or close branches</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a th:href="@{/admin/dishes}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">bakery_dining</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Dishes</p>
+                        <p class="page-subtitle">Catalogue, photos &amp; videos</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a th:href="@{/admin/vouchers}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Vouchers</p>
+                        <p class="page-subtitle">Promos &amp; templates</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+            <a th:href="@{/admin/reports}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">bar_chart</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Reports</p>
+                        <p class="page-subtitle">Revenue &amp; KPIs</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+        </div>
+    </section>
+
+    <!-- Branches today -->
+    <section id="branches-today" class="card overflow-hidden">
+        <div class="card-header">
+            <h2 class="card-title">Branches Today</h2>
+            <span class="stat-label" th:text="${#lists.size(dash.branches)} + ' Total Branches'">3 Total Branches</span>
+        </div>
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Branch</th>
+                <th>Orders</th>
+                <th>Revenue</th>
+                <th>Status</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(dash.branches)}">
+                <td colspan="4" class="table-empty">No branches yet.</td>
+            </tr>
+            <tr th:each="b : ${dash.branches}">
+                <td class="cell-strong" th:text="${b.branchName}">Morning Leaf - District 1</td>
+                <td class="money" th:text="${b.orders}">112</td>
+                <td class="money text-primary" th:text="${@fmt.vnd(b.revenue)}">1.492.000 ₫</td>
+                <td th:switch="${b.status}">
+                    <span th:case="'OPEN'" class="badge badge-success">Open</span>
+                    <span th:case="'TEMPORARILY_CLOSED'" class="badge badge-warning">Temporarily Closed</span>
+                    <span th:case="*" class="badge badge-danger">Closed</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</section>
+</body>
+</html>
