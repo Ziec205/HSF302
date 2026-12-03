@@ -36,7 +36,7 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     List<Account> findByRoleAndBranchIsNullOrderByFullNameAsc(Role role);
 
     /** Admin search: role may be null (all roles); keyword matches name, username, email or phone. */
-    @Query("select a from Account a where (:role is null or a.role = :role) and (:kw is null or lower(a.fullName) like :kw "
+    @Query("select a from Account a left join fetch a.branch left join fetch a.manager where (:role is null or a.role = :role) and (:kw is null or lower(a.fullName) like :kw "
             + "or lower(a.username) like :kw or lower(a.email) like :kw or a.phone like :kw) order by a.role, a.fullName")
     List<Account> search(@Param("role") Role role, @Param("kw") String keyword);
 

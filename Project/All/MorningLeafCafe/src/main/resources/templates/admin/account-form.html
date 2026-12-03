@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Create Manager</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header>
+        <a th:href="@{/admin/accounts}" class="back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Accounts
+        </a>
+        <h1 class="page-title">Create Manager Account</h1>
+        <p class="page-subtitle">Assign a new manager to a branch that currently has no assigned manager.</p>
+    </header>
+
+    <!-- Manager form card -->
+    <form th:action="@{/admin/accounts/new}" th:object="${form}" method="post" novalidate
+          class="card card-body max-w-2xl flex flex-col gap-gutter-lg">
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="username" class="form-label">Username</label>
+                <input id="username" type="text" th:field="*{username}" class="form-input font-mono" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="field-error">Username is required</span>
+            </div>
+            <div>
+                <label for="password" class="form-label">Password</label>
+                <input id="password" type="password" th:field="*{password}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error">Password is required</span>
+            </div>
+        </div>
+
+        <div>
+            <label for="fullName" class="form-label">Full Name</label>
+            <input id="fullName" type="text" th:field="*{fullName}" class="form-input" th:errorclass="is-invalid">
+            <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Full name is required</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="email" class="form-label">Email</label>
+                <input id="email" type="email" th:field="*{email}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="field-error">Email already exists</span>
+            </div>
+            <div>
+                <label for="phone" class="form-label">Phone</label>
+                <input id="phone" type="tel" th:field="*{phone}" class="form-input font-mono" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Enter a valid phone number</span>
+            </div>
+        </div>
+
+        <div>
+            <label for="branchId" class="form-label">Branch (unassigned branches only)</label>
+            <select id="branchId" th:field="*{branchId}" class="form-select" th:errorclass="is-invalid">
+                <option value="">-- Choose a branch --</option>
+                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName} + ' (No manager)'">Morning Leaf - Binh Thanh (No manager)</option>
+            </select>
+            <span th:if="${#fields.hasErrors('branchId')}" th:errors="*{branchId}" class="field-error">Please choose a branch</span>
+            <span th:if="${#lists.isEmpty(branches)}" class="form-hint">Every open branch already has a manager. Create a branch first.</span>
+        </div>
+
+        <div class="form-actions">
+            <a th:href="@{/admin/accounts}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>
