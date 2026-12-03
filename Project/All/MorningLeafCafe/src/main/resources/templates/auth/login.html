@@ -81,8 +81,11 @@
                         Username or Email <span class="text-error" aria-hidden="true">*</span>
                     </label>
                     <input id="username" name="username" type="text" required autofocus autocomplete="username"
-                           placeholder="e.g. customer1"
+                           placeholder="e.g. customer1 or you@example.com"
                            class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                    <p id="loginEmailError" class="hidden mt-1 text-label-md text-error">
+                        Please enter a valid email address (e.g. you@example.com)
+                    </p>
                 </div>
 
                 <div>
@@ -108,6 +111,28 @@
             </p>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var usernameInput = document.getElementById('username');
+            var loginEmailError = document.getElementById('loginEmailError');
+            var emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+            function checkLoginIdentifier() {
+                var val = usernameInput.value.trim();
+                if (val.includes('@') && !emailRegex.test(val)) {
+                    usernameInput.setCustomValidity('Please enter a valid email address (e.g. you@example.com)');
+                    loginEmailError.classList.remove('hidden');
+                } else {
+                    usernameInput.setCustomValidity('');
+                    loginEmailError.classList.add('hidden');
+                }
+            }
+
+            usernameInput.addEventListener('input', checkLoginIdentifier);
+            usernameInput.addEventListener('blur', checkLoginIdentifier);
+        })();
+    </script>
 </main>
 </body>
 </html>

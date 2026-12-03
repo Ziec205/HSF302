@@ -78,11 +78,16 @@
                         </label>
                         <input id="email" type="email" th:field="*{email}" autocomplete="email"
                                required maxlength="100"
+                               pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+                               title="Please enter a valid email address (e.g. you@example.com)"
                                placeholder="you@example.com"
                                th:classappend="${#fields.hasErrors('email')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
                            class="mt-1 text-label-md text-error"></p>
+                        <p id="emailClientError" class="hidden mt-1 text-label-md text-error">
+                            Please enter a valid email address (e.g. you@example.com)
+                        </p>
                     </div>
 
                     <div>
@@ -155,6 +160,29 @@
 
     <script>
         (function () {
+            var emailInput = document.getElementById('email');
+            var emailClientError = document.getElementById('emailClientError');
+            var emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+            function checkEmailValid() {
+                var val = emailInput.value.trim();
+                if (!val) {
+                    emailInput.setCustomValidity('');
+                    emailClientError.classList.add('hidden');
+                    return;
+                }
+                if (!emailRegex.test(val)) {
+                    emailInput.setCustomValidity('Please enter a valid email address (e.g. you@example.com)');
+                    emailClientError.classList.remove('hidden');
+                } else {
+                    emailInput.setCustomValidity('');
+                    emailClientError.classList.add('hidden');
+                }
+            }
+
+            emailInput.addEventListener('input', checkEmailValid);
+            emailInput.addEventListener('blur', checkEmailValid);
+
             var password = document.getElementById('password');
             var confirmPassword = document.getElementById('confirmPassword');
             var clientError = document.getElementById('confirmPasswordClientError');

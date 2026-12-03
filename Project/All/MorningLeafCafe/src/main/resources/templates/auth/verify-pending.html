@@ -44,6 +44,8 @@
 
                 <form th:action="@{/resend-verification}" method="post" class="mt-4 flex flex-col sm:flex-row gap-2.5">
                     <input type="email" name="email" required maxlength="100"
+                           pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+                           title="Please enter a valid email address (e.g. you@example.com)"
                            th:value="${registeredEmail}"
                            placeholder="Enter your registered email"
                            class="flex-1 rounded-full border border-outline-variant bg-surface px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
