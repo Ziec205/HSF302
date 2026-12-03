@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Branches</title></head>
+<body><section layout:fragment="content">
+    <header class="flex justify-between items-center">
+        <div><h1 class="page-title">Branches</h1><p class="page-subtitle">Manage branch details and availability.</p></div>
+        <a th:href="@{/admin/branches/new}" class="btn btn-primary">Add branch</a>
+    </header>
+    <div class="card card-body overflow-x-auto">
+        <table class="w-full text-left">
+            <thead><tr><th>Branch</th><th>Address</th><th>Hours</th><th>Manager</th><th>Status</th><th>Active orders</th><th>Actions</th></tr></thead>
+            <tbody><tr th:each="branch : ${branches}">
+                <td th:text="${branch.branchName}">Branch</td><td th:text="${branch.address}">Address</td>
+                <td th:text="${branch.hoursLabel}">Hours</td>
+                <td th:text="${branch.manager != null ? branch.manager.fullName : 'Unassigned'}">Manager</td>
+                <td th:text="${branch.status}">OPEN</td><td th:text="${activeOrderCounts[branch.branchId]}">0</td>
+                <td><div class="flex gap-2" th:if="${branch.status.name() != 'CLOSED'}">
+                    <a class="btn btn-secondary" th:href="@{/admin/branches/{id}/edit(id=${branch.branchId})}">Edit</a>
+                    <form th:if="${branch.status.name() == 'OPEN'}" method="post" th:action="@{/admin/branches/{id}/pause(id=${branch.branchId})}"><button class="btn btn-secondary" type="submit">Pause</button></form>
+                    <form th:if="${branch.status.name() == 'TEMPORARILY_CLOSED'}" method="post" th:action="@{/admin/branches/{id}/resume(id=${branch.branchId})}"><button class="btn btn-secondary" type="submit">Resume</button></form>
+                    <a class="btn btn-secondary" th:href="@{/admin/branches/{id}/close(id=${branch.branchId})}">Close permanently</a>
+                </div></td>
+            </tr></tbody>
+        </table>
+        <p th:if="${#lists.isEmpty(branches)}">No branches found.</p>
+    </div>
+</section></body></html>

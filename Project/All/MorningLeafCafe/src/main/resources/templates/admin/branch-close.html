@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Close branch</title></head>
+<body><section layout:fragment="content">
+    <header><a th:href="@{/admin/branches}" class="back-link">Back to branches</a><h1 class="page-title">Close branch permanently</h1><p class="page-subtitle" th:text="${branch.branchName}">Branch</p></header>
+    <div class="card card-body"><p>This action closes the branch permanently. Active orders will be cancelled; recurring orders, combos and pickup slots will be disabled.</p>
+        <p th:text="'Active orders: ' + ${activeCount}"></p>
+        <p class="field-error" th:if="${!ordersAvailable}">Order details are unavailable. Closing is disabled until order services are available.</p>
+        <ul th:if="${ordersAvailable}"><li th:each="order : ${orders}" th:text="${order.code} + ' — ' + ${order.status.label}"></li></ul>
+        <p class="field-error" th:if="${ordersAvailable and !canClose and activeCount > 0}">Closing is unavailable until the voucher service is available.</p>
+    </div>
+    <p class="field-error" th:if="${error}" th:text="${error}"></p>
+    <form th:action="@{/admin/branches/{id}/close(id=${branch.branchId})}" th:object="${form}" method="post" class="card card-body flex flex-col gap-gutter-lg">
+        <input type="hidden" th:field="*{branchId}">
+        <div><label for="reason" class="form-label">Reason</label><textarea id="reason" class="form-input" th:field="*{reason}" maxlength="500" required></textarea><span class="field-error" th:errors="*{reason}"></span></div>
+        <div th:each="member : ${staff}"><label class="form-label" th:for="${'staff-' + member.accountId}" th:text="${member.fullName}">Staff</label>
+            <select class="form-select" th:id="${'staff-' + member.accountId}" th:name="${'staffTargetBranch[' + member.accountId + ']'}"><option value="">Lock account</option><option th:each="target : ${targetBranches}" th:value="${target.branchId}" th:text="${target.branchName}" th:selected="${form.staffTargetBranch != null and form.staffTargetBranch[member.accountId] == target.branchId}"></option></select>
+        </div>
+        <div class="form-actions"><a class="btn btn-secondary" th:href="@{/admin/branches}">Cancel</a><button class="btn btn-primary" type="submit" th:disabled="${!canClose}">Close permanently</button></div>
+    </form>
+</section></body></html>
