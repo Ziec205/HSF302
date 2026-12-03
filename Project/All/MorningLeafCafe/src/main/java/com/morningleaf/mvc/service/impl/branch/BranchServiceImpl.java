@@ -1,19 +1,19 @@
-package com.morningleaf.mvc.service.impl;
+package com.morningleaf.mvc.service.impl.branch;
 
-import com.morningleaf.mvc.dto.BranchCloseDTO;
-import com.morningleaf.mvc.dto.BranchDTO;
-import com.morningleaf.mvc.entity.Account;
-import com.morningleaf.mvc.entity.Branch;
-import com.morningleaf.mvc.entity.BranchStatus;
-import com.morningleaf.mvc.entity.AccountStatus;
-import com.morningleaf.mvc.entity.OrderStatus;
-import com.morningleaf.mvc.entity.Role;
+import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
+import com.morningleaf.mvc.dto.branch.BranchDTO;
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.branch.BranchStatus;
+import com.morningleaf.mvc.entity.account.AccountStatus;
+import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
-import com.morningleaf.mvc.repository.AccountRepository;
-import com.morningleaf.mvc.repository.BranchRepository;
-import com.morningleaf.mvc.repository.OrderRepository;
-import com.morningleaf.mvc.service.BranchService;
+import com.morningleaf.mvc.repository.account.AccountRepository;
+import com.morningleaf.mvc.repository.branch.BranchRepository;
+import com.morningleaf.mvc.repository.order.OrderRepository;
+import com.morningleaf.mvc.service.branch.BranchService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 

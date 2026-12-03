@@ -21,3 +21,10 @@ Thumbs.db
 .DS_Store
 
 .run/
+
+# Local agent instructions and skills
+/docs/
+/CONTRIBUTING.md
+/AGENTS.md
+/.agents/
+/.codex/
