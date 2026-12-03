@@ -36,7 +36,7 @@ public class SecurityConfig {
                 .csrf(csrf -> csrf.csrfTokenRequestHandler(csrfHandler))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/menu", "/menu/**", "/items/**", "/combos/**",
-                                "/login", "/register", "/verify-email", "/resend-verification",
+                                "/login", "/register", "/verify-pending", "/verify-email", "/resend-verification",
                                 "/oauth2/**", "/login/oauth2/**",
                                 "/error", "/error/**", "/css/**", "/js/**", "/images/**").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")

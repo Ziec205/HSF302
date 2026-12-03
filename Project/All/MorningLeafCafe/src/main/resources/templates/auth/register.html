@@ -35,23 +35,37 @@
                 <div class="h-px flex-1 bg-outline-variant"></div>
             </div>
 
-            <!-- Registration Form (DTO + @Valid + BindingResult + CSRF via th:action) -->
-            <form th:action="@{/register}" th:object="${registerForm}" method="post" novalidate class="space-y-4">
+            <p class="mb-4 font-body text-label-md text-on-surface-variant">
+                Fields marked with <span class="text-error font-semibold">*</span> are required.
+            </p>
+
+            <!-- Registration Form (HTML5 validation + Server @Valid RegisterDTO + BindingResult + CSRF via th:action) -->
+            <form id="registerForm" th:action="@{/register}" th:object="${registerForm}" method="post" class="space-y-4">
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="username" class="block font-label text-label-lg text-on-surface mb-1.5">Username</label>
+                        <label for="username" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Username <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="username" type="text" th:field="*{username}" autocomplete="username"
+                               required minlength="4" maxlength="50"
+                               pattern="^[a-zA-Z0-9_.]{4,50}$"
+                               title="4-50 letters, digits, dot or underscore"
                                placeholder="e.g. nguyen.an"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('username')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}"
                            class="mt-1 text-label-md text-error"></p>
                     </div>
 
                     <div>
-                        <label for="fullName" class="block font-label text-label-lg text-on-surface mb-1.5">Full Name</label>
+                        <label for="fullName" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Full Name <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="fullName" type="text" th:field="*{fullName}" autocomplete="name"
+                               required maxlength="100"
                                placeholder="e.g. Nguyen Van An"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('fullName')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"
                            class="mt-1 text-label-md text-error"></p>
                     </div>
@@ -59,19 +73,29 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="email" class="block font-label text-label-lg text-on-surface mb-1.5">Email</label>
+                        <label for="email" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Email <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="email" type="email" th:field="*{email}" autocomplete="email"
+                               required maxlength="100"
                                placeholder="you@example.com"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('email')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
                            class="mt-1 text-label-md text-error"></p>
                     </div>
 
                     <div>
-                        <label for="phone" class="block font-label text-label-lg text-on-surface mb-1.5">Phone Number</label>
+                        <label for="phone" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Phone Number <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="phone" type="tel" th:field="*{phone}" autocomplete="tel"
+                               required maxlength="11"
+                               pattern="^0\d{9,10}$"
+                               title="Phone must start with 0 and have 10-11 digits"
                                placeholder="0901234567"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"
                            class="mt-1 text-label-md text-error"></p>
                     </div>
@@ -79,23 +103,34 @@
 
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
-                        <label for="password" class="block font-label text-label-lg text-on-surface mb-1.5">Password</label>
+                        <label for="password" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Password <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="password" type="password" th:field="*{password}" autocomplete="new-password"
+                               required minlength="6" maxlength="50"
                                placeholder="6-50 characters"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('password')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
                            class="mt-1 text-label-md text-error"></p>
                     </div>
 
                     <div>
-                        <label for="confirmPassword" class="block font-label text-label-lg text-on-surface mb-1.5">Confirm Password</label>
+                        <label for="confirmPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Confirm Password <span class="text-error" aria-hidden="true">*</span>
+                        </label>
                         <input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password"
+                               required minlength="6" maxlength="50"
                                placeholder="Re-enter password"
-                               class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                               th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"
                            class="mt-1 text-label-md text-error"></p>
                         <p th:if="${#fields.hasErrors('passwordConfirmed')}" th:errors="*{passwordConfirmed}"
                            class="mt-1 text-label-md text-error"></p>
+                        <p id="confirmPasswordClientError" class="hidden mt-1 text-label-md text-error">
+                            Passwords do not match
+                        </p>
                     </div>
                 </div>
 
@@ -117,6 +152,32 @@
             </p>
         </div>
     </div>
+
+    <script>
+        (function () {
+            var password = document.getElementById('password');
+            var confirmPassword = document.getElementById('confirmPassword');
+            var clientError = document.getElementById('confirmPasswordClientError');
+
+            function checkPasswordMatch() {
+                if (!confirmPassword.value) {
+                    confirmPassword.setCustomValidity('');
+                    clientError.classList.add('hidden');
+                    return;
+                }
+                if (password.value !== confirmPassword.value) {
+                    confirmPassword.setCustomValidity('Passwords do not match');
+                    clientError.classList.remove('hidden');
+                } else {
+                    confirmPassword.setCustomValidity('');
+                    clientError.classList.add('hidden');
+                }
+            }
+
+            password.addEventListener('input', checkPasswordMatch);
+            confirmPassword.addEventListener('input', checkPasswordMatch);
+        })();
+    </script>
 </main>
 </body>
 </html>

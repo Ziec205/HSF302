@@ -3,6 +3,14 @@
       th:replace="~{fragments/layout :: page('Homepage', ~{::main})}">
 <body>
 <main class="flex-1">
+    <!-- Flash Success Banner (e.g. after email verification) -->
+    <div th:if="${success}" class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-gutter-md">
+        <div class="rounded border border-primary/30 bg-primary-container/60 px-4 py-3 text-body-md text-on-primary-container flex items-center gap-2">
+            <span class="material-symbols-outlined text-primary text-title-md" aria-hidden="true">check_circle</span>
+            <span th:text="${success}">Welcome!</span>
+        </div>
+    </div>
+
     <!-- Hero Section -->
     <section class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-gutter-lg pb-gutter-xl">
         <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">

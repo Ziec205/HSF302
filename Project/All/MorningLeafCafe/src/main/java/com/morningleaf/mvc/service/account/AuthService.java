@@ -23,8 +23,9 @@ public interface AuthService {
      * Verifies an account using the emailed verification token.
      *
      * @param token verification token from email link
+     * @return the verified Account
      */
-    void verifyEmail(String token);
+    Account verifyEmail(String token);
 
     /**
      * Regenerates a verification token and resends the verification email.

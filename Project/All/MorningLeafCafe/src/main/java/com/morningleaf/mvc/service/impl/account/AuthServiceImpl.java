@@ -85,7 +85,7 @@ public class AuthServiceImpl implements AuthService {
 
     @Override
     @Transactional
-    public void verifyEmail(String token) {
+    public Account verifyEmail(String token) {
         if (token == null || token.isBlank()) {
             throw new BusinessException("Invalid verification link.");
         }
@@ -100,7 +100,7 @@ public class AuthServiceImpl implements AuthService {
         account.setEmailVerified(true);
         account.setVerificationToken(null);
         account.setVerificationTokenExpiresAt(null);
-        accountRepository.save(account);
+        return accountRepository.save(account);
     }
 
     @Override
