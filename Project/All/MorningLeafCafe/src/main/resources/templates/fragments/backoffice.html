@@ -1,12 +1,12 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org">
-<!--
+<!--/*
   Back-office pieces of the master page (V1): flash banner and the Admin / Manager / Staff sidebars.
   Pages do NOT include these directly - layouts/backoffice.html puts them around the page content.
   Customer header / footer live in fragments/header.html and fragments/footer.html (shared with auth pages).
   Model values from GlobalModelAttributes: ${currentUser}, ${cartCount}, ${currentPath}.
   Money in pages: th:text="${@fmt.vnd(order.totalAmount)}"  ->  65.000 ₫
--->
+*/-->
 <body>
 
 <!-- ================= Flash banner (success / error / info), never alert() ================= -->
