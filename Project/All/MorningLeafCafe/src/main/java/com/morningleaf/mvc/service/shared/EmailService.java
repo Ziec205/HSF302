@@ -1,6 +1,6 @@
-package com.morningleaf.mvc.service.account;
+package com.morningleaf.mvc.service.shared;
 
-/** Sends transactional emails via SMTP (account verification, notifications). */
+/** Shared SMTP email service for transactional emails across Morning Leaf Cafe modules. */
 public interface EmailService {
 
     /**

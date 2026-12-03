@@ -7,7 +7,7 @@ import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.repository.account.AccountRepository;
 import com.morningleaf.mvc.service.account.AuthService;
-import com.morningleaf.mvc.service.account.EmailService;
+import com.morningleaf.mvc.service.shared.EmailService;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;

@@ -1,7 +1,7 @@
-package com.morningleaf.mvc.service.impl.account;
+package com.morningleaf.mvc.service.impl.shared;
 
 import com.morningleaf.mvc.exception.BusinessException;
-import com.morningleaf.mvc.service.account.EmailService;
+import com.morningleaf.mvc.service.shared.EmailService;
 import jakarta.mail.MessagingException;
 import jakarta.mail.internet.MimeMessage;
 import org.slf4j.Logger;
@@ -14,7 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.nio.charset.StandardCharsets;
 
-/** SMTP email sender for Morning Leaf Cafe authentication flows. */
+/** Shared SMTP email sender implementation. */
 @Service
 public class EmailServiceImpl implements EmailService {
 
