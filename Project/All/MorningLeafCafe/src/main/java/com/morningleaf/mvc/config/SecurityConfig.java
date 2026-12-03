@@ -33,12 +33,15 @@ public class SecurityConfig {
         csrfHandler.setCsrfRequestAttributeName(null);
 
         http
-                .csrf(csrf -> csrf.csrfTokenRequestHandler(csrfHandler))
+                .csrf(csrf -> csrf.csrfTokenRequestHandler(csrfHandler)
+                        // PayOS calls the webhook server-to-server: no session, no CSRF token (signature is verified instead)
+                        .ignoringRequestMatchers("/payment/payos/webhook"))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/", "/menu", "/menu/**", "/items/**", "/combos/**",
                                 "/login", "/register", "/verify-pending", "/verify-email", "/resend-verification",
                                 "/oauth2/**", "/login/oauth2/**",
                                 "/error", "/error/**", "/css/**", "/js/**", "/images/**").permitAll()
+                        .requestMatchers("/payment/payos/webhook").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .requestMatchers("/staff/**").hasAnyRole("STAFF", "MANAGER")

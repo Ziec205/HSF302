@@ -59,7 +59,10 @@ public class PaymentServiceImpl implements PaymentService {
         if (!order.getCustomer().getAccountId().equals(customer.getAccountId())) {
             throw new NotFoundException("Order not found");
         }
-        order.getPayments().size(); // load payments while the transaction is open
+        // load lazy lists while the transaction is open (the page shows items and payments)
+        order.getPayments().size();
+        order.getDishes().size();
+        order.getCombos().size();
         return order;
     }
 

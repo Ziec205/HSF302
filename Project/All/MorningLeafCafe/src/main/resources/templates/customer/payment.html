@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>QR Payment</title>
+</head>
+<body>
+<section layout:fragment="content" class="max-w-5xl w-full mx-auto">
+
+    <div>
+        <h1 class="page-title">QR Payment</h1>
+        <p class="page-subtitle">Scan with your banking app or e-wallet (VietQR via PayOS) to confirm your morning pickup.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left: order summary -->
+        <section class="lg:col-span-5">
+            <article class="card-cream p-6 flex flex-col gap-gutter-md">
+                <header class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+                    <div>
+                        <span class="stat-label">Order Reference</span>
+                        <h2 class="stat-value text-on-surface" th:text="${order.code}">#ML-0001</h2>
+                    </div>
+                    <span id="payment-status-badge" role="status" class="badge"
+                          th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
+                          th:text="${paid} ? 'Paid' : 'Awaiting Payment'">Awaiting Payment</span>
+                </header>
+
+                <div class="flex flex-col gap-1">
+                    <span class="stat-label">Pickup Details</span>
+                    <p class="font-title text-title-md text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</p>
+                    <p class="page-subtitle tabular-nums"
+                       th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')} + ' • ' + ${order.slot.label}">03/12/2026 • 07:00 AM – 07:30 AM</p>
+                </div>
+
+                <div class="flex flex-col gap-gutter-sm pt-2 border-t border-outline-variant">
+                    <span class="stat-label">Items</span>
+                    <div th:each="d : ${order.dishes}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface" th:text="${d.quantity} + ' × ' + ${d.dish.dishName}">1 × Latte</span>
+                        <span class="money" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</span>
+                    </div>
+                    <div th:each="c : ${order.combos}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface" th:text="${c.quantity} + ' × ' + ${c.combo.comboName}">1 × Sunrise Combo</span>
+                        <span class="money" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
+                    </div>
+                </div>
+
+                <div th:if="${order.preOrderDiscount.signum() > 0 or order.voucherDiscount.signum() > 0}"
+                     class="flex flex-col gap-1 pt-2 border-t border-outline-variant">
+                    <div th:if="${order.preOrderDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="page-subtitle">Pre-order discount</span>
+                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.preOrderDiscount)}">−5.000 ₫</span>
+                    </div>
+                    <div th:if="${order.voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="page-subtitle">Voucher</span>
+                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.voucherDiscount)}">−10.000 ₫</span>
+                    </div>
+                </div>
+
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                    <span class="font-title text-title-lg text-on-surface">Total Amount</span>
+                    <span class="stat-value text-primary" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</span>
+                </div>
+                <div th:if="${payment != null and payment.paymentType.name() == 'DEPOSIT'}" class="flex items-center justify-between gap-2">
+                    <span class="page-subtitle">Deposit to pay now (bulk order)</span>
+                    <span class="money text-on-surface" th:text="${@fmt.vnd(payment.amount)}">70.000 ₫</span>
+                </div>
+            </article>
+        </section>
+
+        <!-- Right: QR code / paid state -->
+        <section class="lg:col-span-7">
+
+            <!-- Waiting for payment -->
+            <div id="qr-active-panel" th:if="${!paid}" class="card p-6 md:p-8 flex flex-col items-center text-center gap-gutter-lg">
+
+                <!-- Cash: nothing to scan -->
+                <th:block th:if="${payment.paymentMethod.name() == 'CASH'}">
+                    <span class="material-symbols-outlined text-primary text-headline-lg" aria-hidden="true">payments</span>
+                    <p class="font-title text-title-md text-on-surface">Pay in cash at the counter</p>
+                    <p class="page-subtitle" th:text="'Please bring ' + ${@fmt.vnd(payment.amount)} + ' when you pick up your order.'">Please bring 140.000 ₫.</p>
+                </th:block>
+
+                <!-- Online: PayOS VietQR -->
+                <th:block th:unless="${payment.paymentMethod.name() == 'CASH'}">
+                    <span class="tab-group">
+                        <span class="tab active inline-flex items-center gap-2">
+                            <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span> VietQR · banks &amp; e-wallets
+                        </span>
+                    </span>
+
+                    <div th:if="${payment.qrCode != null}" class="card-cream p-6 flex flex-col items-center gap-gutter-md w-full max-w-sm">
+                        <div class="bg-surface p-4 rounded-lg border border-outline-variant">
+                            <div id="qr-code" th:attr="data-qr=${payment.qrCode}" class="w-48 h-48" role="img"
+                                 th:aria-label="'Scannable QR code for order ' + ${order.code}"></div>
+                        </div>
+                        <div class="flex flex-col gap-1">
+                            <p class="font-label text-label-lg text-on-surface" th:text="'Morning Leaf VietQR • ' + ${order.code}">Morning Leaf VietQR • #ML-0001</p>
+                            <p class="stat-value text-primary" th:text="${@fmt.vnd(payment.amount)}">140.000 ₫</p>
+                        </div>
+                        <div th:if="${payment.linkExpiresAt != null}" class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-lime-yellow text-on-secondary-container">
+                            <span class="material-symbols-outlined" aria-hidden="true">timer</span>
+                            <span class="font-label text-label-md">Expires in</span>
+                            <span id="qr-countdown" class="money"
+                                  th:attr="data-expires=${#temporals.format(payment.linkExpiresAt, 'yyyy-MM-dd''T''HH:mm:ss')}">15:00</span>
+                        </div>
+                    </div>
+
+                    <div th:if="${payment.qrCode == null}" class="alert alert-info w-full">
+                        <span th:if="${!payosReady}">Online payment is not set up yet (PayOS keys missing). Please pay at the counter.</span>
+                        <span th:if="${payosReady}">The payment link could not be created. Reload the page to try again.</span>
+                    </div>
+
+                    <div class="flex flex-wrap items-center justify-center gap-gutter-md">
+                        <a th:if="${payment.checkoutUrl != null}" th:href="${payment.checkoutUrl}" class="btn btn-secondary">
+                            <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span> Open PayOS checkout
+                        </a>
+                        <button type="button" id="check-button" class="btn btn-primary" onclick="checkPayment(true)">
+                            <span class="material-symbols-outlined" aria-hidden="true">verified</span> I have paid
+                        </button>
+                    </div>
+                    <p id="check-message" class="page-subtitle" aria-live="polite">The page updates automatically once PayOS confirms your transfer.</p>
+                </th:block>
+            </div>
+
+            <!-- Paid -->
+            <div id="qr-confirmed-panel" th:classappend="${paid} ? 'flex' : 'hidden'"
+                 class="card-cream border-forest-green p-8 flex-col items-center text-center gap-gutter-md">
+                <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-container text-on-primary-container">
+                    <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">check_circle</span>
+                </span>
+                <h2 class="font-headline text-headline-md text-on-surface">Payment Confirmed!</h2>
+                <p class="font-body text-body-lg text-on-surface-variant max-w-prose">
+                    Order <strong class="font-mono text-on-surface" th:text="${order.code}">#ML-0001</strong> will be prepared at
+                    <strong class="text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</strong> for your
+                    <strong class="text-on-surface" th:text="${order.slot.label}">07:00 AM – 07:30 AM</strong> pickup slot.
+                </p>
+                <div class="flex flex-wrap items-center justify-center gap-gutter-md pt-2">
+                    <a th:href="@{/orders/{id}(id=${order.orderId})}" class="btn btn-primary">View Order Status</a>
+                    <a th:href="@{/menu}" class="btn btn-secondary">Back to Menu</a>
+                </div>
+            </div>
+        </section>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <script th:inline="javascript">
+        const statusUrl = /*[[@{/payment/{id}/status(id=${order.orderId})}]]*/ '/payment/1/status';
+        const alreadyPaid = /*[[${paid}]]*/ false;
+
+        // Draw the VietQR returned by PayOS
+        const qrBox = document.getElementById('qr-code');
+        if (qrBox && window.QRCode) {
+            new QRCode(qrBox, {text: qrBox.dataset.qr, width: 192, height: 192, colorDark: '#1D1C14', colorLight: '#FFFFFF'});
+        }
+
+        // Countdown to the payment deadline (S4)
+        const countdown = document.getElementById('qr-countdown');
+        if (countdown) {
+            const expires = new Date(countdown.dataset.expires).getTime();
+            const tick = () => {
+                const left = Math.max(0, Math.floor((expires - Date.now()) / 1000));
+                countdown.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
+                if (left === 0) {
+                    document.getElementById('check-message').textContent = 'The QR code has expired. Reload the page if your order is still open.';
+                }
+            };
+            tick();
+            setInterval(tick, 1000);
+        }
+
+        // Ask the server (which asks PayOS) whether the payment arrived
+        function showPaid() {
+            const active = document.getElementById('qr-active-panel');
+            if (active) active.classList.add('hidden');
+            const done = document.getElementById('qr-confirmed-panel');
+            done.classList.remove('hidden');
+            done.classList.add('flex');
+            const badge = document.getElementById('payment-status-badge');
+            badge.textContent = 'Paid';
+            badge.classList.remove('badge-warning');
+            badge.classList.add('badge-success');
+        }
+
+        function checkPayment(manual) {
+            fetch(statusUrl, {headers: {'Accept': 'application/json'}})
+                .then(r => r.json())
+                .then(data => {
+                    if (data.paid) {
+                        showPaid();
+                    } else if (manual) {
+                        document.getElementById('check-message').textContent = 'Not received yet — bank transfers can take a few seconds. We keep checking.';
+                    }
+                })
+                .catch(() => {});
+        }
+
+        if (!alreadyPaid && document.getElementById('qr-code')) {
+            setInterval(() => checkPayment(false), 5000);
+        }
+    </script>
+</th:block>
+</body>
+</html>
