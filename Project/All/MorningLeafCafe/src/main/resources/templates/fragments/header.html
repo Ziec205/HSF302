@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-3 flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Left: Brand + Logged-in User Identity -->
+        <div class="flex items-center gap-3 flex-wrap">
+            <a th:href="@{/}" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full pr-2">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+                </span>
+                <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+            </a>
+
+            <!-- Logged-in user pill on the left -->
+            <div th:if="${currentUser != null}"
+                 class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant"
+                 title="Signed in account">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">person</span>
+                </span>
+                <div class="flex items-center gap-2 leading-tight">
+                    <span class="font-label text-label-lg text-on-surface" th:text="${currentUser.fullName}">Customer Name</span>
+                    <span class="hidden sm:inline font-mono text-label-sm text-on-surface-variant" th:text="'@' + ${currentUser.username}">@username</span>
+                    <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
+                          th:text="${currentUser.role}">CUSTOMER</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Primary Navigation & Auth Actions -->
+        <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2 overflow-x-auto">
+            <a th:href="@{/}"
+               th:classappend="${activeNav == 'home'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span>Homepage</span>
+            </a>
+            <a th:href="@{/menu}"
+               th:classappend="${activeNav == 'menu'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span>Menu &amp; Branch</span>
+            </a>
+            <a th:href="@{/cart}"
+               th:classappend="${activeNav == 'cart'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Cart</span>
+            </a>
+
+            <!-- Guest actions -->
+            <th:block th:if="${currentUser == null}">
+                <a th:href="@{/login}"
+                   th:classappend="${activeNav == 'login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Sign In
+                </a>
+                <a th:href="@{/register}"
+                   class="px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-forest-green font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Register
+                </a>
+            </th:block>
+
+            <!-- Logged-in logout action (CSRF via th:action) -->
+            <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="inline">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                    <span>Sign Out</span>
+                </button>
+            </form>
+        </nav>
+    </div>
+</header>
+</body>
+</html>

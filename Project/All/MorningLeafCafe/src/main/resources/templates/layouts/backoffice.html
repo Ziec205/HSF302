@@ -12,12 +12,12 @@
 <body>
 <div layout:fragment="shell" class="flex min-h-screen">
     <th:block th:switch="${currentUser != null} ? ${currentUser.role.name()} : ''">
-        <th:block th:case="'ADMIN'"><aside th:replace="~{fragments/layout :: adminSidebar}"></aside></th:block>
-        <th:block th:case="'MANAGER'"><aside th:replace="~{fragments/layout :: managerSidebar}"></aside></th:block>
-        <th:block th:case="'STAFF'"><aside th:replace="~{fragments/layout :: staffSidebar}"></aside></th:block>
+        <th:block th:case="'ADMIN'"><aside th:replace="~{fragments/backoffice :: adminSidebar}"></aside></th:block>
+        <th:block th:case="'MANAGER'"><aside th:replace="~{fragments/backoffice :: managerSidebar}"></aside></th:block>
+        <th:block th:case="'STAFF'"><aside th:replace="~{fragments/backoffice :: staffSidebar}"></aside></th:block>
     </th:block>
     <main class="page-content">
-        <div th:replace="~{fragments/layout :: flash}"></div>
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
         <section layout:fragment="content" class="flex flex-col gap-gutter-lg"></section>
     </main>
 </div>

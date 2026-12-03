@@ -27,7 +27,7 @@
 <!-- Child layouts (backoffice / customer) replace this whole block -->
 <div layout:fragment="shell">
     <main class="page-content">
-        <div th:replace="~{fragments/layout :: flash}"></div>
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
         <section layout:fragment="content"></section>
     </main>
 </div>

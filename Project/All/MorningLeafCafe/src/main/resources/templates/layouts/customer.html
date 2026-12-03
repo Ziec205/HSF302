@@ -10,12 +10,12 @@
 </head>
 <body>
 <div layout:fragment="shell" class="min-h-screen flex flex-col">
-    <header th:replace="~{fragments/layout :: customerHeader}"></header>
+    <div th:replace="~{fragments/header :: header}"></div>
     <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
-        <div th:replace="~{fragments/layout :: flash}"></div>
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
         <section layout:fragment="content" class="flex flex-col gap-gutter-lg"></section>
     </main>
-    <footer th:replace="~{fragments/layout :: footer}"></footer>
+    <div th:replace="~{fragments/footer :: footer}"></div>
 </div>
 </body>
 </html>

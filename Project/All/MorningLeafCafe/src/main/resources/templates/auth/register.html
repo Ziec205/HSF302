@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Account')}"></head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
+<div th:replace="~{fragments/header :: header}"></div>
+<main class="flex-1 bg-surface-container-low py-12 px-gutter-md flex items-center justify-center">
+    <div class="w-full max-w-lg mx-auto">
+        <div class="text-center mb-6">
+            <h1 class="font-headline text-headline-md text-on-surface">Create your account</h1>
+            <p class="mt-1 font-body text-body-md text-on-surface-variant">Order ahead, skip the line, and collect Morning Leaf vouchers</p>
+        </div>
+
+        <!-- White Card (20px = rounded-lg, tonal outline) -->
+        <div class="bg-surface rounded-lg border border-outline-variant p-7 sm:p-8 hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
+
+            <!-- Business Error Banner -->
+            <div th:if="${error}"
+                 class="mb-5 rounded border border-error/30 bg-error-container px-4 py-3 text-body-md text-on-error-container"
+                 th:text="${error}"></div>
+
+            <!-- Google Quick Sign-Up -->
+            <a th:href="@{/oauth2/authorization/google}"
+               class="w-full inline-flex items-center justify-center gap-3 rounded-full border border-outline-variant bg-surface px-4 py-2.5 font-label text-label-lg text-on-surface hover:bg-surface-container-low transition-colors duration-state-change">
+                <svg class="h-5 w-5" viewBox="0 0 24 24" aria-hidden="true">
+                    <path fill="#4285F4" d="M23.49 12.27c0-.79-.07-1.54-.2-2.27H12v4.3h6.45a5.52 5.52 0 0 1-2.39 3.62v3h3.87c2.26-2.08 3.56-5.15 3.56-8.65z"/>
+                    <path fill="#34A853" d="M12 24c3.24 0 5.95-1.07 7.93-2.91l-3.87-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.72-4.95H1.28v3.1A12 12 0 0 0 12 24z"/>
+                    <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"/>
+                    <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
+                </svg>
+                <span>Sign up with Google</span>
+            </a>
+
+            <div class="my-6 flex items-center gap-3">
+                <div class="h-px flex-1 bg-outline-variant"></div>
+                <span class="font-label text-label-sm uppercase tracking-wider text-outline">or register with email</span>
+                <div class="h-px flex-1 bg-outline-variant"></div>
+            </div>
+
+            <p class="mb-4 font-body text-label-md text-on-surface-variant">
+                Fields marked with <span class="text-error font-semibold">*</span> are required.
+            </p>
+
+            <!-- Registration Form (HTML5 validation + Server @Valid RegisterDTO + BindingResult + CSRF via th:action) -->
+            <form id="registerForm" th:action="@{/register}" th:object="${registerForm}" method="post" class="space-y-4">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="username" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Username <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="username" type="text" th:field="*{username}" autocomplete="username"
+                               required minlength="4" maxlength="50"
+                               pattern="^[a-zA-Z0-9_.]{4,50}$"
+                               title="4-50 letters, digits, dot or underscore"
+                               placeholder="e.g. nguyen.an"
+                               th:classappend="${#fields.hasErrors('username')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}"
+                           class="mt-1 text-label-md text-error"></p>
+                    </div>
+
+                    <div>
+                        <label for="fullName" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Full Name <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="fullName" type="text" th:field="*{fullName}" autocomplete="name"
+                               required maxlength="100"
+                               placeholder="e.g. Nguyen Van An"
+                               th:classappend="${#fields.hasErrors('fullName')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"
+                           class="mt-1 text-label-md text-error"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="email" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Email <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="email" type="email" th:field="*{email}" autocomplete="email"
+                               required maxlength="100"
+                               pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
+                               title="Please enter a valid email address (e.g. you@example.com)"
+                               placeholder="you@example.com"
+                               th:classappend="${#fields.hasErrors('email')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
+                           class="mt-1 text-label-md text-error"></p>
+                        <p id="emailClientError" class="hidden mt-1 text-label-md text-error">
+                            Please enter a valid email address (e.g. you@example.com)
+                        </p>
+                    </div>
+
+                    <div>
+                        <label for="phone" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Phone Number <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="phone" type="tel" th:field="*{phone}" autocomplete="tel"
+                               required maxlength="11"
+                               pattern="^0\d{9,10}$"
+                               title="Phone must start with 0 and have 10-11 digits"
+                               placeholder="0901234567"
+                               th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"
+                           class="mt-1 text-label-md text-error"></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div>
+                        <label for="password" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Password <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="password" type="password" th:field="*{password}" autocomplete="new-password"
+                               required minlength="6" maxlength="50"
+                               placeholder="6-50 characters"
+                               th:classappend="${#fields.hasErrors('password')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
+                           class="mt-1 text-label-md text-error"></p>
+                    </div>
+
+                    <div>
+                        <label for="confirmPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
+                            Confirm Password <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password"
+                               required minlength="6" maxlength="50"
+                               placeholder="Re-enter password"
+                               th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'border-error' : 'border-outline-variant'"
+                               class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                        <p th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"
+                           class="mt-1 text-label-md text-error"></p>
+                        <p th:if="${#fields.hasErrors('passwordConfirmed')}" th:errors="*{passwordConfirmed}"
+                           class="mt-1 text-label-md text-error"></p>
+                        <p id="confirmPasswordClientError" class="hidden mt-1 text-label-md text-error">
+                            Passwords do not match
+                        </p>
+                    </div>
+                </div>
+
+                <p class="font-body text-label-md text-on-surface-variant">
+                    We will send a verification link to your email address via SMTP to activate your account.
+                </p>
+
+                <button type="submit"
+                        class="w-full rounded-full bg-primary py-3 font-label text-label-lg text-on-primary hover:bg-forest-green focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors duration-state-change">
+                    Create Account
+                </button>
+            </form>
+
+            <p class="mt-6 text-center font-body text-body-md text-on-surface-variant">
+                Already have an account?
+                <a th:href="@{/login}" class="font-label text-primary hover:text-forest-green hover:underline">
+                    Sign in
+                </a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        (function () {
+            var emailInput = document.getElementById('email');
+            var emailClientError = document.getElementById('emailClientError');
+            var emailRegex = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
+
+            function checkEmailValid() {
+                var val = emailInput.value.trim();
+                if (!val) {
+                    emailInput.setCustomValidity('');
+                    emailClientError.classList.add('hidden');
+                    return;
+                }
+                if (!emailRegex.test(val)) {
+                    emailInput.setCustomValidity('Please enter a valid email address (e.g. you@example.com)');
+                    emailClientError.classList.remove('hidden');
+                } else {
+                    emailInput.setCustomValidity('');
+                    emailClientError.classList.add('hidden');
+                }
+            }
+
+            emailInput.addEventListener('input', checkEmailValid);
+            emailInput.addEventListener('blur', checkEmailValid);
+
+            var password = document.getElementById('password');
+            var confirmPassword = document.getElementById('confirmPassword');
+            var clientError = document.getElementById('confirmPasswordClientError');
+
+            function checkPasswordMatch() {
+                if (!confirmPassword.value) {
+                    confirmPassword.setCustomValidity('');
+                    clientError.classList.add('hidden');
+                    return;
+                }
+                if (password.value !== confirmPassword.value) {
+                    confirmPassword.setCustomValidity('Passwords do not match');
+                    clientError.classList.remove('hidden');
+                } else {
+                    confirmPassword.setCustomValidity('');
+                    clientError.classList.add('hidden');
+                }
+            }
+
+            password.addEventListener('input', checkPasswordMatch);
+            confirmPassword.addEventListener('input', checkPasswordMatch);
+        })();
+    </script>
+</main>
+<div th:replace="~{fragments/footer :: footer}"></div>
+</body>
+</html>
