@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org"
+      th:replace="~{fragments/layout :: page('Homepage', ~{::main})}">
+<body>
+<main class="flex-1">
+    <!-- Hero Section -->
+    <section class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-gutter-lg pb-gutter-xl">
+        <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+            <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+                <div class="flex items-center gap-gutter-sm">
+                    <span role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label">
+                        <span class="material-symbols-outlined text-label-md" aria-hidden="true">wb_sunny</span>
+                        <span class="text-label-md">Open Across 3 Morning Branches</span>
+                    </span>
+                </div>
+
+                <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+                    Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
+                </h1>
+
+                <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
+                    Pick your nearest Morning Leaf Branch, choose your Pickup Slot for fresh-baked combos or signature drinks, and pay in seconds with instant QR Payment.
+                </p>
+
+                <div class="flex flex-wrap items-center gap-gutter-md pt-1">
+                    <a th:href="@{/menu}" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
+                        <span class="text-label-lg">Browse Menu</span>
+                    </a>
+
+                    <a th:href="@{/cart}" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                        <span class="text-label-lg">View Cart</span>
+                    </a>
+
+                    <a th:href="@{/orders}" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-full text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change">
+                        <span class="text-label-lg">Check Orders</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="lg:col-span-6">
+                <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface">
+                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
+                         alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
+                         class="w-full h-72 md:h-96 object-cover">
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Quick Branch Selector -->
+    <section class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pb-section">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
+            <div>
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Quick Branch Selector</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Select a nearby cafe by distance to see live morning availability and pickup slots.</p>
+            </div>
+            <span id="selected-branch-pill" class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">
+                <span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>
+                Selected: Botanical Park (1.2 km)
+            </span>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <button type="button" onclick="selectBranch('Botanical Park (1.2 km)', this)" data-branch-card
+                    class="text-left bg-surface-container-low rounded-lg border-2 border-primary p-6 flex flex-col justify-between gap-gutter-md transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
+                            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                            1.2 km away • ~5 min
+                        </span>
+                        <h3 class="font-title text-title-lg text-on-surface">Botanical Park Branch</h3>
+                    </div>
+                    <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">check_circle</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface-variant text-balance">142 Willow Grove Ave • 06:30 AM – 02:00 PM</p>
+            </button>
+
+            <button type="button" onclick="selectBranch('Riverside Terrace (1.8 km)', this)" data-branch-card
+                    class="text-left bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md hover:border-sage-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
+                            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                            1.8 km away • ~7 min
+                        </span>
+                        <h3 class="font-title text-title-lg text-on-surface">Riverside Terrace Branch</h3>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">arrow_forward</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface-variant text-balance">88 Riverwalk Ave • 07:00 AM – 03:00 PM</p>
+            </button>
+
+            <button type="button" onclick="selectBranch('Sunlit Courtyard (2.6 km)', this)" data-branch-card
+                    class="text-left bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md hover:border-sage-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
+                <div class="flex items-start justify-between gap-2">
+                    <div>
+                        <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
+                            <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                            2.6 km away • ~10 min
+                        </span>
+                        <h3 class="font-title text-title-lg text-on-surface">Sunlit Courtyard Branch</h3>
+                    </div>
+                    <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">arrow_forward</span>
+                </div>
+                <p class="font-body text-body-md text-on-surface-variant text-balance">215 Cedar Market Sq • 06:30 AM – 01:30 PM</p>
+            </button>
+        </div>
+    </section>
+
+    <!-- Featured Breakfast Combos & Signature Drinks -->
+    <section class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pb-section">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
+            <div>
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Featured Morning Combos &amp; Drinks</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Handcrafted to order—tap any favorite to order directly for your next pickup slot.</p>
+            </div>
+            <a th:href="@{/menu}" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:text-forest-green">
+                <span>View full branch menu</span>
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
+            </a>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+            <!-- Featured 1 -->
+            <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
+                <div class="flex flex-col gap-gutter-md">
+                    <div class="rounded-md overflow-hidden bg-surface-container-low">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrBxywZBTapT70q0xKUjoRG1G7_96mJrGe3_knnSA1r4qsmJ86zZtE8pBAr7t40vsbH7LvmzFBnzhW2-vS2C-5RnU5qv6p9YkLZS2_Dmg-mdqWsZS4HZ4qNfNRbXKNF5quw3udfoKD4pxmILG7zS-LcO6xI0EGwl05-HswIMRyDF6PmlEe0v5TaaaVDPCc4jXA-rLSxh2dtM_MF0u7CrmQbAIarg2RqMv4UhWYxcmupvk5cVuIcha2qLY4Q9gQ"
+                             alt="Sunrise Croissant Combo with flat white coffee and fresh fruit"
+                             class="w-full h-52 object-cover">
+                    </div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2">Morning Combo</span>
+                            <h3 class="font-title text-title-lg text-on-surface">Sunrise Combo</h3>
+                        </div>
+                        <span class="font-mono text-mono-md text-primary tabular-nums shrink-0">$12.80</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface-variant text-pretty">Velvety flat white paired with a warm cultured-butter croissant and seasonal berry cup.</p>
+                </div>
+                <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+                    <span class="font-label text-label-md text-primary">Available Today</span>
+                    <a th:href="@{/cart}" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
+                        <span class="text-label-lg">Order Now</span>
+                    </a>
+                </footer>
+            </article>
+
+            <!-- Featured 2 -->
+            <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
+                <div class="flex flex-col gap-gutter-md">
+                    <div class="rounded-md overflow-hidden bg-surface-container-low">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrCDm0JuyfRpqG_OJYk_4uREajmVTyOxuPy-OMFp_U7jygHgHJ5WFkXychIxgBS_o6KfevTt55hkjm7to3lWHnwCwqO72aRc6915mVg8SZJje_XTR_M69O9LdS4V9hB56-VSp2yPlPdpKBmb4k1Q1_x-IVVf-Ch1wYeVae4KfRvyo-2Cry6MDbWohU-ic_gFBPZehVDhZc8fIFUeq3jeR5XjkxX8pvK8_SK6W5N_JTvpp3YVBWkrQ6ldEBY"
+                             alt="Iced Oat Honey Latte in a clear glass"
+                             class="w-full h-52 object-cover">
+                    </div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2">Signature Drink</span>
+                            <h3 class="font-title text-title-lg text-on-surface">Oat Honey Latte</h3>
+                        </div>
+                        <span class="font-mono text-mono-md text-primary tabular-nums shrink-0">$5.80</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface-variant text-pretty">Double-shot Ethiopian espresso swirled with organic wildflower honey and barista oat milk.</p>
+                </div>
+                <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+                    <span class="font-label text-label-md text-primary">Available Today</span>
+                    <a th:href="@{/cart}" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
+                        <span class="text-label-lg">Order Now</span>
+                    </a>
+                </footer>
+            </article>
+
+            <!-- Featured 3 -->
+            <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
+                <div class="flex flex-col gap-gutter-md">
+                    <div class="rounded-md overflow-hidden bg-surface-container-low">
+                        <img src="https://lh3.googleusercontent.com/aida/ALJJyrC7y2N9Jr6l2bZnsimBJVKoZbUFj64VqFxFinUk0ZouZswtk1xGBxlMBv7EYUYTXTdO9dAx-XZUqqEVkzCzar1o0CZntQRGsupqic4BOwWm4OwoCGQ6cWSsh9-vdwyv_dsfUSMVjPHPqyEOohW9PQZ7ujkvXaoMgLlus3Gjqtnu0QYEvvC9U14YkOZ4WKDbiO6vH_hFQnas0MgX6kusdOadC0IiELEVmLXEKd_HEYNfPg0hqVkTJPKY5tSB2loLeA"
+                             alt="Garden Avocado Sourdough Toast with soft-boiled egg"
+                             class="w-full h-52 object-cover">
+                    </div>
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <span class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2">Warm Breakfast</span>
+                            <h3 class="font-title text-title-lg text-on-surface">Avocado Sourdough</h3>
+                        </div>
+                        <span class="font-mono text-mono-md text-primary tabular-nums shrink-0">$9.40</span>
+                    </div>
+                    <p class="font-body text-body-md text-on-surface-variant text-pretty">Crisp country sourdough, smashed avocado, soft-boiled farm egg, and herb oil.</p>
+                </div>
+                <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+                    <span class="font-label text-label-md text-primary">Available Today</span>
+                    <a th:href="@{/cart}" class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
+                        <span class="text-label-lg">Order Now</span>
+                    </a>
+                </footer>
+            </article>
+        </div>
+    </section>
+
+    <script>
+        function selectBranch(name, btn) {
+            document.getElementById('selected-branch-pill').innerHTML =
+                '<span class="w-2.5 h-2.5 rounded-full bg-primary" aria-hidden="true"></span>Selected: ' + name;
+            document.querySelectorAll('[data-branch-card]').forEach(function (card) {
+                card.classList.remove('border-2', 'border-primary');
+                card.classList.add('border', 'border-outline-variant');
+                var icon = card.querySelector('.material-symbols-outlined');
+                if (icon) {
+                    icon.textContent = 'arrow_forward';
+                    icon.classList.remove('text-primary');
+                    icon.classList.add('text-on-surface-variant');
+                }
+            });
+            btn.classList.remove('border', 'border-outline-variant');
+            btn.classList.add('border-2', 'border-primary');
+            var activeIcon = btn.querySelector('.material-symbols-outlined');
+            if (activeIcon) {
+                activeIcon.textContent = 'check_circle';
+                activeIcon.classList.remove('text-on-surface-variant');
+                activeIcon.classList.add('text-primary');
+            }
+        }
+    </script>
+</main>
+</body>
+</html>

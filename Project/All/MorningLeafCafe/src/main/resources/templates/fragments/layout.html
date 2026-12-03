@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" th:fragment="page(pageTitle, content)">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title th:text="${pageTitle} + ' — Morning Leaf Cafe'">Morning Leaf Cafe</title>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script id="tailwind-config">
+        globalThis.tailwind = globalThis.tailwind || {};
+        globalThis.tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        'forest-green': '#118B50',
+                        'sage-mint': '#5DB996',
+                        'lime-yellow': '#E3F0AF',
+                        'morning-cream': '#FBF6E9',
+                        'primary': '#006D3C',
+                        'on-primary': '#FFFFFF',
+                        'primary-container': '#C2FFD1',
+                        'on-primary-container': '#00210E',
+                        'secondary': '#238666',
+                        'on-secondary': '#060606',
+                        'secondary-container': '#E3F0AF',
+                        'on-secondary-container': '#171E00',
+                        'tertiary': '#5DB996',
+                        'on-tertiary': '#002116',
+                        'surface': '#FFFFFF',
+                        'surface-container-low': '#FBF6E9',
+                        'surface-container': '#F5F0E4',
+                        'surface-container-high': '#E7E2D6',
+                        'on-surface': '#1D1C14',
+                        'on-surface-variant': '#49473E',
+                        'outline': '#7A776D',
+                        'outline-variant': '#E7E2D6',
+                        'success': '#118B50',
+                        'on-success': '#0C0C0C',
+                        'warning': '#B45309',
+                        'on-warning': '#FFFFFF',
+                        'error': '#BA1A1A',
+                        'on-error': '#FFFFFF',
+                        'error-container': '#FFDAD6',
+                        'on-error-container': '#410002',
+                    },
+                    borderRadius: {
+                        'sm': '6px',
+                        'DEFAULT': '12px',
+                        'md': '16px',
+                        'lg': '20px',
+                        'xl': '24px',
+                        'full': '9999px',
+                    },
+                    spacing: {
+                        'gutter-xs': '4px',
+                        'gutter-sm': '8px',
+                        'gutter-md': '16px',
+                        'gutter-lg': '24px',
+                        'gutter-xl': '32px',
+                        'section': '48px',
+                        'page-margin': '24px',
+                    },
+                    fontFamily: {
+                        'display': ['"Alata"', 'sans-serif'],
+                        'headline': ['"Alata"', 'sans-serif'],
+                        'title': ['"Instrument Sans"', 'sans-serif'],
+                        'body': ['"Instrument Sans"', 'sans-serif'],
+                        'label': ['"Instrument Sans"', 'sans-serif'],
+                        'mono': ['"Spline Sans Mono"', 'monospace'],
+                    },
+                    fontSize: {
+                        'display-lg': ['48px', { lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '400' }],
+                        'display-lg-mobile': ['32px', { lineHeight: '38px', letterSpacing: '-0.25px', fontWeight: '400' }],
+                        'headline-lg': ['36px', { lineHeight: '44px', letterSpacing: '-0.25px', fontWeight: '400' }],
+                        'headline-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '0px', fontWeight: '400' }],
+                        'headline-md': ['24px', { lineHeight: '30px', letterSpacing: '0px', fontWeight: '400' }],
+                        'headline-sm': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '400' }],
+                        'title-lg': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+                        'title-md': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+                        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+                        'body-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '400' }],
+                        'label-lg': ['14px', { lineHeight: '20px', letterSpacing: '0.1px', fontWeight: '600' }],
+                        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+                        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.2px', fontWeight: '500' }],
+                        'mono-md': ['14px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '500' }],
+                        'mono-lg': ['20px', { lineHeight: '26px', letterSpacing: '0px', fontWeight: '600' }],
+                    },
+                    transitionDuration: {
+                        'state-change': '120ms',
+                        'surface-enter': '240ms',
+                        'surface-exit': '160ms',
+                    },
+                    transitionDelay: {
+                        'state-change': '0ms',
+                        'surface-enter': '0ms',
+                        'surface-exit': '0ms',
+                    },
+                    transitionTimingFunction: {
+                        'state-change': 'ease-out',
+                        'surface-enter': 'cubic-bezier(0.2, 0, 0, 1)',
+                        'surface-exit': 'cubic-bezier(0.3, 0, 1, 1)',
+                    },
+                    boxShadow: {
+                        'leaf-hover': '0 10px 26px -12px rgba(0, 109, 60, 0.18)',
+                    },
+                },
+            },
+        };
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@400;500;600;700&amp;family=Spline+Sans+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+    <style>
+        .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+            display: inline-block;
+            width: 1em;
+            height: 1em;
+            line-height: 1 !important;
+            box-sizing: content-box;
+            overflow: hidden;
+            white-space: nowrap;
+            direction: ltr;
+            vertical-align: middle;
+        }
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                animation-duration: 0.01ms !important;
+                animation-iteration-count: 1 !important;
+                transition-duration: 0.01ms !important;
+                scroll-behavior: auto !important;
+            }
+        }
+    </style>
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
+
+<!-- Shared Master Header -->
+<header th:fragment="header" class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-3 flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Left: Brand + Logged-in User Identity -->
+        <div class="flex items-center gap-3 flex-wrap">
+            <a th:href="@{/}" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full pr-2">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+                </span>
+                <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+            </a>
+
+            <!-- Logged-in user pill on the left -->
+            <div th:if="${currentUser != null}"
+                 class="inline-flex items-center gap-2 pl-2 pr-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant"
+                 title="Signed in account">
+                <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined text-body-md" aria-hidden="true">person</span>
+                </span>
+                <div class="flex items-center gap-2 leading-tight">
+                    <span class="font-label text-label-lg text-on-surface" th:text="${currentUser.fullName}">Customer Name</span>
+                    <span class="hidden sm:inline font-mono text-label-sm text-on-surface-variant" th:text="'@' + ${currentUser.username}">@username</span>
+                    <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
+                          th:text="${currentUser.role}">CUSTOMER</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Right: Primary Navigation & Auth Actions -->
+        <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2 overflow-x-auto">
+            <a th:href="@{/}"
+               th:classappend="${activeNav == 'home'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span>Homepage</span>
+            </a>
+            <a th:href="@{/menu}"
+               th:classappend="${activeNav == 'menu'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span>Menu &amp; Branch</span>
+            </a>
+            <a th:href="@{/cart}"
+               th:classappend="${activeNav == 'cart'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Cart</span>
+            </a>
+
+            <!-- Guest actions -->
+            <th:block th:if="${currentUser == null}">
+                <a th:href="@{/login}"
+                   th:classappend="${activeNav == 'login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Sign In
+                </a>
+                <a th:href="@{/register}"
+                   class="px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-forest-green font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Register
+                </a>
+            </th:block>
+
+            <!-- Logged-in logout action (CSRF via th:action) -->
+            <form th:if="${currentUser != null}" th:action="@{/logout}" method="post" class="inline">
+                <button type="submit"
+                        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full border border-outline-variant text-on-surface-variant hover:bg-error-container hover:text-on-error-container font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                    <span>Sign Out</span>
+                </button>
+            </form>
+        </nav>
+    </div>
+</header>
+
+<!-- Page Content Slot -->
+<main class="flex-1" th:replace="${content}"></main>
+
+<!-- Shared Master Footer -->
+<footer th:fragment="footer" class="bg-surface-container-low border-t border-outline-variant mt-auto">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-12">
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
+            <div class="lg:col-span-4 flex flex-col gap-gutter-md">
+                <a th:href="@{/}" class="inline-flex items-center gap-gutter-sm w-fit">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">eco</span>
+                    </span>
+                    <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+                </a>
+                <p class="font-body text-body-md text-on-surface-variant max-w-prose">Fresh coffee &amp; breakfast across 3 neighborhood branches.</p>
+                <div class="flex items-center gap-gutter-sm">
+                    <a th:href="@{/}" aria-label="Morning Leaf Cafe on Instagram" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:bg-lime-yellow hover:text-primary transition-colors duration-state-change">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
+                            <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
+                            <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
+                            <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
+                        </svg>
+                    </a>
+                    <a th:href="@{/}" aria-label="Morning Leaf Cafe on Facebook" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:bg-lime-yellow hover:text-primary transition-colors duration-state-change">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
+                            <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 lg:contents gap-gutter-lg">
+                <div class="lg:col-span-2 flex flex-col gap-gutter-sm">
+                    <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">EXPLORE</h2>
+                    <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
+                        <li><a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Home</a></li>
+                        <li><a th:href="@{/menu}" class="hover:text-primary transition-colors duration-state-change">Our Menu</a></li>
+                        <li><a th:href="@{/menu#branches}" class="hover:text-primary transition-colors duration-state-change">Our Branches</a></li>
+                        <li><a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">About Us</a></li>
+                    </ul>
+                </div>
+
+                <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
+                    <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">CUSTOMER SERVICE</h2>
+                    <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
+                        <li><a th:href="@{/orders}" class="hover:text-primary transition-colors duration-state-change">My Orders</a></li>
+                        <li><a th:href="@{/login}" class="hover:text-primary transition-colors duration-state-change">Sign In</a></li>
+                        <li><a th:href="@{/register}" class="hover:text-primary transition-colors duration-state-change">Create Account</a></li>
+                        <li><a href="#visit-us" class="hover:text-primary transition-colors duration-state-change">Contact &amp; FAQ</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div id="visit-us" class="lg:col-span-3 flex flex-col gap-gutter-sm">
+                <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">VISIT US</h2>
+                <ul class="flex flex-col gap-1.5 font-body text-body-md text-on-surface-variant">
+                    <li>Botanical Park • 142 Willow Grove Ave</li>
+                    <li>Riverside Terrace • 88 Riverwalk Ln</li>
+                    <li>Sunlit Courtyard • 315 Meadow St</li>
+                    <li class="pt-1 text-on-surface">Daily, 06:30 AM – 02:00 PM</li>
+                    <li class="font-mono text-mono-md tabular-nums">+1 (415) 890-2418</li>
+                    <li>hello@morningleaf.co</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="border-t border-outline-variant pt-6 mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md font-body text-body-md text-on-surface-variant">
+            <span>© 2026 Morning Leaf Cafe. All rights reserved.</span>
+            <div class="flex flex-wrap items-center gap-gutter-lg">
+                <a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Privacy Policy</a>
+                <a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Terms &amp; Conditions</a>
+            </div>
+        </div>
+    </div>
+</footer>
+
+</body>
+</html>
