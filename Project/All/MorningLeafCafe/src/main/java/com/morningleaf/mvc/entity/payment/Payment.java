@@ -62,6 +62,21 @@ public class Payment {
     @Column(name = "note", length = 255)
     private String note;
 
+    /** PayOS orderCode of the current payment link (unique, used by the webhook). */
+    @Column(name = "payos_order_code")
+    private Long payosOrderCode;
+
+    /** PayOS hosted checkout page. */
+    @Column(name = "checkout_url", length = 500)
+    private String checkoutUrl;
+
+    /** VietQR content returned by PayOS; the page draws it as a QR image. */
+    @Column(name = "qr_code", length = 1000)
+    private String qrCode;
+
+    @Column(name = "link_expires_at")
+    private LocalDateTime linkExpiresAt;
+
     public Integer getPaymentId() {
         return paymentId;
     }
@@ -148,5 +163,48 @@ public class Payment {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public Long getPayosOrderCode() {
+        return payosOrderCode;
+    }
+
+    public void setPayosOrderCode(Long payosOrderCode) {
+        this.payosOrderCode = payosOrderCode;
+    }
+
+    public String getCheckoutUrl() {
+        return checkoutUrl;
+    }
+
+    public void setCheckoutUrl(String checkoutUrl) {
+        this.checkoutUrl = checkoutUrl;
+    }
+
+    public String getQrCode() {
+        return qrCode;
+    }
+
+    public void setQrCode(String qrCode) {
+        this.qrCode = qrCode;
+    }
+
+    public LocalDateTime getLinkExpiresAt() {
+        return linkExpiresAt;
+    }
+
+    public void setLinkExpiresAt(LocalDateTime linkExpiresAt) {
+        this.linkExpiresAt = linkExpiresAt;
+    }
+
+    /** True while the PayOS link can still be paid. */
+    public boolean hasActiveLink() {
+        return checkoutUrl != null && linkExpiresAt != null && linkExpiresAt.isAfter(LocalDateTime.now());
+    }
+
+    public void clearLink() {
+        this.checkoutUrl = null;
+        this.qrCode = null;
+        this.linkExpiresAt = null;
     }
 }
