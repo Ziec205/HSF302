@@ -15,8 +15,6 @@ build/
 .env.*
 !.env.example
 *.local.properties
-# Course project: the shared app settings file is committed on purpose
-!Project/All/MorningLeafCafe/.env
 
 # Operating system files
 Thumbs.db

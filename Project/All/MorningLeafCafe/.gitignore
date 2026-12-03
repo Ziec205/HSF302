@@ -35,7 +35,7 @@ build/
 ### Uploaded dish images / videos
 uploads/
 
-### Local overrides (the shared .env is committed on purpose)
+### Local secrets (copy .env.example to .env, never commit it)
 .env.local
 .env
 .env.*
