@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: page('Verify Your Email', ~{::main})}">
-<body>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verify Your Email')}"></head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
+<div th:replace="~{fragments/header :: header}"></div>
 <main class="flex-1 bg-surface-container-low py-14 px-gutter-md flex items-center justify-center">
     <div class="w-full max-w-lg mx-auto">
         <div class="bg-surface rounded-lg border border-outline-variant p-8 sm:p-10 text-center hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
@@ -71,5 +72,6 @@
         </div>
     </div>
 </main>
+<div th:replace="~{fragments/footer :: footer}"></div>
 </body>
 </html>

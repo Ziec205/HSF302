@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: page('Homepage', ~{::main})}">
-<body>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Homepage')}"></head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
+<div th:replace="~{fragments/header :: header}"></div>
 <main class="flex-1">
     <!-- Flash Success Banner (e.g. after email verification) -->
     <div th:if="${success}" class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl pt-gutter-md">
@@ -234,5 +235,6 @@
         }
     </script>
 </main>
+<div th:replace="~{fragments/footer :: footer}"></div>
 </body>
 </html>

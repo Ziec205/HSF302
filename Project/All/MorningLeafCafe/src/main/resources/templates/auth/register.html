@@ -1,7 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: page('Create Account', ~{::main})}">
-<body>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Create Account')}"></head>
+<body class="bg-surface text-on-surface font-body min-h-screen flex flex-col antialiased">
+<div th:replace="~{fragments/header :: header}"></div>
 <main class="flex-1 bg-surface-container-low py-12 px-gutter-md flex items-center justify-center">
     <div class="w-full max-w-lg mx-auto">
         <div class="text-center mb-6">
@@ -207,5 +208,6 @@
         })();
     </script>
 </main>
+<div th:replace="~{fragments/footer :: footer}"></div>
 </body>
 </html>
