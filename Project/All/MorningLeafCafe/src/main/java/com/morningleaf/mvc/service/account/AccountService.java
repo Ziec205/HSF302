@@ -5,6 +5,7 @@ import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
 import com.morningleaf.mvc.dto.account.RegisterDTO;
 import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
 import java.util.List;
 
@@ -37,6 +38,15 @@ public interface AccountService {
     List<Account> findAll();
 
     List<Account> findManagersWithoutBranch();
+
+    /** Branches that can still get a manager (no manager yet, not closed) - for the Create Manager form. */
+    List<Branch> findBranchesWithoutManager();
+
+    /** Admin account list: optional role filter and keyword on name / username / email / phone. */
+    List<Account> search(Role role, String keyword);
+
+    /** Branches a staff can be moved to (status not CLOSED). */
+    List<Branch> findActiveBranches();
 
     List<Account> findStaffOfBranch(Branch branch);
 

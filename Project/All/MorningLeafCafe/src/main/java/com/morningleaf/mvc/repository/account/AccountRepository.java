@@ -29,6 +29,15 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
 
     List<Account> findAllByOrderByRoleAscFullNameAsc();
 
+    List<Account> findByRoleAndBranchIsNullOrderByFullNameAsc(Role role);
+
+    /** Admin search: role may be null (all roles); keyword matches name, username, email or phone. */
+    @Query("select a from Account a where (:role is null or a.role = :role) and (:kw is null or lower(a.fullName) like :kw "
+            + "or lower(a.username) like :kw or lower(a.email) like :kw or a.phone like :kw) order by a.role, a.fullName")
+    List<Account> search(@Param("role") Role role, @Param("kw") String keyword);
+
+    long countByRole(Role role);
+
     /** Customers flagged for review (S8): many no-shows or cancellations. */
     @Query("select a from Account a where a.role = com.morningleaf.mvc.entity.account.Role.CUSTOMER "
             + "and (a.noShowCount >= :noShows or a.cancelCount >= :cancels) order by a.noShowCount desc")
