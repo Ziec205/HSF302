@@ -38,14 +38,19 @@ HSF302/
 ```
 com.morningleaf.mvc
 ├── MorningLeafCafeApplication.java
-├── entity        # JPA entity + enum (Account, Branch, Category, Dish, DishMedia, BranchDish, Combo, PickupSlot,
-│                 #   Order, OrderDish, OrderCombo, Payment, Voucher, CustomerVoucher, RecurringOrder, ...)
-├── repository    # Spring Data JPA repository
-├── service       # Interface service
-│   └── impl      # Cài đặt service (business rules)
+├── entity        # JPA entity + enum, chia theo nghiệp vụ:
+│   ├── account   #   Account, Role, AccountStatus
+│   ├── branch    #   Branch, PickupSlot, BranchStatus
+│   ├── menu      #   Category, Dish, DishMedia, BranchDish, Combo, ComboDish
+│   ├── order     #   Order, OrderDish, OrderCombo, RecurringOrder, ...
+│   ├── payment   #   Payment + enum
+│   └── voucher   #   Voucher, CustomerVoucher + enum
+├── repository    # Spring Data JPA repository (account / branch / menu / order / payment / voucher)
+├── dto           # Form object + Bean Validation (account / branch / menu / order / payment / voucher)
+├── service       # Interface service (account / branch / menu / order / payment / voucher / report)
+│   └── impl      # Cài đặt service, cùng các thư mục con như trên
 ├── controller    # @Controller (admin / manager / staff / customer)
-├── dto           # Form object + Bean Validation
-├── config        # SecurityConfig, AppSettings, dữ liệu mẫu
+├── config        # SecurityConfig, AppSettings
 └── exception     # BusinessException, @ControllerAdvice
 
 src/main/resources
