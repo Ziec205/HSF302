@@ -31,26 +31,29 @@
         <!-- Right: Primary Navigation & Auth Actions -->
         <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2 overflow-x-auto">
             <a th:href="@{/}"
-               th:classappend="${activeNav == 'home'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               th:classappend="${currentPath == '/'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
                class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
                 <span>Homepage</span>
             </a>
             <a th:href="@{/menu}"
-               th:classappend="${activeNav == 'menu'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/menu')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
                class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
                 <span>Menu &amp; Branch</span>
             </a>
             <a th:href="@{/cart}"
-               th:classappend="${activeNav == 'cart'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/cart')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
                class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
                 <span>Cart</span>
+                <span th:if="${cartCount != null and cartCount > 0}"
+                      th:text="${cartCount}"
+                      class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-lime-yellow text-on-secondary-container font-mono text-label-sm">0</span>
             </a>
 
             <!-- Guest actions -->
             <th:block th:if="${currentUser == null}">
                 <a th:href="@{/login}"
-                   th:classappend="${activeNav == 'login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   th:classappend="${currentPath == '/login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
                    class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
                     Sign In
                 </a>

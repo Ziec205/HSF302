@@ -1,8 +1,11 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org"
-      th:replace="~{fragments/layout :: page('Access Denied', ~{::main})}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>Access Denied</title>
+</head>
 <body>
-<main class="flex-1 bg-surface-container-low py-16 px-gutter-md flex items-center justify-center">
+<section layout:fragment="content" class="py-12 flex items-center justify-center">
     <div class="w-full max-w-lg mx-auto">
         <div class="bg-surface rounded-lg border border-outline-variant p-8 sm:p-10 text-center hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
             <div class="mx-auto mb-5 inline-flex items-center justify-center w-16 h-16 rounded-full bg-error-container text-error">
@@ -37,6 +40,6 @@
             </div>
         </div>
     </div>
-</main>
+</section>
 </body>
 </html>
