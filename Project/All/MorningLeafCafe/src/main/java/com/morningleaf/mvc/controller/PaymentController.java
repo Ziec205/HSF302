@@ -21,7 +21,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 /**
- * V15: QR Payment page with PayOS (BR20-BR22, S4).
+ * V15: QR Payment page (payment step of one order) with PayOS (BR20-BR22, S4). View: payment/checkout.html.
  * The customer scans the VietQR or opens PayOS checkout; the page polls the status and PayOS also calls the webhook.
  */
 @Controller
@@ -51,7 +51,7 @@ public class PaymentController {
         model.addAttribute("payment", payment);
         model.addAttribute("payosReady", payOSConfig.isConfigured());
         model.addAttribute("paid", payment == null);
-        return "customer/payment";
+        return "payment/checkout";
     }
 
     /** Polled by the page every few seconds. */
