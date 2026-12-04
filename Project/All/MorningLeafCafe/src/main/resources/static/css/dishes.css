@@ -1,0 +1,35 @@
+.dishes-header { display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; margin-bottom: 1.5rem; }
+.dishes-header .page-subtitle { margin-top: .25rem; }
+.dishes-card { overflow: hidden; }
+.dishes-toolbar { display: flex; align-items: end; justify-content: space-between; gap: 1.5rem; flex-wrap: wrap; padding: 1.5rem; }
+.dishes-toolbar .page-subtitle { margin-top: .25rem; }
+.dishes-filter { display: flex; align-items: center; gap: .75rem; }
+.dishes-filter label { font-weight: 600; white-space: nowrap; }
+.dishes-filter select { width: auto; min-width: 12rem; }
+.dishes-table-wrap { overflow-x: auto; }
+.dishes-table { min-width: 52rem; table-layout: fixed; }
+.dishes-table th, .dishes-table td { padding: 1.125rem 1.5rem; text-align: left; overflow-wrap: anywhere; }
+.dishes-table th { color: var(--ml-text); font-size: 1rem; line-height: 1.5rem; font-weight: 700; }
+.dishes-table th:first-child { width: 5rem; }
+.dishes-table th:last-child { width: 12rem; }
+.dishes-table .cell-actions { text-align: right; }
+.dish-number, .dish-price { font-variant-numeric: tabular-nums; }
+.dish-number { color: var(--ml-text-muted); }
+.dish-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.dish-actions .btn { min-height: 2.5rem; padding: .5rem .875rem; }
+.dishes-table .badge { font-size: .875rem; line-height: 1.25rem; padding: .25rem .75rem; }
+.dishes-table .table-empty { padding: 2.5rem 1.5rem; text-align: center; }
+.dishes-page :is(a, button, input, select, textarea, .dishes-table-wrap):focus-visible { outline: 2px solid var(--ml-primary); outline-offset: 3px; }
+.dish-dialog { width: min(100% - 2rem, 32rem); max-height: calc(100% - 2rem); margin: auto; padding: 0; overflow: auto; border: 1px solid var(--ml-border); border-radius: var(--ml-radius-card); color: var(--ml-text); background: var(--ml-surface); }
+.dish-dialog::backdrop { background: rgba(29, 28, 20, .4); }
+.dish-dialog-body { display: flex; flex-direction: column; gap: 1rem; padding: 1.5rem; }
+.dish-dialog-heading { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+.dish-dialog-heading .page-subtitle { margin-top: .25rem; }
+.dish-form { display: flex; flex-direction: column; gap: 1rem; }
+.dish-optional { font-weight: 400; }
+@media (max-width: 36rem) {
+    .dishes-header, .dishes-toolbar { align-items: flex-start; flex-direction: column; }
+    .dishes-filter { width: 100%; flex-wrap: wrap; }
+    .dishes-filter select { min-width: 0; flex: 1; }
+    .dish-dialog-body { padding: 1.25rem; }
+}
