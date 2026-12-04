@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head><title>Categories</title><link rel="stylesheet" th:href="@{/css/categories.css}"></head>
+<body><section layout:fragment="content" class="categories-page">
+    <header class="categories-header">
+        <div><h1 class="page-title">Categories</h1><p class="page-subtitle">Organize food and drinks in your menu.</p></div>
+        <a th:href="@{/admin/categories(create=true)}" class="btn btn-primary"><span class="material-symbols-outlined" aria-hidden="true">add</span> New Category</a>
+    </header>
+    <section class="card categories-card" aria-labelledby="category-list-title">
+        <div class="card-header categories-card-header"><div><h2 id="category-list-title" class="card-title">All Categories</h2><p class="page-subtitle">Manage category details and visibility.</p></div><span class="categories-count" th:text="${#lists.size(categories)} + ' categories'">0 categories</span></div>
+        <div class="categories-table-wrap" role="region" aria-label="Categories" tabindex="0">
+        <table class="data-table categories-table">
+            <colgroup><col class="categories-col-number"><col class="categories-col-name"><col class="categories-col-type"><col class="categories-col-description"><col class="categories-col-status"><col class="categories-col-actions"></colgroup>
+            <thead><tr><th scope="col">No.</th><th scope="col">Category Name</th><th scope="col">Type</th><th scope="col">Description</th><th scope="col">Status</th><th scope="col" class="cell-actions">Actions</th></tr></thead>
+            <tbody><tr th:if="${#lists.isEmpty(categories)}"><td colspan="6" class="table-empty">No categories yet. Select New Category to add one.</td></tr>
+            <tr th:each="category, row : ${categories}">
+                <td class="categories-number" th:text="${row.count}">1</td>
+                <td class="cell-strong categories-name" th:text="${category.categoryName}">Name</td><td><span class="badge badge-neutral" th:text="${category.type.name() == 'FOOD' ? 'Food' : 'Drink'}">Food</span></td>
+                <td class="cell-muted categories-description" th:text="${#strings.isEmpty(category.description) ? '—' : category.description}">Description</td>
+                <td><span class="badge" th:classappend="${category.active ? 'badge-success' : 'badge-outline'}" th:text="${category.active ? 'Visible' : 'Hidden'}">Visible</span></td>
+                <td class="cell-actions"><div class="categories-actions">
+                    <a class="btn btn-secondary btn-sm" th:href="@{/admin/categories(edit=${category.categoryId})}" th:attr="aria-label=${'Edit ' + category.categoryName}">Edit</a>
+                    <form method="post" class="confirm-change" th:attr="data-confirm-message=${(category.active ? 'Hide ' : 'Show ') + category.categoryName + '?'},data-confirm-action=${category.active ? 'Hide Category' : 'Show Category'}" th:action="@{/admin/categories/{id}/toggle(id=${category.categoryId})}">
+                        <button class="btn btn-secondary btn-sm" type="submit" th:text="${category.active ? 'Hide' : 'Show'}" th:attr="aria-label=${(category.active ? 'Hide ' : 'Show ') + category.categoryName}">Hide</button>
+                    </form>
+                </div></td>
+            </tr></tbody>
+        </table></div>
+    </section>
+    <dialog id="category-form-dialog" class="category-dialog" th:attr="data-open=${formOpen}" aria-labelledby="category-form-title" aria-describedby="category-form-help">
+      <div class="category-dialog-body">
+        <div class="category-dialog-heading"><div><h2 id="category-form-title" class="card-title" th:text="${form.categoryId == null ? 'New Category' : 'Edit Category'}">New Category</h2><p id="category-form-help" class="page-subtitle">Provide a name and type for this category.</p></div><a th:href="@{/admin/categories}" class="icon-button" aria-label="Close category form"><span class="material-symbols-outlined" aria-hidden="true">close</span></a></div>
+        <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
+        <form th:action="${form.categoryId == null} ? @{/admin/categories/new} : @{/admin/categories/{id}/edit(id=${form.categoryId})}"
+              th:object="${form}" method="post" class="flex flex-col gap-gutter-lg confirm-change"
+              th:attr="data-confirm-message=${form.categoryId == null ? 'Create this category?' : 'Save changes to this category?'},data-confirm-action=${form.categoryId == null ? 'Create Category' : 'Save Changes'}" novalidate>
+            <div><label for="categoryName" class="form-label">Name</label>
+                <input id="categoryName" class="form-input" th:field="*{categoryName}" th:errorclass="is-invalid" th:attr="aria-invalid=${#fields.hasErrors('categoryName')},aria-describedby=${#fields.hasErrors('categoryName') ? 'categoryName-error' : null}" maxlength="100" required>
+                <span id="categoryName-error" class="field-error" th:if="${#fields.hasErrors('categoryName')}" th:errors="*{categoryName}"></span></div>
+            <div><label for="type" class="form-label">Type</label>
+                <select id="type" class="form-select" th:field="*{type}" th:errorclass="is-invalid" th:attr="aria-invalid=${#fields.hasErrors('type')},aria-describedby=${#fields.hasErrors('type') ? 'type-error' : null}" required>
+                    <option value="">-- Choose a type --</option><option th:each="type : ${categoryTypes}" th:value="${type}" th:text="${type.name() == 'FOOD' ? 'Food' : 'Drink'}"></option>
+                </select><span id="type-error" class="field-error" th:if="${#fields.hasErrors('type')}" th:errors="*{type}"></span></div>
+            <div><label for="description" class="form-label">Description</label>
+                <textarea id="description" class="form-textarea" th:field="*{description}" th:errorclass="is-invalid" th:attr="aria-invalid=${#fields.hasErrors('description')},aria-describedby=${#fields.hasErrors('description') ? 'description-error' : null}" maxlength="255" rows="3"></textarea>
+                <span id="description-error" class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span></div>
+            <div class="form-actions"><a th:href="@{/admin/categories}" class="btn btn-secondary">Cancel</a>
+                <button type="submit" class="btn btn-primary" th:text="${form.categoryId == null ? 'Create Category' : 'Save Changes'}">Save Changes</button></div>
+        </form>
+      </div>
+    </dialog>
+    <dialog id="category-confirm" class="category-dialog" aria-labelledby="category-confirm-title" aria-describedby="category-confirm-message">
+        <div class="category-dialog-body">
+            <h2 id="category-confirm-title" class="card-title">Confirm Change</h2>
+            <p id="category-confirm-message"></p>
+            <div class="form-actions">
+                <button id="category-confirm-cancel" type="button" class="btn btn-secondary">Cancel</button>
+                <button id="category-confirm-accept" type="button" class="btn btn-primary">Confirm</button>
+            </div>
+        </div>
+    </dialog>
+    <script>
+        (() => {
+            const editor = document.getElementById('category-form-dialog');
+            const modal = document.getElementById('category-confirm');
+            const message = document.getElementById('category-confirm-message');
+            const cancel = document.getElementById('category-confirm-cancel');
+            const accept = document.getElementById('category-confirm-accept');
+            let pendingForm = null;
+            let previousFocus = null;
+
+            if (editor.dataset.open === 'true') {
+                editor.showModal();
+                const firstError = editor.querySelector('[aria-invalid="true"]');
+                (firstError || document.getElementById('categoryName')).focus();
+            }
+            editor.addEventListener('cancel', event => {
+                event.preventDefault();
+                window.location.assign(document.querySelector('#category-form-dialog a[aria-label]').href);
+            });
+
+            function closeConfirmation() {
+                modal.close();
+                pendingForm = null;
+                if (previousFocus) previousFocus.focus();
+            }
+
+            document.querySelectorAll('form.confirm-change').forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (form.dataset.confirmed === 'true') return;
+                    event.preventDefault();
+                    pendingForm = form;
+                    previousFocus = document.activeElement;
+                    message.textContent = form.dataset.confirmMessage;
+                    accept.textContent = form.dataset.confirmAction;
+                    modal.showModal();
+                    cancel.focus();
+                });
+            });
+            cancel.addEventListener('click', closeConfirmation);
+            modal.addEventListener('cancel', event => {
+                event.preventDefault();
+                closeConfirmation();
+            });
+            accept.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                form.dataset.confirmed = 'true';
+                accept.disabled = true;
+                form.requestSubmit();
+            });
+        })();
+    </script>
+</section></body></html>
