@@ -1,0 +1,20 @@
+.admin-list-page { display: flex; flex-direction: column; gap: 1.5rem; }
+.admin-list-header { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.admin-list-header .page-subtitle { margin-top: .25rem; }
+.admin-list-filters { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem; }
+.admin-list-filters .tab-group { max-width: 100%; overflow-x: auto; }
+.admin-table-card { overflow: hidden; }
+.admin-table-scroll { overflow-x: auto; }
+.admin-list-table { min-width: 76rem; }
+.accounts-table { min-width: 82rem; }
+.admin-list-table th, .admin-list-table td { padding: 1.125rem 1.25rem; text-align: left; vertical-align: middle; }
+.admin-list-table th { font-size: 1rem; line-height: 1.5rem; font-weight: 700; color: var(--ml-text); }
+.admin-list-table th:first-child { width: 4rem; }
+.admin-list-table .cell-actions, .admin-list-table th:last-child { text-align: right; }
+.admin-list-table .table-empty { text-align: center; padding: 2.5rem 1.25rem; }
+.admin-row-number { font-variant-numeric: tabular-nums; color: var(--ml-text-muted); }
+.admin-row-actions { display: inline-flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.admin-row-actions .btn { min-height: 2.5rem; }
+.admin-list-table .badge { font-size: .875rem; line-height: 1.25rem; padding: .25rem .75rem; }
+.admin-list-page :is(a, button, input, select, .admin-table-scroll):focus-visible { outline: 2px solid var(--ml-primary); outline-offset: 3px; }
+@media (max-width: 36rem) { .admin-list-header, .admin-list-filters { align-items: flex-start; flex-direction: column; } .admin-list-filters .search-box { width: 100%; } }
