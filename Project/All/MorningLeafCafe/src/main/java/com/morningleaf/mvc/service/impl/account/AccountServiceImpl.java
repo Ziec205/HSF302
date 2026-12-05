@@ -43,7 +43,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public Account getByUsername(String username) {
-        return accountRepository.findByUsername(username)
+        return accountRepository.findWithDetailsByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Account not found: " + username));
     }
 
@@ -74,6 +74,7 @@ public class AccountServiceImpl implements AccountService {
         a.setFullName(dto.getFullName());
         a.setEmail(dto.getEmail());
         a.setPhone(dto.getPhone());
+        a.setAddress(dto.getAddress());
         return accountRepository.save(a);
     }
 

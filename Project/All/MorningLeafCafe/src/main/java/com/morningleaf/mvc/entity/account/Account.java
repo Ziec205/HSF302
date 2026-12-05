@@ -39,6 +39,9 @@ public class Account {
     @Column(name = "phone", nullable = true, length = 20)
     private String phone;
 
+    @Column(name = "address", length = 255)
+    private String address;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "role", length = 30, nullable = false)
     private Role role;
@@ -131,6 +134,14 @@ public class Account {
 
     public void setPhone(String phone) {
         this.phone = phone;
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        this.address = address;
     }
 
     public Role getRole() {
