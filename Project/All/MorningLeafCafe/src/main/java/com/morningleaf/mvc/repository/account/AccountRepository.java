@@ -13,6 +13,9 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
 
     Optional<Account> findByUsername(String username);
 
+    @Query("select a from Account a left join fetch a.branch left join fetch a.manager where a.username = :username")
+    Optional<Account> findWithDetailsByUsername(@Param("username") String username);
+
     Optional<Account> findByEmail(String email);
 
     Optional<Account> findByVerificationToken(String verificationToken);
