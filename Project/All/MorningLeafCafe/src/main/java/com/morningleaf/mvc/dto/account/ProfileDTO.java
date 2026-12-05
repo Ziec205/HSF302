@@ -18,6 +18,9 @@ public class ProfileDTO {
     @Pattern(regexp = "^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
     private String phone;
 
+    @Size(max = 255, message = "Address must not exceed 255 characters")
+    private String address;
+
     public String getFullName() {
         return fullName;
     }
@@ -40,5 +43,18 @@ public class ProfileDTO {
 
     public void setPhone(String phone) {
         this.phone = phone == null ? null : phone.trim();
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        if (address == null) {
+            this.address = null;
+        } else {
+            String trimmed = address.trim();
+            this.address = trimmed.isEmpty() ? null : trimmed;
+        }
     }
 }
