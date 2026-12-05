@@ -25,7 +25,7 @@
                     <tr th:if="${#lists.isEmpty(dishes)}"><td colspan="6" class="table-empty">No dishes found. Try another category or add a new dish.</td></tr>
                     <tr th:each="dish, row : ${dishes}">
                         <td class="dish-number" th:text="${row.count}">1</td>
-                        <td class="cell-strong dish-name" th:text="${dish.dishName}">Dish</td>
+                        <td class="cell-strong dish-name"><span class="dish-name-content"><img th:if="${!#strings.isEmpty(dish.thumbnailUrl)}" th:src="@{${dish.thumbnailUrl}}" alt="" width="48" height="48" class="dish-thumbnail"><span th:if="${#strings.isEmpty(dish.thumbnailUrl)}" class="dish-thumbnail-placeholder" aria-label="No image">—</span><span th:text="${dish.dishName}">Dish</span></span></td>
                         <td th:text="${dish.category.categoryName}">Category</td>
                         <td class="dish-price" th:text="${#numbers.formatDecimal(dish.price, 1, 'COMMA', 2, 'POINT')}">0.00</td>
                         <td><span class="badge" th:classappend="${dish.active ? 'badge-success' : 'badge-outline'}" th:text="${dish.active ? 'Visible' : 'Hidden'}">Visible</span></td>
@@ -42,17 +42,36 @@
     </section>
     <dialog id="dish-editor" class="dish-dialog" th:attr="data-open=${formOpen}" aria-labelledby="dish-form-title" aria-describedby="dish-form-help">
         <div class="dish-dialog-body">
-            <div class="dish-dialog-heading"><div><h2 id="dish-form-title" class="card-title" th:text="${form.dishId == null ? 'New Dish' : 'Edit Dish'}">New Dish</h2><p id="dish-form-help" class="page-subtitle">Enter the details for this dish.</p></div><a th:href="@{/admin/dishes}" class="icon-button" aria-label="Close dish form"><span class="material-symbols-outlined" aria-hidden="true">close</span></a></div>
+            <div class="dish-dialog-heading"><div><h2 id="dish-form-title" class="card-title" th:text="${form.dishId == null ? 'New Dish' : 'Edit Dish'}">New Dish</h2><p id="dish-form-help" class="page-subtitle">Manage dish details and media in one place.</p></div><a th:href="@{/admin/dishes}" class="icon-button" aria-label="Close dish form"><span class="material-symbols-outlined" aria-hidden="true">close</span></a></div>
             <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}"></p>
-            <form th:action="${form.dishId == null} ? @{/admin/dishes/new} : @{/admin/dishes/{id}/edit(id=${form.dishId})}" th:object="${form}" method="post" class="dish-form confirm-change" th:attr="data-message=${form.dishId == null ? 'Create this dish?' : 'Save changes to this dish?'},data-action=${form.dishId == null ? 'Create Dish' : 'Save Changes'}" novalidate>
+            <p class="alert alert-info" role="status" th:if="${fileNotice}" th:text="${fileNotice}"></p>
+            <form th:action="${form.dishId == null} ? @{/admin/dishes/new} : @{/admin/dishes/{id}/edit(id=${form.dishId})}" th:object="${form}" method="post" enctype="multipart/form-data" class="dish-form confirm-change" th:attr="data-message=${form.dishId == null ? 'Create this dish with its media?' : 'Save changes to this dish and its media?'},data-action=${form.dishId == null ? 'Create Dish' : 'Save Changes'}" novalidate>
+                <div class="dish-editor-grid"><div class="dish-details-section"><h3 class="dish-section-title">Dish details</h3>
                 <div><label class="form-label" for="dishName">Dish Name</label><input class="form-input" id="dishName" th:field="*{dishName}" maxlength="100" required th:attr="aria-invalid=${#fields.hasErrors('dishName')},aria-describedby=${#fields.hasErrors('dishName') ? 'dishName-error' : null}"><span id="dishName-error" class="field-error" th:if="${#fields.hasErrors('dishName')}" th:errors="*{dishName}"></span></div>
                 <div><label class="form-label" for="categoryId">Category</label><select class="form-select" id="categoryId" th:field="*{categoryId}" required th:attr="aria-invalid=${#fields.hasErrors('categoryId')},aria-describedby=${#fields.hasErrors('categoryId') ? 'categoryId-error' : null}"><option value="">Choose a category</option><option th:each="category : ${categories}" th:value="${category.categoryId}" th:text="${category.active ? category.categoryName : category.categoryName + ' (hidden)'}" th:disabled="${!category.active}"></option></select><span id="categoryId-error" class="field-error" th:if="${#fields.hasErrors('categoryId')}" th:errors="*{categoryId}"></span></div>
                 <div><label class="form-label" for="price">Price</label><input class="form-input" id="price" type="number" min="0.01" step="0.01" inputmode="decimal" th:field="*{price}" required th:attr="aria-invalid=${#fields.hasErrors('price')},aria-describedby=${#fields.hasErrors('price') ? 'price-error' : null}"><span id="price-error" class="field-error" th:if="${#fields.hasErrors('price')}" th:errors="*{price}"></span></div>
                 <div><label class="form-label" for="description">Description <span class="dish-optional">(optional)</span></label><textarea class="form-textarea" id="description" rows="3" maxlength="500" th:field="*{description}" th:attr="aria-invalid=${#fields.hasErrors('description')},aria-describedby=${#fields.hasErrors('description') ? 'description-error' : null}"></textarea><span id="description-error" class="field-error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></span></div>
+                </div><section class="dish-media-section" aria-labelledby="dish-media-title"><div class="dish-media-heading"><div><h3 id="dish-media-title" class="dish-section-title">Photos &amp; video</h3><p class="dish-media-help">Drag a photo or video to reorder. Changes apply when you save.</p></div><span class="dish-media-count" th:text="${#lists.size(mediaItems)} + ' saved'">0 saved</span></div>
+                    <div id="dish-media-list" class="dish-media-list"><article class="dish-media-card" th:each="item, row : ${mediaItems}">
+                        <input type="hidden" name="mediaOrder" th:value="${item.mediaId}">
+                        <span class="dish-media-drag" aria-hidden="true" title="Drag to reorder">⋮⋮</span>
+                        <div class="dish-media-visual"><img th:if="${item.mediaType.name() == 'IMAGE'}" th:src="@{${item.url}}" th:alt="${item.caption != null ? item.caption : 'Dish image'}" width="320" height="200" class="dish-media-image">
+                        <button th:if="${item.mediaType.name() == 'IMAGE'}" type="button" class="dish-image-zoom" th:attr="aria-label=${'Enlarge image ' + row.count}"><span class="material-symbols-outlined" aria-hidden="true">zoom_in</span></button>
+                        <video th:if="${item.mediaType.name() == 'VIDEO'}" th:src="@{${item.url}}" th:attr="poster=${form.thumbnailUrl}" controls preload="metadata" class="dish-media-image"></video></div>
+                        <div class="dish-media-info"><div class="dish-media-title"><strong th:text="${item.mediaType.name() == 'IMAGE' ? 'Image' : 'Video'}">Image</strong><span th:if="${item.mediaType.name() == 'IMAGE'}" class="dish-main-badge">Main image</span></div>
+                            <p class="dish-media-caption" th:text="${!#strings.isEmpty(item.caption) ? item.caption : '—'}">—</p>
+                            <div class="dish-media-main-row"><label th:if="${item.mediaType.name() == 'IMAGE'}" class="dish-media-choice"><input type="radio" name="thumbnailId" th:value="${item.mediaId}" th:checked="${item.mediaId == selectedThumbnailId}"> Set as main</label></div>
+                            <div class="dish-media-actions"><label class="dish-media-remove-control"><input type="checkbox" name="deleteMedia" th:value="${item.mediaId}" th:checked="${#lists.contains(removedMedia, item.mediaId)}" class="dish-media-remove"><span class="remove-label">Remove</span><span class="undo-label">Undo remove</span></label>
+                            <label class="dish-position-label">Position <select class="dish-position" th:attr="aria-label=${'Position of media ' + row.count}"><option th:each="pos : ${#numbers.sequence(1, #lists.size(mediaItems))}" th:value="${pos}" th:text="${pos}" th:selected="${pos == row.count}"></option></select></label></div>
+                        </div></article></div>
+                    <p class="dish-media-empty" th:if="${#lists.isEmpty(mediaItems)}">No media yet. Add a photo or video below.</p>
+                    <div class="dish-media-upload"><label for="dish-file" class="dish-upload-label"><span class="material-symbols-outlined" aria-hidden="true">add_photo_alternate</span><span><strong>Add a photo or video</strong><small>JPG, PNG, WebP up to 5 MB · MP4, WebM up to 20 MB</small></span></label><input id="dish-file" type="file" name="file" accept=".jpg,.jpeg,.png,.webp,.mp4,.webm" aria-describedby="dish-file-note"><p id="dish-file-note" class="dish-file-note" role="status">Optional · one file per save</p><img id="dish-file-preview" class="dish-file-preview" alt="Selected image preview" hidden><button id="dish-file-zoom" type="button" class="btn btn-secondary btn-sm" hidden>Enlarge preview</button><video id="dish-video-preview" class="dish-file-preview" controls hidden></video></div>
+                </section></div>
                 <div class="form-actions"><a th:href="@{/admin/dishes}" class="btn btn-secondary">Cancel</a><button type="submit" class="btn btn-primary" th:text="${form.dishId == null ? 'Create Dish' : 'Save Changes'}">Save Changes</button></div>
             </form>
         </div>
     </dialog>
+    <dialog id="dish-image-viewer" class="dish-image-viewer" aria-label="Image preview"><div class="dish-image-viewer-content"><button type="button" id="dish-image-close" class="dish-image-close" aria-label="Close image preview">×</button><img id="dish-image-large" alt=""></div></dialog>
     <dialog id="dish-confirm" class="dish-dialog" aria-labelledby="dish-confirm-title" aria-describedby="dish-confirm-message"><div class="dish-dialog-body"><h2 id="dish-confirm-title" class="card-title">Confirm Change</h2><p id="dish-confirm-message"></p><div class="form-actions"><button id="dish-confirm-cancel" type="button" class="btn btn-secondary">Cancel</button><button id="dish-confirm-accept" type="button" class="btn btn-primary">Confirm</button></div></div></dialog>
     <script>
         (() => {
@@ -62,6 +81,80 @@
             const accept = document.getElementById('dish-confirm-accept');
             let pending = null;
             let previousFocus = null;
+            const mediaList = document.getElementById('dish-media-list');
+            const viewer = document.getElementById('dish-image-viewer');
+            let zoomTrigger = null;
+            mediaList.addEventListener('click', event => {
+                const zoom = event.target.closest('.dish-image-zoom');
+                if (!zoom) return;
+                const image = zoom.closest('.dish-media-card').querySelector('img');
+                const large = document.getElementById('dish-image-large');
+                large.src = image.currentSrc || image.src; large.alt = image.alt;
+                zoomTrigger = zoom; viewer.showModal();
+            });
+            viewer.addEventListener('close', () => { if (zoomTrigger) zoomTrigger.focus(); });
+            document.getElementById('dish-image-close').addEventListener('click', () => viewer.close());
+            document.getElementById('dish-file-zoom').addEventListener('click', event => {
+                const image = document.getElementById('dish-file-preview');
+                const large = document.getElementById('dish-image-large');
+                large.src = image.src; large.alt = image.alt; zoomTrigger = event.currentTarget; viewer.showModal();
+            });
+            function refreshPositions() {
+                [...mediaList.children].forEach((card, index) => { card.querySelector('.dish-position').value = index + 1; });
+            }
+            mediaList.addEventListener('change', event => {
+                if (!event.target.matches('.dish-position')) return;
+                const card = event.target.closest('.dish-media-card');
+                const cards = [...mediaList.children].filter(item => item !== card);
+                const position = Number(event.target.value) - 1;
+                mediaList.insertBefore(card, cards[position] || null);
+                refreshPositions();
+            });
+            let dragging = null;
+            mediaList.addEventListener('pointerdown', event => {
+                const handle = event.target.closest('.dish-media-drag');
+                if (!handle) return;
+                dragging = handle.closest('.dish-media-card');
+                dragging.classList.add('is-dragging');
+                handle.setPointerCapture(event.pointerId);
+                event.preventDefault();
+            });
+            mediaList.addEventListener('pointerup', event => {
+                if (!dragging) return;
+                const target = document.elementFromPoint(event.clientX, event.clientY)?.closest('.dish-media-card');
+                if (target && target !== dragging && target.parentElement === mediaList) {
+                    const rect = target.getBoundingClientRect();
+                    const after = event.clientY > rect.top + rect.height / 2 || (Math.abs(event.clientY - (rect.top + rect.height / 2)) < rect.height / 4 && event.clientX > rect.left + rect.width / 2);
+                    mediaList.insertBefore(dragging, after ? target.nextElementSibling : target);
+                }
+                dragging.classList.remove('is-dragging'); dragging = null; refreshPositions();
+            });
+            mediaList.addEventListener('pointercancel', () => { if (dragging) dragging.classList.remove('is-dragging'); dragging = null; });
+            mediaList.addEventListener('change', event => {
+                if (event.target.matches('.dish-media-remove') && event.target.checked) {
+                    const radio = event.target.closest('.dish-media-card').querySelector('input[type="radio"]');
+                    if (radio) radio.checked = false;
+                }
+                if (event.target.matches('input[name="thumbnailId"]')) {
+                    event.target.closest('.dish-media-card').querySelector('.dish-media-remove').checked = false;
+                }
+            });
+            const fileInput = document.getElementById('dish-file');
+            let previewUrl;
+            fileInput.addEventListener('change', () => {
+                if (previewUrl) URL.revokeObjectURL(previewUrl);
+                const image = document.getElementById('dish-file-preview');
+                const video = document.getElementById('dish-video-preview');
+                image.hidden = true; video.hidden = true; document.getElementById('dish-file-zoom').hidden = true;
+                const file = fileInput.files[0];
+                document.getElementById('dish-file-note').textContent = file ? file.name : 'Optional · one file per save';
+                if (file && (file.type.startsWith('image/') || file.type.startsWith('video/'))) {
+                    previewUrl = URL.createObjectURL(file);
+                    const preview = file.type.startsWith('image/') ? image : video;
+                    preview.src = previewUrl; preview.hidden = false;
+                    if (preview === image) document.getElementById('dish-file-zoom').hidden = false;
+                }
+            });
             if (editor.dataset.open === 'true') {
                 editor.showModal();
                 (editor.querySelector('[aria-invalid="true"]') || document.getElementById('dishName')).focus();
@@ -71,6 +164,14 @@
             document.querySelectorAll('form.confirm-change').forEach(form => form.addEventListener('submit', event => {
                 if (form.dataset.confirmed === 'true') return;
                 event.preventDefault();
+                const selected = form.querySelector('input[type="file"]')?.files[0];
+                if (selected) {
+                    const isVideo = /\.(mp4|webm)$/i.test(selected.name);
+                    if (selected.size > (isVideo ? 20 : 5) * 1024 * 1024) {
+                        document.getElementById('dish-file-note').textContent = isVideo ? 'Video must be 20 MB or less.' : 'Image must be 5 MB or less.';
+                        fileInput.focus(); return;
+                    }
+                }
                 pending = form;
                 previousFocus = document.activeElement;
                 document.getElementById('dish-confirm-message').textContent = form.dataset.message;
