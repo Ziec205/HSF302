@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>Recurring Orders</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-headline text-headline-lg text-on-surface">Weekly Recurring Orders</h1>
+            <p class="font-body text-body-md text-on-surface-variant">
+                Automate your regular coffee &amp; breakfast pickup on your chosen weekdays.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/orders}"
+               class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2.5 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+                <span>Generated Orders</span>
+            </a>
+            <a th:href="@{/recurring/new}"
+               class="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
+                <span>New Recurring Plan</span>
+            </a>
+        </div>
+    </header>
+
+    <!-- Empty state -->
+    <div th:if="${#lists.isEmpty(plans)}"
+         class="bg-surface-container-low rounded-lg border border-outline-variant p-10 text-center flex flex-col items-center gap-3">
+        <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-lime-yellow text-primary">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">event_repeat</span>
+        </span>
+        <h2 class="font-headline text-headline-sm text-on-surface">No recurring plans yet</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+            Add your favorite morning items to your cart, then set up a weekly schedule so your order is generated automatically.
+        </p>
+        <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
+            <a th:href="@{/menu}"
+               class="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
+                <span>Browse Menu</span>
+            </a>
+            <a th:href="@{/recurring/new}"
+               class="inline-flex items-center gap-1.5 rounded-full bg-surface border border-outline-variant px-5 py-2.5 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
+                <span>Create from Cart</span>
+            </a>
+        </div>
+    </div>
+
+    <!-- Plans List -->
+    <div th:if="${!#lists.isEmpty(plans)}" class="grid grid-cols-1 gap-gutter-md">
+        <article th:each="plan : ${plans}"
+                 class="bg-surface rounded-lg border border-outline-variant p-6 flex flex-col gap-4 hover:border-sage-mint transition-colors duration-state-change">
+            <div class="flex flex-wrap items-start justify-between gap-4">
+                <div class="flex flex-col gap-1">
+                    <div class="flex flex-wrap items-center gap-2">
+                        <span class="font-mono text-label-md text-on-surface-variant"
+                              th:text="'Plan #' + ${plan.recurringOrderId}">Plan #1</span>
+                        <span th:if="${plan.active}"
+                              class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm uppercase">
+                            Active
+                        </span>
+                        <span th:unless="${plan.active}"
+                              class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm uppercase">
+                            Paused
+                        </span>
+                        <span class="px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
+                              th:text="${plan.paymentMethod}">CASH</span>
+                    </div>
+                    <h2 class="font-title text-title-lg text-on-surface" th:text="${plan.branch.branchName}">Branch Name</h2>
+                    <p class="font-body text-body-md text-on-surface-variant">
+                        Pickup Slot:
+                        <span class="font-mono text-on-surface"
+                              th:text="${#temporals.format(plan.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(plan.slot.endTime, 'HH:mm')}">
+                            07:30 – 08:00
+                        </span>
+                        &bull;
+                        Starts <span class="font-mono" th:text="${#temporals.format(plan.startDate, 'dd/MM/yyyy')}">01/05/2026</span>
+                        <span th:if="${plan.endDate != null}">
+                            &bull; Ends <span class="font-mono" th:text="${#temporals.format(plan.endDate, 'dd/MM/yyyy')}">31/05/2026</span>
+                        </span>
+                    </p>
+                </div>
+
+                <!-- Actions (CSRF via th:action) -->
+                <div class="flex flex-wrap items-center gap-2">
+                    <form th:if="${plan.active}" th:action="@{/recurring/{id}/pause(id=${plan.recurringOrderId})}" method="post">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2 font-label text-label-md text-on-surface hover:bg-lime-yellow transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
+                            <span>Pause</span>
+                        </button>
+                    </form>
+                    <form th:unless="${plan.active}" th:action="@{/recurring/{id}/resume(id=${plan.recurringOrderId})}" method="post">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-2 font-label text-label-md text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
+                            <span>Resume</span>
+                        </button>
+                    </form>
+                    <form th:action="@{/recurring/{id}/cancel(id=${plan.recurringOrderId})}" method="post">
+                        <button type="submit"
+                                class="inline-flex items-center gap-1 rounded-full border border-error/40 px-4 py-2 font-label text-label-md text-error hover:bg-error-container transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
+                            <span>Cancel</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Weekdays -->
+            <div class="flex flex-wrap items-center gap-1.5">
+                <span class="font-label text-label-md text-on-surface-variant mr-1">Weekdays:</span>
+                <span th:each="day : ${#strings.arraySplit(plan.daysOfWeek, ',')}"
+                      th:text="${#strings.trim(day)}"
+                      class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-primary">
+                    MONDAY
+                </span>
+            </div>
+
+            <!-- Items -->
+            <div class="rounded bg-surface-container-low border border-outline-variant p-4">
+                <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant mb-2">Items in Plan</p>
+                <ul class="flex flex-wrap gap-2">
+                    <li th:each="item : ${plan.items}"
+                        class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-outline-variant text-body-md text-on-surface">
+                        <span class="font-mono text-label-md text-primary" th:text="${item.quantity} + 'x'">1x</span>
+                        <span th:text="${item.dish != null ? item.dish.dishName : (item.combo != null ? item.combo.comboName : 'Item')}">Dish</span>
+                    </li>
+                </ul>
+            </div>
+
+            <!-- Last Generated & Skip Reason / Note -->
+            <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant text-body-md text-on-surface-variant">
+                <div class="flex flex-wrap items-center gap-4">
+                    <span>
+                        Last generated:
+                        <strong class="font-mono text-on-surface"
+                                th:text="${plan.lastGeneratedDate != null ? #temporals.format(plan.lastGeneratedDate, 'dd/MM/yyyy') : 'Not generated yet'}">
+                            Not generated yet
+                        </strong>
+                    </span>
+                    <a th:href="@{/orders}" class="font-label text-primary hover:underline">
+                        View generated orders &rarr;
+                    </a>
+                </div>
+            </div>
+
+            <div th:if="${plan.note != null and !#strings.isEmpty(plan.note)}"
+                 th:classappend="${#strings.contains(plan.note, '[Skipped ')} ? 'border-warning/40 bg-surface-container-low text-warning' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'"
+                 class="rounded border px-4 py-2.5 text-body-md whitespace-pre-line"
+                 th:text="${plan.note}">
+            </div>
+        </article>
+    </div>
+</section>
+</body>
+</html>
