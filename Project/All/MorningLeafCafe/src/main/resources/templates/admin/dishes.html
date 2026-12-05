@@ -25,7 +25,7 @@
                     <tr th:if="${#lists.isEmpty(dishes)}"><td colspan="6" class="table-empty">No dishes found. Try another category or add a new dish.</td></tr>
                     <tr th:each="dish, row : ${dishes}">
                         <td class="dish-number" th:text="${row.count}">1</td>
-                        <td class="cell-strong dish-name"><span class="dish-name-content"><img th:if="${!#strings.isEmpty(dish.thumbnailUrl)}" th:src="@{${dish.thumbnailUrl}}" alt="" width="48" height="48" class="dish-thumbnail"><span th:if="${#strings.isEmpty(dish.thumbnailUrl)}" class="dish-thumbnail-placeholder" aria-label="No image">—</span><span th:text="${dish.dishName}">Dish</span></span></td>
+                        <td class="cell-strong dish-name"><span class="dish-name-content"><img th:if="${!#strings.isEmpty(dish.thumbnailUrl)}" th:src="@{${dish.thumbnailUrl}}" alt="" width="72" height="72" class="dish-thumbnail"><span th:if="${#strings.isEmpty(dish.thumbnailUrl)}" class="dish-thumbnail-placeholder" aria-label="No image">—</span><span th:text="${dish.dishName}">Dish</span></span></td>
                         <td th:text="${dish.category.categoryName}">Category</td>
                         <td class="dish-price" th:text="${#numbers.formatDecimal(dish.price, 1, 'COMMA', 2, 'POINT')}">0.00</td>
                         <td><span class="badge" th:classappend="${dish.active ? 'badge-success' : 'badge-outline'}" th:text="${dish.active ? 'Visible' : 'Hidden'}">Visible</span></td>
