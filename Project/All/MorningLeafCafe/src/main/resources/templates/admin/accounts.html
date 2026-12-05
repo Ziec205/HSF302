@@ -3,11 +3,12 @@
       layout:decorate="~{layouts/backoffice}">
 <head>
     <title>Admin – Accounts</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
 </head>
 <body>
-<section layout:fragment="content">
+<section layout:fragment="content" class="admin-list-page">
 
-    <header class="flex items-end justify-between gap-4">
+    <header class="admin-list-header">
         <div>
             <h1 class="page-title">Accounts Directory</h1>
             <p class="page-subtitle">Filter by role, search users, lock or unlock access, and transfer staff between branches.</p>
@@ -18,26 +19,26 @@
     </header>
 
     <!-- Role filter tabs + search -->
-    <div class="flex items-center justify-between gap-4">
-        <div role="tablist" aria-label="Filter by role" class="tab-group">
-            <a role="tab" th:href="@{/admin/accounts(q=${q})}" th:classappend="${selectedRole == null} ? 'active'" class="tab">All</a>
-            <a role="tab" th:each="r : ${roles}" th:href="@{/admin/accounts(role=${r}, q=${q})}"
+    <div class="admin-list-filters">
+        <nav aria-label="Filter by role" class="tab-group">
+            <a th:href="@{/admin/accounts(q=${q})}" th:classappend="${selectedRole == null} ? 'active'" th:attr="aria-current=${selectedRole == null ? 'page' : null}" class="tab">All</a>
+            <a th:each="r : ${roles}" th:href="@{/admin/accounts(role=${r}, q=${q})}" th:attr="aria-current=${selectedRole == r ? 'page' : null}"
                th:classappend="${selectedRole == r} ? 'active'" class="tab"
                th:text="${#strings.capitalize(#strings.toLowerCase(r.name()))}">Admin</a>
-        </div>
+        </nav>
         <form th:action="@{/admin/accounts}" method="get" class="search-box w-80">
             <input type="hidden" name="role" th:if="${selectedRole != null}" th:value="${selectedRole}">
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            <input type="text" name="q" th:value="${q}" placeholder="Search name, email, or phone..." class="form-input">
+            <input type="search" name="q" th:value="${q}" placeholder="Search name, email, or phone…" aria-label="Search accounts" class="form-input">
         </form>
     </div>
 
     <!-- Accounts table -->
-    <section class="card overflow-hidden">
-        <table class="data-table">
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Accounts" tabindex="0">
+        <table class="data-table admin-list-table accounts-table">
             <thead>
             <tr>
-                <th>Full Name</th>
+                <th scope="col">No.</th><th scope="col">Full Name</th>
                 <th>Username</th>
                 <th>Role</th>
                 <th>Branch</th>
@@ -49,9 +50,10 @@
             </thead>
             <tbody>
             <tr th:if="${#lists.isEmpty(accounts)}">
-                <td colspan="8" class="table-empty">No accounts match your filter.</td>
+                <td colspan="9" class="table-empty">No accounts match your filter.</td>
             </tr>
-            <tr th:each="a : ${accounts}">
+            <tr th:each="a, row : ${accounts}">
+                <td class="admin-row-number" th:text="${row.count}">1</td>
                 <td class="cell-strong" th:text="${a.fullName}">Linh Tran</td>
                 <td class="cell-mono" th:text="${a.username}">linh.admin</td>
                 <td th:switch="${a.role.name()}">
@@ -82,7 +84,7 @@
             </tr>
             </tbody>
         </table>
-    </section>
+    </div></section>
 
     <!-- Transfer staff modal -->
     <div id="transfer-modal" class="modal-backdrop">
