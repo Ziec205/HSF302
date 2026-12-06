@@ -4,7 +4,7 @@ import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
@@ -43,7 +43,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public Account getByUsername(String username) {
-        return accountRepository.findByUsername(username)
+        return accountRepository.findWithDetailsByUsername(username)
                 .orElseThrow(() -> new NotFoundException("Account not found: " + username));
     }
 
@@ -54,11 +54,8 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    @Transactional
-    public Account register(RegisterDTO dto) {
-        checkAvailable(dto.getUsername(), dto.getEmail(), dto.getPhone(), null);
-        Account a = newAccount(dto.getUsername(), dto.getPassword(), dto.getFullName(), dto.getEmail(), dto.getPhone(), Role.CUSTOMER);
-        return accountRepository.save(a);
+    public ProfileViewDTO getProfileView(String username) {
+        return ProfileViewDTO.toDto(getByUsername(username));
     }
 
     @Override
@@ -71,9 +68,7 @@ public class AccountServiceImpl implements AccountService {
         if (accountRepository.existsByPhoneAndAccountIdNot(dto.getPhone(), a.getAccountId())) {
             throw new BusinessException("Phone is already used by another account");
         }
-        a.setFullName(dto.getFullName());
-        a.setEmail(dto.getEmail());
-        a.setPhone(dto.getPhone());
+        dto.applyToEntity(a);
         return accountRepository.save(a);
     }
 

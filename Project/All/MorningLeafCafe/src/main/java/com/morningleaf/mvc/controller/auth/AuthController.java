@@ -1,4 +1,4 @@
-package com.morningleaf.mvc.controller;
+package com.morningleaf.mvc.controller.auth;
 
 import com.morningleaf.mvc.dto.account.RegisterDTO;
 import com.morningleaf.mvc.entity.account.Account;

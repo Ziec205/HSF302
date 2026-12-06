@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.dto.account;
 
+import com.morningleaf.mvc.entity.account.Account;
 import jakarta.validation.constraints.*;
 
 /** Edit own profile (F-C02). */
@@ -17,6 +18,9 @@ public class ProfileDTO {
     @NotBlank(message = "Phone is required")
     @Pattern(regexp = "^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
     private String phone;
+
+    @Size(max = 255, message = "Address must not exceed 255 characters")
+    private String address;
 
     public String getFullName() {
         return fullName;
@@ -40,5 +44,56 @@ public class ProfileDTO {
 
     public void setPhone(String phone) {
         this.phone = phone == null ? null : phone.trim();
+    }
+
+    public String getAddress() {
+        return address;
+    }
+
+    public void setAddress(String address) {
+        if (address == null) {
+            this.address = null;
+        } else {
+            String trimmed = address.trim();
+            this.address = trimmed.isEmpty() ? null : trimmed;
+        }
+    }
+
+    public static ProfileDTO toDto(Account account) {
+        ProfileDTO dto = new ProfileDTO();
+        if (account != null) {
+            dto.setFullName(account.getFullName());
+            dto.setEmail(account.getEmail());
+            dto.setPhone(account.getPhone());
+            dto.setAddress(account.getAddress());
+        }
+        return dto;
+    }
+
+    public static ProfileDTO toDto(ProfileViewDTO profile) {
+        ProfileDTO dto = new ProfileDTO();
+        if (profile != null) {
+            dto.setFullName(profile.getFullName());
+            dto.setEmail(profile.getEmail());
+            dto.setPhone(profile.getPhone());
+            dto.setAddress(profile.getAddress());
+        }
+        return dto;
+    }
+
+    public Account toEntity() {
+        Account account = new Account();
+        applyToEntity(account);
+        return account;
+    }
+
+    public void applyToEntity(Account account) {
+        if (account == null) {
+            return;
+        }
+        account.setFullName(fullName);
+        account.setEmail(email);
+        account.setPhone(phone);
+        account.setAddress(address);
     }
 }

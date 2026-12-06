@@ -1,0 +1,28 @@
+.combos-page { display: flex; flex-direction: column; gap: 1.5rem; }
+.combos-header { display: flex; align-items: center; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+.combos-header .page-subtitle { margin-top: .25rem; }
+.combo-card { overflow: hidden; }
+.combo-section-heading { display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.5rem; }
+.combo-table-wrap { overflow-x: auto; }
+.combo-table { min-width: 62rem; width: 100%; }
+.combo-table th, .combo-table td { padding: 1rem 1.5rem; text-align: left; }
+.combo-table th { white-space: nowrap; font-size: 1rem; font-weight: 700; }
+.combo-table th:nth-child(2) { min-width: 14rem; }
+.combo-table td { overflow-wrap: anywhere; }
+.combo-empty { text-align: center !important; padding: 2.5rem !important; }
+.combo-actions { display: flex; align-items: center; justify-content: flex-end; gap: .5rem; }
+.combo-editor { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 1.5rem; align-items: start; }
+.combo-panel { padding: 1.5rem; display: flex; flex-direction: column; gap: 1.25rem; }
+.combo-dates { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1rem; }
+.combo-dish-list { display: flex; flex-direction: column; }
+.combo-dish { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 0; border-bottom: 1px solid var(--ml-border); }
+.combo-quantity { width: 5rem; }
+.combo-muted { color: var(--ml-text-muted); }
+.combo-totals { padding: 1rem; background: var(--ml-cream); border-radius: .5rem; display: flex; flex-direction: column; gap: .5rem; }
+.combo-totals div { display: flex; justify-content: space-between; gap: 1rem; }
+.combo-footer { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: .75rem; }
+.combo-confirm { width: min(100% - 2rem, 28rem); margin: auto; padding: 1.5rem; border: 1px solid var(--ml-border); border-radius: .75rem; }
+.combo-confirm::backdrop { background: rgba(29,28,20,.4); }
+.combo-confirm p { margin: 1rem 0 1.5rem; }
+.combos-page :is(a, button, input, textarea, .combo-table-wrap):focus-visible { outline: 2px solid var(--ml-primary); outline-offset: 3px; }
+@media (max-width: 768px) { .combo-editor { grid-template-columns: 1fr; } .combo-dates { grid-template-columns: 1fr; } }

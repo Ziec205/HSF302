@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{${profile.role == 'CUSTOMER' ? 'layouts/customer' : 'layouts/backoffice'}}">
+<head>
+    <title>My Profile</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-headline text-headline-lg text-on-surface">Account Settings</h1>
+            <p class="font-body text-body-md text-on-surface-variant">
+                Manage your personal details, address, and password security.
+            </p>
+        </div>
+    </header>
+
+    <!-- 2-Column Account Hub -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+
+        <!-- Left Mini-Dashboard Sidebar -->
+        <aside class="lg:col-span-4 xl:col-span-3 bg-surface-container-low rounded-lg border border-outline-variant p-5 flex flex-col gap-5">
+            <!-- Identity Header -->
+            <div class="flex items-center gap-3 pb-4 border-b border-outline-variant">
+                <span class="inline-flex items-center justify-center w-12 h-12 rounded-full bg-primary text-on-primary font-title text-title-lg shrink-0"
+                      th:text="${#strings.substring(profile.fullName, 0, 1)}">U</span>
+                <div class="min-w-0">
+                    <h2 class="font-title text-title-md text-on-surface truncate" th:text="${profile.fullName}">Full Name</h2>
+                    <p class="font-mono text-label-md text-on-surface-variant truncate" th:text="'@' + ${profile.username}">@username</p>
+                    <div class="mt-1 flex items-center gap-1.5 flex-wrap">
+                        <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
+                              th:text="${profile.role}">CUSTOMER</span>
+                        <span class="font-body text-label-sm text-on-surface-variant"
+                              th:text="'Since ' + ${#temporals.format(profile.createdAt, 'MM/yyyy')}">Since 05/2026</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section Tabs -->
+            <nav aria-label="Profile sections" class="flex flex-col gap-1.5">
+                <a th:href="@{/profile(tab='info')}"
+                   th:classappend="${activeTab == 'info'} ? 'bg-lime-yellow text-on-secondary-container font-semibold' : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'"
+                   class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-full font-label text-label-lg transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">person</span>
+                    <span>Personal Information</span>
+                </a>
+                <a th:href="@{/profile(tab='security')}"
+                   th:classappend="${activeTab == 'security'} ? 'bg-lime-yellow text-on-secondary-container font-semibold' : 'text-on-surface-variant hover:bg-surface hover:text-on-surface'"
+                   class="flex items-center gap-2.5 px-3.5 py-2.5 rounded-full font-label text-label-lg transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock</span>
+                    <span>Password &amp; Security</span>
+                </a>
+            </nav>
+
+            <!-- Customer Quick Links -->
+            <div th:if="${profile.role == 'CUSTOMER'}" class="pt-4 border-t border-outline-variant flex flex-col gap-1.5">
+                <p class="px-3 font-label text-label-sm uppercase tracking-wider text-outline">My Activity</p>
+                <a th:href="@{/orders}"
+                   class="flex items-center justify-between px-3.5 py-2 rounded-full text-on-surface-variant hover:bg-surface hover:text-primary font-label text-label-md transition-colors duration-state-change">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+                        <span>My Orders</span>
+                    </span>
+                    <span class="material-symbols-outlined text-label-lg" aria-hidden="true">chevron_right</span>
+                </a>
+                <a th:href="@{/recurring}"
+                   class="flex items-center justify-between px-3.5 py-2 rounded-full text-on-surface-variant hover:bg-surface hover:text-primary font-label text-label-md transition-colors duration-state-change">
+                    <span class="inline-flex items-center gap-2">
+                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_repeat</span>
+                        <span>Recurring Plans</span>
+                    </span>
+                    <span class="font-mono text-label-sm px-2 py-0.5 rounded-full bg-surface border border-outline-variant text-primary"
+                          th:text="${recurringPlanCount}">0</span>
+                </a>
+            </div>
+        </aside>
+
+        <!-- Right Content Panel -->
+        <div class="lg:col-span-8 xl:col-span-9 flex flex-col gap-gutter-lg">
+
+            <!-- ================= TAB 1: PERSONAL INFORMATION ================= -->
+            <th:block th:if="${activeTab == 'info'}">
+
+                <!-- Customer Account Stats -->
+                <div th:if="${profile.role == 'CUSTOMER'}" class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-md">
+                    <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col gap-1">
+                        <span class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Completed Orders</span>
+                        <span class="font-mono text-mono-lg text-primary" th:text="${profile.completedOrders}">0</span>
+                    </article>
+                    <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col gap-1">
+                        <span class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Active Recurring Plans</span>
+                        <span class="font-mono text-mono-lg text-on-surface" th:text="${recurringPlanCount}">0</span>
+                    </article>
+                    <article class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col gap-1">
+                        <span class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Account Standing</span>
+                        <div class="flex items-center gap-2 mt-0.5">
+                            <span th:if="${profile.noShowCount == 0 and profile.cancelCount < 3}"
+                                  class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
+                                Good Standing
+                            </span>
+                            <span th:unless="${profile.noShowCount == 0 and profile.cancelCount < 3}"
+                                  class="px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm"
+                                  th:text="${profile.noShowCount} + ' no-show • ' + ${profile.cancelCount} + ' cancel'">
+                                Watch
+                            </span>
+                        </div>
+                    </article>
+                </div>
+
+                <!-- Staff Work Assignment Card -->
+                <article th:if="${profile.role == 'STAFF'}"
+                         class="bg-surface rounded-lg border border-outline-variant p-6 flex flex-col gap-4">
+                    <div class="flex items-center gap-2">
+                        <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">badge</span>
+                        <h2 class="font-headline text-headline-sm text-on-surface">Work Assignment</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div class="rounded bg-surface-container-low border border-outline-variant p-4">
+                            <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Assigned Branch</p>
+                            <p class="mt-1 font-title text-title-md text-on-surface"
+                               th:text="${profile.hasBranch ? profile.branchName : 'Not assigned yet'}">Branch Name</p>
+                            <p th:if="${profile.hasBranch}" class="mt-0.5 font-body text-body-md text-on-surface-variant"
+                               th:text="${profile.branchAddress}">Branch Address</p>
+                        </div>
+
+                        <div class="rounded bg-surface-container-low border border-outline-variant p-4">
+                            <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Supervising Manager</p>
+                            <p class="mt-1 font-title text-title-md text-on-surface"
+                               th:text="${profile.hasManager ? profile.managerFullName : 'Not assigned yet'}">Manager Name</p>
+                            <p th:if="${profile.hasManager}" class="mt-0.5 font-body text-body-md text-on-surface-variant"
+                               th:text="${profile.managerEmail}">manager@morningleaf.co</p>
+                            <p th:if="${profile.hasManager and profile.managerPhone != null}"
+                               class="font-mono text-label-md text-on-surface-variant"
+                               th:text="${profile.managerPhone}">0900000000</p>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Manager Branch Card -->
+                <article th:if="${profile.role == 'MANAGER' and profile.hasBranch}"
+                         class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-primary">
+                            <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+                        </span>
+                        <div>
+                            <p class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Managed Branch</p>
+                            <p class="font-title text-title-md text-on-surface" th:text="${profile.branchName}">Branch</p>
+                            <p class="font-body text-body-md text-on-surface-variant" th:text="${profile.branchAddress}">Address</p>
+                        </div>
+                    </div>
+                    <a th:href="@{/manager}"
+                       class="rounded-full bg-surface-container-low border border-outline-variant px-4 py-2 font-label text-label-md text-primary hover:bg-lime-yellow transition-colors duration-state-change">
+                        Open Branch Dashboard &rarr;
+                    </a>
+                </article>
+
+                <!-- Edit Personal Information Form -->
+                <article class="bg-surface rounded-lg border border-outline-variant p-6 sm:p-7">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Personal Information</h2>
+                    <p class="mt-1 font-body text-body-md text-on-surface-variant">
+                        Keep your contact details and address up to date.
+                    </p>
+
+                    <form th:action="@{/profile}" th:object="${profileForm}" method="post" class="mt-5 space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="usernameReadonly" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                    Username
+                                </label>
+                                <input id="usernameReadonly" type="text" th:value="${profile.username}" disabled
+                                       class="w-full rounded border border-outline-variant bg-surface-container-low px-4 py-2.5 text-body-md text-on-surface-variant cursor-not-allowed"/>
+                                <p class="mt-1 font-body text-label-sm text-outline">Login username cannot be changed.</p>
+                            </div>
+
+                            <div>
+                                <label for="fullName" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                    Full Name <span class="text-error" aria-hidden="true">*</span>
+                                </label>
+                                <input id="fullName" type="text" th:field="*{fullName}" required maxlength="100"
+                                       th:classappend="${#fields.hasErrors('fullName')} ? 'border-error' : 'border-outline-variant'"
+                                       class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                                <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"
+                                   class="mt-1 text-label-md text-error"></p>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label for="email" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                    Email <span class="text-error" aria-hidden="true">*</span>
+                                </label>
+                                <input id="email" type="email" th:field="*{email}" required maxlength="100"
+                                       th:classappend="${#fields.hasErrors('email')} ? 'border-error' : 'border-outline-variant'"
+                                       class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                                <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
+                                   class="mt-1 text-label-md text-error"></p>
+                            </div>
+
+                            <div>
+                                <label for="phone" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                    Phone Number <span class="text-error" aria-hidden="true">*</span>
+                                </label>
+                                <input id="phone" type="tel" th:field="*{phone}" required maxlength="11"
+                                       pattern="^0\d{9,10}$"
+                                       title="Phone must start with 0 and have 10-11 digits"
+                                       placeholder="0901234567"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : 'border-outline-variant'"
+                                       class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                                <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"
+                                   class="mt-1 text-label-md text-error"></p>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label for="address" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                Address <span class="font-body text-label-md text-on-surface-variant">(optional)</span>
+                            </label>
+                            <input id="address" type="text" th:field="*{address}" maxlength="255"
+                                   placeholder="e.g. 256 Vo Van Tan, District 3, Ho Chi Minh City"
+                                   th:classappend="${#fields.hasErrors('address')} ? 'border-error' : 'border-outline-variant'"
+                                   class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                            <p th:if="${#fields.hasErrors('address')}" th:errors="*{address}"
+                               class="mt-1 text-label-md text-error"></p>
+                        </div>
+
+                        <div class="pt-1">
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-title-md" aria-hidden="true">save</span>
+                                <span>Save Changes</span>
+                            </button>
+                        </div>
+                    </form>
+                </article>
+            </th:block>
+
+            <!-- ================= TAB 2: PASSWORD & SECURITY ================= -->
+            <th:block th:if="${activeTab == 'security'}">
+
+                <!-- Sign-in & Verification Status -->
+                <article class="bg-surface rounded-lg border border-outline-variant p-6 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex flex-wrap items-center gap-6 text-body-md">
+                        <div>
+                            <p class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Sign-In Method</p>
+                            <p class="mt-1 font-title text-title-md text-on-surface" th:text="${profile.authProvider}">LOCAL</p>
+                        </div>
+                        <div>
+                            <p class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Email Verification</p>
+                            <span th:if="${profile.emailVerified}"
+                                  class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm">
+                                <span class="material-symbols-outlined text-label-md" aria-hidden="true">verified</span> Verified
+                            </span>
+                            <span th:unless="${profile.emailVerified}"
+                                  class="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-error-container text-on-error-container font-label text-label-sm">
+                                Pending
+                            </span>
+                        </div>
+                        <div>
+                            <p class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Account Status</p>
+                            <span class="mt-1 inline-flex px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
+                                  th:text="${profile.status}">ACTIVE</span>
+                        </div>
+                    </div>
+                </article>
+
+                <!-- Change Password Card -->
+                <article class="bg-surface rounded-lg border border-outline-variant p-6 sm:p-7">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Change Password</h2>
+                    <p class="mt-1 font-body text-body-md text-on-surface-variant">
+                        Use a strong password between 6 and 50 characters.
+                    </p>
+
+                    <!-- Notice for Google OAuth2 accounts -->
+                    <div th:if="${profile.authProvider == 'GOOGLE'}"
+                         class="mt-5 rounded border border-outline-variant bg-surface-container-low p-4 text-body-md text-on-surface-variant flex items-start gap-3">
+                        <span class="material-symbols-outlined text-primary text-title-lg" aria-hidden="true">info</span>
+                        <p>
+                            Your account signs in through <strong class="text-on-surface">Google</strong>. Password management is handled by your Google account settings.
+                        </p>
+                    </div>
+
+                    <form th:if="${profile.authProvider != 'GOOGLE'}"
+                          th:action="@{/profile/password}" th:object="${passwordForm}" method="post" class="mt-5 space-y-4 max-w-lg">
+                        <div>
+                            <label for="currentPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                Current Password <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <input id="currentPassword" type="password" th:field="*{currentPassword}" required
+                                   autocomplete="current-password"
+                                   th:classappend="${#fields.hasErrors('currentPassword')} ? 'border-error' : 'border-outline-variant'"
+                                   class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                            <p th:if="${#fields.hasErrors('currentPassword')}" th:errors="*{currentPassword}"
+                               class="mt-1 text-label-md text-error"></p>
+                        </div>
+
+                        <div>
+                            <label for="newPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                New Password <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <input id="newPassword" type="password" th:field="*{newPassword}" required minlength="6" maxlength="50"
+                                   autocomplete="new-password"
+                                   placeholder="6-50 characters"
+                                   th:classappend="${#fields.hasErrors('newPassword')} ? 'border-error' : 'border-outline-variant'"
+                                   class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                            <p th:if="${#fields.hasErrors('newPassword')}" th:errors="*{newPassword}"
+                               class="mt-1 text-label-md text-error"></p>
+                        </div>
+
+                        <div>
+                            <label for="confirmPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
+                                Confirm New Password <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <input id="confirmPassword" type="password" th:field="*{confirmPassword}" required minlength="6" maxlength="50"
+                                   autocomplete="new-password"
+                                   placeholder="Re-enter new password"
+                                   th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'border-error' : 'border-outline-variant'"
+                                   class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                            <p th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"
+                               class="mt-1 text-label-md text-error"></p>
+                            <p th:if="${#fields.hasErrors('passwordConfirmed')}" th:errors="*{passwordConfirmed}"
+                               class="mt-1 text-label-md text-error"></p>
+                            <p id="confirmPasswordClientError" class="hidden mt-1 text-label-md text-error">
+                                New passwords do not match
+                            </p>
+                        </div>
+
+                        <div class="pt-1">
+                            <button type="submit"
+                                    class="inline-flex items-center justify-center gap-2 rounded-full bg-primary px-6 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                                <span class="material-symbols-outlined text-title-md" aria-hidden="true">lock_reset</span>
+                                <span>Update Password</span>
+                            </button>
+                        </div>
+                    </form>
+                </article>
+            </th:block>
+
+        </div>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            var newPwd = document.getElementById('newPassword');
+            var confirmPwd = document.getElementById('confirmPassword');
+            var err = document.getElementById('confirmPasswordClientError');
+            if (!newPwd || !confirmPwd || !err) {
+                return;
+            }
+
+            function checkMatch() {
+                if (!confirmPwd.value) {
+                    confirmPwd.setCustomValidity('');
+                    err.classList.add('hidden');
+                    return;
+                }
+                if (newPwd.value !== confirmPwd.value) {
+                    confirmPwd.setCustomValidity('New passwords do not match');
+                    err.classList.remove('hidden');
+                } else {
+                    confirmPwd.setCustomValidity('');
+                    err.classList.add('hidden');
+                }
+            }
+
+            newPwd.addEventListener('input', checkMatch);
+            confirmPwd.addEventListener('input', checkMatch);
+        })();
+    </script>
+</th:block>
+</body>
+</html>
