@@ -4,7 +4,7 @@ import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
@@ -54,11 +54,32 @@ public class AccountServiceImpl implements AccountService {
     }
 
     @Override
-    @Transactional
-    public Account register(RegisterDTO dto) {
-        checkAvailable(dto.getUsername(), dto.getEmail(), dto.getPhone(), null);
-        Account a = newAccount(dto.getUsername(), dto.getPassword(), dto.getFullName(), dto.getEmail(), dto.getPhone(), Role.CUSTOMER);
-        return accountRepository.save(a);
+    public ProfileViewDTO getProfileView(String username) {
+        Account a = getByUsername(username);
+        ProfileViewDTO dto = new ProfileViewDTO();
+        dto.setUsername(a.getUsername());
+        dto.setFullName(a.getFullName());
+        dto.setEmail(a.getEmail());
+        dto.setPhone(a.getPhone());
+        dto.setAddress(a.getAddress());
+        dto.setRole(a.getRole().name());
+        dto.setStatus(a.getStatus().name());
+        dto.setAuthProvider(a.getAuthProvider());
+        dto.setEmailVerified(a.isEmailVerified());
+        dto.setCreatedAt(a.getCreatedAt());
+        dto.setCompletedOrders(a.getCompletedOrders());
+        dto.setNoShowCount(a.getNoShowCount());
+        dto.setCancelCount(a.getCancelCount());
+        if (a.getBranch() != null) {
+            dto.setBranchName(a.getBranch().getBranchName());
+            dto.setBranchAddress(a.getBranch().getAddress());
+        }
+        if (a.getManager() != null) {
+            dto.setManagerFullName(a.getManager().getFullName());
+            dto.setManagerEmail(a.getManager().getEmail());
+            dto.setManagerPhone(a.getManager().getPhone());
+        }
+        return dto;
     }
 
     @Override

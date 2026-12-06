@@ -70,11 +70,10 @@
                         <span class="px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
                               th:text="${plan.paymentMethod}">CASH</span>
                     </div>
-                    <h2 class="font-title text-title-lg text-on-surface" th:text="${plan.branch.branchName}">Branch Name</h2>
+                    <h2 class="font-title text-title-lg text-on-surface" th:text="${plan.branchName}">Branch Name</h2>
                     <p class="font-body text-body-md text-on-surface-variant">
                         Pickup Slot:
-                        <span class="font-mono text-on-surface"
-                              th:text="${#temporals.format(plan.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(plan.slot.endTime, 'HH:mm')}">
+                        <span class="font-mono text-on-surface" th:text="${plan.slotTimeRange}">
                             07:30 – 08:00
                         </span>
                         &bull;
@@ -114,8 +113,8 @@
             <!-- Weekdays -->
             <div class="flex flex-wrap items-center gap-1.5">
                 <span class="font-label text-label-md text-on-surface-variant mr-1">Weekdays:</span>
-                <span th:each="day : ${#strings.arraySplit(plan.daysOfWeek, ',')}"
-                      th:text="${#strings.trim(day)}"
+                <span th:each="day : ${plan.days}"
+                      th:text="${day}"
                       class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-primary">
                     MONDAY
                 </span>
@@ -128,7 +127,7 @@
                     <li th:each="item : ${plan.items}"
                         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-outline-variant text-body-md text-on-surface">
                         <span class="font-mono text-label-md text-primary" th:text="${item.quantity} + 'x'">1x</span>
-                        <span th:text="${item.dish != null ? item.dish.dishName : (item.combo != null ? item.combo.comboName : 'Item')}">Dish</span>
+                        <span th:text="${item.name}">Dish</span>
                     </li>
                 </ul>
             </div>
@@ -150,7 +149,7 @@
             </div>
 
             <div th:if="${plan.note != null and !#strings.isEmpty(plan.note)}"
-                 th:classappend="${#strings.contains(plan.note, '[Skipped ')} ? 'border-warning/40 bg-surface-container-low text-warning' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'"
+                 th:classappend="${plan.skipNotice} ? 'border-warning/40 bg-surface-container-low text-warning' : 'border-outline-variant bg-surface-container-low text-on-surface-variant'"
                  class="rounded border px-4 py-2.5 text-body-md whitespace-pre-line"
                  th:text="${plan.note}">
             </div>

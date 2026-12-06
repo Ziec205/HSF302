@@ -3,7 +3,7 @@ package com.morningleaf.mvc.service.account;
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
@@ -16,7 +16,7 @@ public interface AccountService {
 
     Account getById(Integer id);
 
-    Account register(RegisterDTO dto);
+    ProfileViewDTO getProfileView(String username);
 
     Account updateProfile(Account account, ProfileDTO dto);
 
