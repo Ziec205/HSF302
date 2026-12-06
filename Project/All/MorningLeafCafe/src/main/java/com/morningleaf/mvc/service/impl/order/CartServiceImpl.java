@@ -12,7 +12,6 @@ import com.morningleaf.mvc.entity.order.OrderType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
-import com.morningleaf.mvc.repository.menu.BranchDishRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
 import com.morningleaf.mvc.repository.menu.DishRepository;
 import com.morningleaf.mvc.service.menu.BranchMenuService;
@@ -29,15 +28,18 @@ public class CartServiceImpl implements CartService {
     private static final int MIN_QUANTITY = 1;
     private static final int MAX_QUANTITY_PER_LINE = 50;
 
-    private BranchDishRepository branchDishRepository;
-    private BranchRepository branchRepository;
-    private DishRepository dishRepository;
-    private ComboRepository comboRepository;
-    private BranchMenuService branchMenuService;
-    private AppSettings appSettings;
+    private final BranchRepository branchRepository;
+    private final DishRepository dishRepository;
+    private final ComboRepository comboRepository;
+    private final BranchMenuService branchMenuService;
+    private final AppSettings appSettings;
 
-    public CartServiceImpl(BranchDishRepository branchDishRepository) {
-        this.branchDishRepository = branchDishRepository;
+    public CartServiceImpl(BranchRepository branchRepository, DishRepository dishRepository, ComboRepository comboRepository, BranchMenuService branchMenuService, AppSettings appSettings) {
+        this.branchRepository = branchRepository;
+        this.dishRepository = dishRepository;
+        this.comboRepository = comboRepository;
+        this.branchMenuService = branchMenuService;
+        this.appSettings = appSettings;
     }
 
     @Override
@@ -71,7 +73,7 @@ public class CartServiceImpl implements CartService {
         checkItemIsSold(branch, type, refId);
 
         CartLine existing = cart.find(type, refId);
-        if (existing == null) {
+        if (existing != null) {
             int newQuantity = existing.getQuantity() + quantity;
             if (newQuantity > MAX_QUANTITY_PER_LINE) {
                 throw new BusinessException("You can have at most " + MAX_QUANTITY_PER_LINE
@@ -119,6 +121,8 @@ public class CartServiceImpl implements CartService {
         for (CartLine line : cart.getLines()) {
             if (line.getType() == CartLine.Type.DISH) {
                 view.getLines().add(priceComboLine(branch, line, pickupDay));
+            } else {
+                view.getLines().add(priceComboLine(branch, line, pickupDay));
             }
         }
         return view;
@@ -135,7 +139,7 @@ public class CartServiceImpl implements CartService {
         }
         //Many of one item -> BULK
         for (CartView.Line line : view.getLines()) {
-            if (line.getQuantity() > appSettings.getNormalMaxItems()) {
+            if (line.getQuantity() > appSettings.getNormalMaxPerItem()) {
                 return OrderType.BULK;
             }
         }

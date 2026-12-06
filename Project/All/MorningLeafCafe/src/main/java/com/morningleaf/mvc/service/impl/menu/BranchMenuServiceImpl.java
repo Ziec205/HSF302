@@ -39,11 +39,19 @@ public class BranchMenuServiceImpl implements BranchMenuService {
             OrderStatus.READY,
             OrderStatus.COMPLETED);
 
-    private BranchDishRepository branchDishRepository;
-    private ComboRepository comboRepository;
-    private OrderRepository orderRepository;
-    private DishRepository dishRepository;
-    private AppSettings appSettings;
+    private final BranchDishRepository branchDishRepository;
+    private final ComboRepository comboRepository;
+    private final OrderRepository orderRepository;
+    private final DishRepository dishRepository;
+    private final AppSettings appSettings;
+
+    public BranchMenuServiceImpl(BranchDishRepository branchDishRepository, ComboRepository comboRepository, OrderRepository orderRepository, DishRepository dishRepository, AppSettings appSettings) {
+        this.branchDishRepository = branchDishRepository;
+        this.comboRepository = comboRepository;
+        this.orderRepository = orderRepository;
+        this.dishRepository = dishRepository;
+        this.appSettings = appSettings;
+    }
 
     @Override
     public List<BranchDish> findByBranch(Branch branch) {
@@ -72,7 +80,6 @@ public class BranchMenuServiceImpl implements BranchMenuService {
             if (combo.isOrderableOn(menuDay)) {
                 menu.add(buildComboEntry(branch, combo, menuDay));
             }
-            return menu;
         }
         return menu;
     }
@@ -190,7 +197,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     public int remainingQuota(Branch branch, Dish dish, LocalDate day) {
         requireBranch(branch);
         if (dish == null) {
-            throw new NotFoundException("Dish is required.");
+            throw new BusinessException("Dish is required.");
         }
         LocalDate menuDay = checkMenuDay(day);
 
