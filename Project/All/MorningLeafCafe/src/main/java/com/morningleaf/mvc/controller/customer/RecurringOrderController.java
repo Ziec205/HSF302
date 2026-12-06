@@ -2,6 +2,8 @@ package com.morningleaf.mvc.controller.customer;
 
 import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.RecurringOrderDTO;
+import com.morningleaf.mvc.dto.order.RecurringOrderViewDTO;
+import com.morningleaf.mvc.dto.order.RecurringSlotOptionDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.PickupSlot;
@@ -27,7 +29,7 @@ import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.List;
 
-/** F8: Customer weekly recurring order pages (BR32). */
+/** F8: Customer weekly recurring order pages (BR32). Exposes only DTOs to Thymeleaf views. */
 @Controller
 @RequestMapping("/recurring")
 public class RecurringOrderController {
@@ -47,7 +49,9 @@ public class RecurringOrderController {
 
     @GetMapping
     public String list(@ModelAttribute("currentUser") Account customer, Model model) {
-        List<RecurringOrder> plans = recurringOrderService.findByCustomer(customer);
+        List<RecurringOrderViewDTO> plans = recurringOrderService.findByCustomer(customer).stream()
+                .map(RecurringOrderViewDTO::toDto)
+                .toList();
         model.addAttribute("plans", plans);
         return "customer/recurring";
     }
@@ -127,19 +131,21 @@ public class RecurringOrderController {
         Cart cart = getSessionCart(session);
         boolean hasCart = cart != null && !cart.isEmpty() && cart.getBranchId() != null;
         model.addAttribute("hasCart", hasCart);
-        model.addAttribute("cart", cart);
+        model.addAttribute("cartItemCount", hasCart ? cart.getTotalQuantity() : 0);
         model.addAttribute("weekdays", DayOfWeek.values());
         model.addAttribute("paymentMethods", PaymentMethod.values());
         model.addAttribute("minStartDate", LocalDate.now().plusDays(1));
 
         if (hasCart) {
             Branch branch = branchService.getById(cart.getBranchId());
-            List<PickupSlot> activeSlots = slotService.findByBranch(branch).stream()
+            List<RecurringSlotOptionDTO> slotOptions = slotService.findByBranch(branch).stream()
                     .filter(PickupSlot::isActive)
+                    .map(RecurringSlotOptionDTO::toDto)
                     .toList();
-            model.addAttribute("branch", branch);
-            model.addAttribute("slots", activeSlots);
+            model.addAttribute("branchName", branch.getBranchName());
+            model.addAttribute("slots", slotOptions);
         } else {
+            model.addAttribute("branchName", null);
             model.addAttribute("slots", List.of());
         }
     }

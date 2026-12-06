@@ -41,9 +41,9 @@
         <!-- Branch & Cart Summary -->
         <div class="rounded bg-surface-container-low border border-outline-variant p-4">
             <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Selected Branch</p>
-            <p class="font-title text-title-lg text-on-surface mt-0.5" th:text="${branch.branchName}">Branch Name</p>
+            <p class="font-title text-title-lg text-on-surface mt-0.5" th:text="${branchName}">Branch Name</p>
             <p class="font-body text-body-md text-on-surface-variant mt-1">
-                <span class="font-mono text-primary" th:text="${cart.totalQuantity}">2</span> item(s) in your cart will be scheduled on each selected weekday.
+                <span class="font-mono text-primary" th:text="${cartItemCount}">2</span> item(s) in your cart will be scheduled on each selected weekday.
             </p>
         </div>
 
@@ -74,8 +74,7 @@
                         th:classappend="${#fields.hasErrors('slotId')} ? 'border-error' : 'border-outline-variant'"
                         class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
                     <option value="">-- Choose a Pickup Slot --</option>
-                    <option th:each="s : ${slots}" th:value="${s.slotId}"
-                            th:text="${#temporals.format(s.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.endTime, 'HH:mm')}">
+                    <option th:each="s : ${slots}" th:value="${s.slotId}" th:text="${s.timeRange}">
                         07:30 – 08:00
                     </option>
                 </select>

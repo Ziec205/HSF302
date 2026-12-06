@@ -2,6 +2,7 @@ package com.morningleaf.mvc.controller.customer;
 
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
+import com.morningleaf.mvc.dto.account.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
@@ -38,9 +39,10 @@ public class ProfileController {
             Authentication authentication,
             Model model) {
         Account account = accountService.getByUsername(authentication.getName());
-        populateModel(account, normalizeTab(tab), model);
+        ProfileViewDTO profile = accountService.getProfileView(authentication.getName());
+        populateModel(account, profile, normalizeTab(tab), model);
         if (!model.containsAttribute("profileForm")) {
-            model.addAttribute("profileForm", toProfileDto(account));
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
         }
         if (!model.containsAttribute("passwordForm")) {
             model.addAttribute("passwordForm", new PasswordDTO());
@@ -56,8 +58,9 @@ public class ProfileController {
             Model model,
             RedirectAttributes redirectAttributes) {
         Account account = accountService.getByUsername(authentication.getName());
+        ProfileViewDTO profile = accountService.getProfileView(authentication.getName());
         if (bindingResult.hasErrors()) {
-            populateModel(account, "info", model);
+            populateModel(account, profile, "info", model);
             model.addAttribute("passwordForm", new PasswordDTO());
             return "customer/profile";
         }
@@ -66,7 +69,7 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute("success", "Your personal information has been updated.");
             return "redirect:/profile?tab=info";
         } catch (BusinessException ex) {
-            populateModel(account, "info", model);
+            populateModel(account, profile, "info", model);
             model.addAttribute("passwordForm", new PasswordDTO());
             model.addAttribute("error", ex.getMessage());
             return "customer/profile";
@@ -81,9 +84,10 @@ public class ProfileController {
             Model model,
             RedirectAttributes redirectAttributes) {
         Account account = accountService.getByUsername(authentication.getName());
+        ProfileViewDTO profile = accountService.getProfileView(authentication.getName());
         if (bindingResult.hasErrors()) {
-            populateModel(account, "security", model);
-            model.addAttribute("profileForm", toProfileDto(account));
+            populateModel(account, profile, "security", model);
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
             return "customer/profile";
         }
         try {
@@ -91,15 +95,15 @@ public class ProfileController {
             redirectAttributes.addFlashAttribute("success", "Your password has been updated.");
             return "redirect:/profile?tab=security";
         } catch (BusinessException ex) {
-            populateModel(account, "security", model);
-            model.addAttribute("profileForm", toProfileDto(account));
+            populateModel(account, profile, "security", model);
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
             model.addAttribute("error", ex.getMessage());
             return "customer/profile";
         }
     }
 
-    private void populateModel(Account account, String activeTab, Model model) {
-        model.addAttribute("account", account);
+    private void populateModel(Account account, ProfileViewDTO profile, String activeTab, Model model) {
+        model.addAttribute("profile", profile);
         model.addAttribute("activeTab", activeTab);
         int recurringCount = account.getRole() == Role.CUSTOMER
                 ? (int) recurringOrderService.findByCustomer(account).stream().filter(r -> r.isActive()).count()
@@ -109,14 +113,5 @@ public class ProfileController {
 
     private String normalizeTab(String tab) {
         return "security".equalsIgnoreCase(tab) ? "security" : "info";
-    }
-
-    private ProfileDTO toProfileDto(Account account) {
-        ProfileDTO dto = new ProfileDTO();
-        dto.setFullName(account.getFullName());
-        dto.setEmail(account.getEmail());
-        dto.setPhone(account.getPhone());
-        dto.setAddress(account.getAddress());
-        return dto;
     }
 }

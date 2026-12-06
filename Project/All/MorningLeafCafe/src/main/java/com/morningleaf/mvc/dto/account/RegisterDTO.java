@@ -1,6 +1,11 @@
 package com.morningleaf.mvc.dto.account;
 
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.account.AccountStatus;
+import com.morningleaf.mvc.entity.account.Role;
 import jakarta.validation.constraints.*;
+import java.time.LocalDateTime;
+import java.util.Locale;
 
 /** Customer self-registration (F-CU01). */
 public class RegisterDTO {
@@ -82,5 +87,30 @@ public class RegisterDTO {
     @AssertTrue(message = "Passwords do not match")
     public boolean isPasswordConfirmed() {
         return password == null || password.equals(confirmPassword);
+    }
+
+    public static RegisterDTO toDto(Account account) {
+        RegisterDTO dto = new RegisterDTO();
+        if (account != null) {
+            dto.setUsername(account.getUsername());
+            dto.setFullName(account.getFullName());
+            dto.setEmail(account.getEmail());
+            dto.setPhone(account.getPhone());
+        }
+        return dto;
+    }
+
+    public Account toEntity() {
+        Account account = new Account();
+        account.setUsername(username);
+        account.setFullName(fullName);
+        account.setEmail(email == null ? null : email.toLowerCase(Locale.ROOT));
+        account.setPhone(phone);
+        account.setRole(Role.CUSTOMER);
+        account.setStatus(AccountStatus.ACTIVE);
+        account.setAuthProvider("LOCAL");
+        account.setEmailVerified(false);
+        account.setCreatedAt(LocalDateTime.now());
+        return account;
     }
 }

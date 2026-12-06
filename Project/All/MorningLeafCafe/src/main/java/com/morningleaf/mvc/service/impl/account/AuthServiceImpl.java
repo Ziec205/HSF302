@@ -63,19 +63,10 @@ public class AuthServiceImpl implements AuthService {
         }
 
         String token = UUID.randomUUID().toString();
-        Account account = new Account();
-        account.setUsername(dto.getUsername());
+        Account account = dto.toEntity();
         account.setPassword(passwordEncoder.encode(dto.getPassword()));
-        account.setFullName(dto.getFullName());
-        account.setEmail(dto.getEmail().toLowerCase(Locale.ROOT));
-        account.setPhone(dto.getPhone());
-        account.setRole(Role.CUSTOMER);
-        account.setStatus(AccountStatus.ACTIVE);
-        account.setAuthProvider("LOCAL");
-        account.setEmailVerified(false);
         account.setVerificationToken(token);
         account.setVerificationTokenExpiresAt(LocalDateTime.now().plusHours(VERIFICATION_HOURS));
-        account.setCreatedAt(LocalDateTime.now());
 
         accountRepository.save(account);
 
