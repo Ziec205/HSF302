@@ -40,7 +40,7 @@ public class SecurityConfig {
                         .requestMatchers("/", "/menu", "/menu/**", "/items/**", "/combos/**",
                                 "/login", "/register", "/verify-pending", "/verify-email", "/resend-verification",
                                 "/oauth2/**", "/login/oauth2/**",
-                                "/error", "/error/**", "/css/**", "/js/**", "/images/**").permitAll()
+                                "/error", "/error/**", "/css/**", "/js/**", "/images/**", "/videos/**", "/uploads/**").permitAll()
                         .requestMatchers("/payment/payos/webhook").permitAll()
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
