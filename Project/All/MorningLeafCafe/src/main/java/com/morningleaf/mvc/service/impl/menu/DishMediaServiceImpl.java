@@ -10,6 +10,7 @@ import com.morningleaf.mvc.repository.menu.DishMediaRepository;
 import com.morningleaf.mvc.repository.menu.DishRepository;
 import com.morningleaf.mvc.service.menu.DishMediaService;
 import com.morningleaf.mvc.service.menu.DishService;
+import com.morningleaf.mvc.service.menu.CloudMediaStorage;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
@@ -37,17 +38,14 @@ public class DishMediaServiceImpl implements DishMediaService {
     private final DishService dishService;
     private final Path uploadRoot;
     private final CloudMediaStorage cloudStorage;
-    private final CloudMediaCleanup cloudCleanup;
 
     public DishMediaServiceImpl(DishMediaRepository mediaRepository, DishRepository dishRepository,
-                                DishService dishService, AppSettings settings, CloudMediaStorage cloudStorage,
-                                CloudMediaCleanup cloudCleanup) {
+                                DishService dishService, AppSettings settings, CloudMediaStorage cloudStorage) {
         this.mediaRepository = mediaRepository;
         this.dishRepository = dishRepository;
         this.dishService = dishService;
         this.uploadRoot = Path.of(settings.getUploadDir()).toAbsolutePath().normalize();
         this.cloudStorage = cloudStorage;
-        this.cloudCleanup = cloudCleanup;
     }
 
     @Override
@@ -79,7 +77,12 @@ public class DishMediaServiceImpl implements DishMediaService {
         }
         String publicId = "morningleaf/dishes/" + dishId + "/" + UUID.randomUUID();
         String resourceType = image ? "image" : "video";
-        cloudCleanup.registerUpload(publicId, resourceType);
+        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+            @Override public void afterCompletion(int status) {
+                if (status == STATUS_ROLLED_BACK) deleteCloudAsset(cloudStorage.cloudName(), publicId, resourceType);
+                else if (status != STATUS_COMMITTED) log.warn("Cloud upload transaction outcome unknown; review asset cloud={} publicId={} type={}", cloudStorage.cloudName(), publicId, resourceType);
+            }
+        });
         String url = cloudStorage.upload(file, publicId, resourceType);
         List<DishMedia> existing = mediaRepository.findByDishOrderBySortOrderAsc(dish);
         DishMedia media = new DishMedia();
@@ -99,7 +102,15 @@ public class DishMediaServiceImpl implements DishMediaService {
         DishMedia media = getMedia(mediaId);
         if (media.getCloudPublicId() != null && !media.isCloudShared()) {
             if (media.getCloudName() == null || media.getCloudName().isBlank()) throw new BusinessException("Cloud media ownership is unknown.");
-            cloudCleanup.registerDeletion(media.getCloudName(), media.getCloudPublicId(), media.getMediaType() == MediaType.IMAGE ? "image" : "video");
+            String cloudName = media.getCloudName();
+            String publicId = media.getCloudPublicId();
+            String resourceType = media.getMediaType() == MediaType.IMAGE ? "image" : "video";
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override public void afterCompletion(int status) {
+                    if (status == STATUS_COMMITTED) deleteCloudAsset(cloudName, publicId, resourceType);
+                    else if (status != STATUS_ROLLED_BACK) log.warn("Cloud delete transaction outcome unknown; review asset cloud={} publicId={} type={}", cloudName, publicId, resourceType);
+                }
+            });
         }
         Dish dish = dishService.getById(media.getDish().getDishId());
         if (media.getUrl().equals(dish.getThumbnailUrl())) {
@@ -154,6 +165,18 @@ public class DishMediaServiceImpl implements DishMediaService {
     }
 
     private DishMedia getMedia(Integer id) { return mediaRepository.findById(id).orElseThrow(() -> new NotFoundException("Media not found.")); }
+    private void deleteCloudAsset(String cloudName, String publicId, String resourceType) {
+        if (!cloudName.equals(cloudStorage.cloudName())) {
+            log.warn("Cloud media requires manual cleanup: configured cloud differs; cloud={} publicId={} type={}", cloudName, publicId, resourceType);
+            return;
+        }
+        try {
+            if (!cloudStorage.destroy(publicId, resourceType))
+                log.warn("Cloud media cleanup returned an unexpected result; review cloud={} publicId={} type={}", cloudName, publicId, resourceType);
+        } catch (Exception ex) {
+            log.warn("Cloud media cleanup failed; review cloud={} publicId={} type={} error={}", cloudName, publicId, resourceType, ex.getClass().getSimpleName());
+        }
+    }
     private Path ownedFile(DishMedia media) {
         String prefix = "/uploads/dishes/" + media.getDish().getDishId() + "/";
         String url = media.getUrl();

@@ -7,6 +7,7 @@ import com.morningleaf.mvc.entity.menu.MediaType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.menu.DishMediaService;
 import com.morningleaf.mvc.service.menu.DishService;
+import com.morningleaf.mvc.service.menu.DishEditorService;
 import java.util.HashSet;
 import java.util.List;
 import org.springframework.stereotype.Service;
@@ -14,16 +15,17 @@ import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
 @Service
-public class DishEditorService {
+public class DishEditorServiceImpl implements DishEditorService {
     private final DishService dishes;
     private final DishMediaService media;
 
-    public DishEditorService(DishService dishes, DishMediaService media) {
+    public DishEditorServiceImpl(DishService dishes, DishMediaService media) {
         this.dishes = dishes;
         this.media = media;
     }
 
     @Transactional
+    @Override
     public void save(DishDTO form, MultipartFile file, List<Integer> order,
                      List<Integer> deleted, Integer thumbnailId) {
         List<DishMedia> current = form.getDishId() == null ? List.of() : media.findByDish(dishes.getById(form.getDishId()));

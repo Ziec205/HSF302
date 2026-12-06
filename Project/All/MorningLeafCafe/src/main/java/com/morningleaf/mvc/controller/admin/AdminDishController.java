@@ -8,7 +8,7 @@ import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.service.menu.CategoryService;
 import com.morningleaf.mvc.service.menu.DishService;
 import com.morningleaf.mvc.service.menu.DishMediaService;
-import com.morningleaf.mvc.service.impl.menu.DishEditorService;
+import com.morningleaf.mvc.service.menu.DishEditorService;
 import jakarta.validation.Valid;
 import java.util.Comparator;
 import org.springframework.stereotype.Controller;

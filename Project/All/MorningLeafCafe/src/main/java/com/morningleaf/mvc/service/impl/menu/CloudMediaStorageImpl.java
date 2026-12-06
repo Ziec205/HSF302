@@ -2,6 +2,7 @@ package com.morningleaf.mvc.service.impl.menu;
 
 import com.cloudinary.Cloudinary;
 import com.morningleaf.mvc.exception.BusinessException;
+import com.morningleaf.mvc.service.menu.CloudMediaStorage;
 import java.io.IOException;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Value;
@@ -9,12 +10,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.multipart.MultipartFile;
 
 @Component
-public class CloudMediaStorage {
+public class CloudMediaStorageImpl implements CloudMediaStorage {
     private final String cloudName;
     private final String apiKey;
     private final String apiSecret;
 
-    public CloudMediaStorage(@Value("${app.cloudinary.cloud-name}") String cloudName,
+    public CloudMediaStorageImpl(@Value("${app.cloudinary.cloud-name}") String cloudName,
                              @Value("${app.cloudinary.api-key}") String apiKey,
                              @Value("${app.cloudinary.api-secret}") String apiSecret) {
         this.cloudName = cloudName; this.apiKey = apiKey; this.apiSecret = apiSecret;
@@ -24,7 +25,9 @@ public class CloudMediaStorage {
             throw new BusinessException("Cloud media storage is not configured.");
         return new Cloudinary(Map.of("cloud_name", cloudName, "api_key", apiKey, "api_secret", apiSecret, "secure", true));
     }
+    @Override
     public String cloudName() { return cloudName; }
+    @Override
     public String upload(MultipartFile file, String publicId, String type) {
         try {
             Map<?, ?> result = client().uploader().upload(file.getBytes(), Map.of("public_id", publicId, "asset_folder", "morningleaf", "resource_type", type, "overwrite", false));
@@ -38,6 +41,7 @@ public class CloudMediaStorage {
             throw new BusinessException("Unable to upload media. Please try again.");
         }
     }
+    @Override
     public boolean destroy(String publicId, String type) throws IOException {
         Map<?, ?> result = client().uploader().destroy(publicId, Map.of("resource_type", type, "invalidate", true));
         return "ok".equals(result.get("result")) || "not found".equals(result.get("result"));
