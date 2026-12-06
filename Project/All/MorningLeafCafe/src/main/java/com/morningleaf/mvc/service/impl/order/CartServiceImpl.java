@@ -120,7 +120,7 @@ public class CartServiceImpl implements CartService {
 
         for (CartLine line : cart.getLines()) {
             if (line.getType() == CartLine.Type.DISH) {
-                view.getLines().add(priceComboLine(branch, line, pickupDay));
+                view.getLines().add(priceDishLine(branch, line, pickupDay));
             } else {
                 view.getLines().add(priceComboLine(branch, line, pickupDay));
             }
