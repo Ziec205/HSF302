@@ -1,5 +1,8 @@
 package com.morningleaf.mvc.dto.account;
 
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.account.AccountStatus;
+import com.morningleaf.mvc.entity.account.Role;
 import java.time.LocalDateTime;
 
 /** Read-only view DTO for the Profile Hub (F11) — avoids exposing Account entity directly to views. */
@@ -177,5 +180,61 @@ public class ProfileViewDTO {
 
     public boolean isHasManager() {
         return managerFullName != null && !managerFullName.isBlank();
+    }
+
+    public static ProfileViewDTO toDto(Account account) {
+        ProfileViewDTO dto = new ProfileViewDTO();
+        if (account == null) {
+            return dto;
+        }
+        dto.setUsername(account.getUsername());
+        dto.setFullName(account.getFullName());
+        dto.setEmail(account.getEmail());
+        dto.setPhone(account.getPhone());
+        dto.setAddress(account.getAddress());
+        dto.setRole(account.getRole() != null ? account.getRole().name() : null);
+        dto.setStatus(account.getStatus() != null ? account.getStatus().name() : null);
+        dto.setAuthProvider(account.getAuthProvider());
+        dto.setEmailVerified(account.isEmailVerified());
+        dto.setCreatedAt(account.getCreatedAt());
+        dto.setCompletedOrders(account.getCompletedOrders());
+        dto.setNoShowCount(account.getNoShowCount());
+        dto.setCancelCount(account.getCancelCount());
+        if (account.getBranch() != null) {
+            dto.setBranchName(account.getBranch().getBranchName());
+            dto.setBranchAddress(account.getBranch().getAddress());
+        }
+        if (account.getManager() != null) {
+            dto.setManagerFullName(account.getManager().getFullName());
+            dto.setManagerEmail(account.getManager().getEmail());
+            dto.setManagerPhone(account.getManager().getPhone());
+        }
+        return dto;
+    }
+
+    public Account toEntity() {
+        Account account = new Account();
+        account.setUsername(username);
+        account.setFullName(fullName);
+        account.setEmail(email);
+        account.setPhone(phone);
+        account.setAddress(address);
+        if (role != null && !role.isBlank()) {
+            account.setRole(Role.valueOf(role));
+        }
+        if (status != null && !status.isBlank()) {
+            account.setStatus(AccountStatus.valueOf(status));
+        }
+        if (authProvider != null) {
+            account.setAuthProvider(authProvider);
+        }
+        account.setEmailVerified(emailVerified);
+        if (createdAt != null) {
+            account.setCreatedAt(createdAt);
+        }
+        account.setCompletedOrders(completedOrders);
+        account.setNoShowCount(noShowCount);
+        account.setCancelCount(cancelCount);
+        return account;
     }
 }

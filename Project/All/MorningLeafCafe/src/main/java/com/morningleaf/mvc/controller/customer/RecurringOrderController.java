@@ -8,7 +8,6 @@ import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.PickupSlot;
 import com.morningleaf.mvc.entity.order.RecurringOrder;
-import com.morningleaf.mvc.entity.order.RecurringOrderItem;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.branch.BranchService;
@@ -28,16 +27,12 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
-import java.util.Arrays;
 import java.util.List;
 
 /** F8: Customer weekly recurring order pages (BR32). Exposes only DTOs to Thymeleaf views. */
 @Controller
 @RequestMapping("/recurring")
 public class RecurringOrderController {
-
-    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private final RecurringOrderService recurringOrderService;
     private final SlotService slotService;
@@ -55,7 +50,7 @@ public class RecurringOrderController {
     @GetMapping
     public String list(@ModelAttribute("currentUser") Account customer, Model model) {
         List<RecurringOrderViewDTO> plans = recurringOrderService.findByCustomer(customer).stream()
-                .map(this::toViewDto)
+                .map(RecurringOrderViewDTO::toDto)
                 .toList();
         model.addAttribute("plans", plans);
         return "customer/recurring";
@@ -145,9 +140,7 @@ public class RecurringOrderController {
             Branch branch = branchService.getById(cart.getBranchId());
             List<RecurringSlotOptionDTO> slotOptions = slotService.findByBranch(branch).stream()
                     .filter(PickupSlot::isActive)
-                    .map(s -> new RecurringSlotOptionDTO(
-                            s.getSlotId(),
-                            s.getStartTime().format(TIME_FMT) + " – " + s.getEndTime().format(TIME_FMT)))
+                    .map(RecurringSlotOptionDTO::toDto)
                     .toList();
             model.addAttribute("branchName", branch.getBranchName());
             model.addAttribute("slots", slotOptions);
@@ -155,40 +148,6 @@ public class RecurringOrderController {
             model.addAttribute("branchName", null);
             model.addAttribute("slots", List.of());
         }
-    }
-
-    private RecurringOrderViewDTO toViewDto(RecurringOrder plan) {
-        RecurringOrderViewDTO dto = new RecurringOrderViewDTO();
-        dto.setRecurringOrderId(plan.getRecurringOrderId());
-        dto.setBranchName(plan.getBranch() != null ? plan.getBranch().getBranchName() : "");
-        if (plan.getSlot() != null) {
-            dto.setSlotTimeRange(plan.getSlot().getStartTime().format(TIME_FMT)
-                    + " – " + plan.getSlot().getEndTime().format(TIME_FMT));
-        }
-        if (plan.getDaysOfWeek() != null && !plan.getDaysOfWeek().isBlank()) {
-            dto.setDays(Arrays.stream(plan.getDaysOfWeek().split(","))
-                    .map(String::trim)
-                    .filter(s -> !s.isEmpty())
-                    .toList());
-        }
-        dto.setStartDate(plan.getStartDate());
-        dto.setEndDate(plan.getEndDate());
-        dto.setPaymentMethod(plan.getPaymentMethod() != null ? plan.getPaymentMethod().name() : "");
-        dto.setActive(plan.isActive());
-        dto.setLastGeneratedDate(plan.getLastGeneratedDate());
-        dto.setNote(plan.getNote());
-        dto.setSkipNotice(plan.getNote() != null && plan.getNote().contains("[Skipped "));
-        dto.setItems(plan.getItems().stream()
-                .map(this::toItemRow)
-                .toList());
-        return dto;
-    }
-
-    private RecurringOrderViewDTO.ItemRow toItemRow(RecurringOrderItem item) {
-        String name = item.getDish() != null
-                ? item.getDish().getDishName()
-                : (item.getCombo() != null ? item.getCombo().getComboName() : "Item");
-        return new RecurringOrderViewDTO.ItemRow(item.getQuantity(), name);
     }
 
     private Cart getSessionCart(HttpSession session) {

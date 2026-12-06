@@ -1,11 +1,14 @@
 package com.morningleaf.mvc.dto.order;
 
+import com.morningleaf.mvc.entity.order.RecurringOrder;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import jakarta.validation.constraints.*;
 import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /** Weekly recurring order form (F-CU10, BR32). */
@@ -77,5 +80,44 @@ public class RecurringOrderDTO {
 
     public void setNote(String note) {
         this.note = note == null ? null : note.trim();
+    }
+
+    public static RecurringOrderDTO toDto(RecurringOrder entity) {
+        RecurringOrderDTO dto = new RecurringOrderDTO();
+        if (entity == null) {
+            return dto;
+        }
+        if (entity.getSlot() != null) {
+            dto.setSlotId(entity.getSlot().getSlotId());
+        }
+        if (entity.getDaysOfWeek() != null && !entity.getDaysOfWeek().isBlank()) {
+            dto.setDays(Arrays.stream(entity.getDaysOfWeek().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .map(DayOfWeek::valueOf)
+                    .collect(Collectors.toCollection(ArrayList::new)));
+        }
+        dto.setStartDate(entity.getStartDate());
+        dto.setEndDate(entity.getEndDate());
+        dto.setPaymentMethod(entity.getPaymentMethod());
+        dto.setNote(entity.getNote());
+        return dto;
+    }
+
+    public RecurringOrder toEntity() {
+        RecurringOrder entity = new RecurringOrder();
+        if (days != null && !days.isEmpty()) {
+            entity.setDaysOfWeek(days.stream()
+                    .map(DayOfWeek::name)
+                    .collect(Collectors.joining(",")));
+        }
+        entity.setStartDate(startDate);
+        entity.setEndDate(endDate);
+        if (paymentMethod != null) {
+            entity.setPaymentMethod(paymentMethod);
+        }
+        entity.setNote(note);
+        entity.setActive(true);
+        return entity;
     }
 }

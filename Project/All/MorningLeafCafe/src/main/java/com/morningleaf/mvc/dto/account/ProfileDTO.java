@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.dto.account;
 
+import com.morningleaf.mvc.entity.account.Account;
 import jakarta.validation.constraints.*;
 
 /** Edit own profile (F-C02). */
@@ -56,5 +57,43 @@ public class ProfileDTO {
             String trimmed = address.trim();
             this.address = trimmed.isEmpty() ? null : trimmed;
         }
+    }
+
+    public static ProfileDTO toDto(Account account) {
+        ProfileDTO dto = new ProfileDTO();
+        if (account != null) {
+            dto.setFullName(account.getFullName());
+            dto.setEmail(account.getEmail());
+            dto.setPhone(account.getPhone());
+            dto.setAddress(account.getAddress());
+        }
+        return dto;
+    }
+
+    public static ProfileDTO toDto(ProfileViewDTO profile) {
+        ProfileDTO dto = new ProfileDTO();
+        if (profile != null) {
+            dto.setFullName(profile.getFullName());
+            dto.setEmail(profile.getEmail());
+            dto.setPhone(profile.getPhone());
+            dto.setAddress(profile.getAddress());
+        }
+        return dto;
+    }
+
+    public Account toEntity() {
+        Account account = new Account();
+        applyToEntity(account);
+        return account;
+    }
+
+    public void applyToEntity(Account account) {
+        if (account == null) {
+            return;
+        }
+        account.setFullName(fullName);
+        account.setEmail(email);
+        account.setPhone(phone);
+        account.setAddress(address);
     }
 }

@@ -55,31 +55,7 @@ public class AccountServiceImpl implements AccountService {
 
     @Override
     public ProfileViewDTO getProfileView(String username) {
-        Account a = getByUsername(username);
-        ProfileViewDTO dto = new ProfileViewDTO();
-        dto.setUsername(a.getUsername());
-        dto.setFullName(a.getFullName());
-        dto.setEmail(a.getEmail());
-        dto.setPhone(a.getPhone());
-        dto.setAddress(a.getAddress());
-        dto.setRole(a.getRole().name());
-        dto.setStatus(a.getStatus().name());
-        dto.setAuthProvider(a.getAuthProvider());
-        dto.setEmailVerified(a.isEmailVerified());
-        dto.setCreatedAt(a.getCreatedAt());
-        dto.setCompletedOrders(a.getCompletedOrders());
-        dto.setNoShowCount(a.getNoShowCount());
-        dto.setCancelCount(a.getCancelCount());
-        if (a.getBranch() != null) {
-            dto.setBranchName(a.getBranch().getBranchName());
-            dto.setBranchAddress(a.getBranch().getAddress());
-        }
-        if (a.getManager() != null) {
-            dto.setManagerFullName(a.getManager().getFullName());
-            dto.setManagerEmail(a.getManager().getEmail());
-            dto.setManagerPhone(a.getManager().getPhone());
-        }
-        return dto;
+        return ProfileViewDTO.toDto(getByUsername(username));
     }
 
     @Override
@@ -92,10 +68,7 @@ public class AccountServiceImpl implements AccountService {
         if (accountRepository.existsByPhoneAndAccountIdNot(dto.getPhone(), a.getAccountId())) {
             throw new BusinessException("Phone is already used by another account");
         }
-        a.setFullName(dto.getFullName());
-        a.setEmail(dto.getEmail());
-        a.setPhone(dto.getPhone());
-        a.setAddress(dto.getAddress());
+        dto.applyToEntity(a);
         return accountRepository.save(a);
     }
 

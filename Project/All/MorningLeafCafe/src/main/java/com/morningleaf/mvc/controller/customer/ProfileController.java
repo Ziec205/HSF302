@@ -42,7 +42,7 @@ public class ProfileController {
         ProfileViewDTO profile = accountService.getProfileView(authentication.getName());
         populateModel(account, profile, normalizeTab(tab), model);
         if (!model.containsAttribute("profileForm")) {
-            model.addAttribute("profileForm", toProfileDto(profile));
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
         }
         if (!model.containsAttribute("passwordForm")) {
             model.addAttribute("passwordForm", new PasswordDTO());
@@ -87,7 +87,7 @@ public class ProfileController {
         ProfileViewDTO profile = accountService.getProfileView(authentication.getName());
         if (bindingResult.hasErrors()) {
             populateModel(account, profile, "security", model);
-            model.addAttribute("profileForm", toProfileDto(profile));
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
             return "customer/profile";
         }
         try {
@@ -96,7 +96,7 @@ public class ProfileController {
             return "redirect:/profile?tab=security";
         } catch (BusinessException ex) {
             populateModel(account, profile, "security", model);
-            model.addAttribute("profileForm", toProfileDto(profile));
+            model.addAttribute("profileForm", ProfileDTO.toDto(profile));
             model.addAttribute("error", ex.getMessage());
             return "customer/profile";
         }
@@ -113,14 +113,5 @@ public class ProfileController {
 
     private String normalizeTab(String tab) {
         return "security".equalsIgnoreCase(tab) ? "security" : "info";
-    }
-
-    private ProfileDTO toProfileDto(ProfileViewDTO profile) {
-        ProfileDTO dto = new ProfileDTO();
-        dto.setFullName(profile.getFullName());
-        dto.setEmail(profile.getEmail());
-        dto.setPhone(profile.getPhone());
-        dto.setAddress(profile.getAddress());
-        return dto;
     }
 }

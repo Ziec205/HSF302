@@ -1,11 +1,18 @@
 package com.morningleaf.mvc.dto.order;
 
+import com.morningleaf.mvc.entity.order.RecurringOrder;
+import com.morningleaf.mvc.entity.order.RecurringOrderItem;
+import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import java.time.LocalDate;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
 
 /** Read-only view DTO for displaying a customer's weekly recurring plan (F8). */
 public class RecurringOrderViewDTO {
+
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("HH:mm");
 
     private Integer recurringOrderId;
     private String branchName;
@@ -114,6 +121,60 @@ public class RecurringOrderViewDTO {
 
     public void setItems(List<ItemRow> items) {
         this.items = items;
+    }
+
+    public static RecurringOrderViewDTO toDto(RecurringOrder plan) {
+        RecurringOrderViewDTO dto = new RecurringOrderViewDTO();
+        if (plan == null) {
+            return dto;
+        }
+        dto.setRecurringOrderId(plan.getRecurringOrderId());
+        dto.setBranchName(plan.getBranch() != null ? plan.getBranch().getBranchName() : "");
+        if (plan.getSlot() != null) {
+            dto.setSlotTimeRange(plan.getSlot().getStartTime().format(TIME_FMT)
+                    + " – " + plan.getSlot().getEndTime().format(TIME_FMT));
+        }
+        if (plan.getDaysOfWeek() != null && !plan.getDaysOfWeek().isBlank()) {
+            dto.setDays(Arrays.stream(plan.getDaysOfWeek().split(","))
+                    .map(String::trim)
+                    .filter(s -> !s.isEmpty())
+                    .toList());
+        }
+        dto.setStartDate(plan.getStartDate());
+        dto.setEndDate(plan.getEndDate());
+        dto.setPaymentMethod(plan.getPaymentMethod() != null ? plan.getPaymentMethod().name() : "");
+        dto.setActive(plan.isActive());
+        dto.setLastGeneratedDate(plan.getLastGeneratedDate());
+        dto.setNote(plan.getNote());
+        dto.setSkipNotice(plan.getNote() != null && plan.getNote().contains("[Skipped "));
+        dto.setItems(plan.getItems().stream()
+                .map(RecurringOrderViewDTO::toItemRow)
+                .toList());
+        return dto;
+    }
+
+    public RecurringOrder toEntity() {
+        RecurringOrder entity = new RecurringOrder();
+        entity.setRecurringOrderId(recurringOrderId);
+        if (days != null && !days.isEmpty()) {
+            entity.setDaysOfWeek(String.join(",", days));
+        }
+        entity.setStartDate(startDate);
+        entity.setEndDate(endDate);
+        if (paymentMethod != null && !paymentMethod.isBlank()) {
+            entity.setPaymentMethod(PaymentMethod.valueOf(paymentMethod));
+        }
+        entity.setActive(active);
+        entity.setLastGeneratedDate(lastGeneratedDate);
+        entity.setNote(note);
+        return entity;
+    }
+
+    private static ItemRow toItemRow(RecurringOrderItem item) {
+        String name = item.getDish() != null
+                ? item.getDish().getDishName()
+                : (item.getCombo() != null ? item.getCombo().getComboName() : "Item");
+        return new ItemRow(item.getQuantity(), name);
     }
 
     public static class ItemRow {
