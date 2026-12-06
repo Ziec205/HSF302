@@ -14,7 +14,7 @@ import jakarta.persistence.Table;
 
 import java.time.LocalDateTime;
 
-/** Image or intro video of a dish. The file lives in app.upload.dir, the row keeps its URL. */
+/** Image or intro video of a dish; the row records its delivery URL and cloud ownership. */
 @Entity
 @Table(name = "dish_media")
 public class DishMedia {
@@ -33,6 +33,18 @@ public class DishMedia {
 
     @Column(name = "url", nullable = false, length = 500)
     private String url;
+
+    @Column(name = "cloud_public_id", length = 255)
+    private String cloudPublicId;
+
+    @Column(name = "cloud_name", length = 100)
+    private String cloudName;
+
+    public String getCloudName() { return cloudName; }
+    public void setCloudName(String cloudName) { this.cloudName = cloudName; }
+
+    public String getCloudPublicId() { return cloudPublicId; }
+    public void setCloudPublicId(String cloudPublicId) { this.cloudPublicId = cloudPublicId; }
 
     @Column(name = "caption", length = 255)
     private String caption;

@@ -14,7 +14,6 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
@@ -37,13 +36,18 @@ public class DishMediaServiceImpl implements DishMediaService {
     private final DishRepository dishRepository;
     private final DishService dishService;
     private final Path uploadRoot;
+    private final CloudMediaStorage cloudStorage;
+    private final CloudMediaCleanup cloudCleanup;
 
     public DishMediaServiceImpl(DishMediaRepository mediaRepository, DishRepository dishRepository,
-                                DishService dishService, AppSettings settings) {
+                                DishService dishService, AppSettings settings, CloudMediaStorage cloudStorage,
+                                CloudMediaCleanup cloudCleanup) {
         this.mediaRepository = mediaRepository;
         this.dishRepository = dishRepository;
         this.dishService = dishService;
         this.uploadRoot = Path.of(settings.getUploadDir()).toAbsolutePath().normalize();
+        this.cloudStorage = cloudStorage;
+        this.cloudCleanup = cloudCleanup;
     }
 
     @Override
@@ -73,22 +77,17 @@ public class DishMediaServiceImpl implements DishMediaService {
                 if (javax.imageio.ImageIO.read(in) == null) throw new BusinessException("The image file is invalid.");
             } catch (IOException ex) { throw new BusinessException("The image file is invalid."); }
         }
-        Path dir = uploadRoot.resolve("dishes").resolve(dishId.toString()).normalize();
-        if (!dir.startsWith(uploadRoot)) throw new BusinessException("Invalid upload location.");
-        String filename = UUID.randomUUID() + "." + extension;
-        Path target = dir.resolve(filename);
-        try {
-            Files.createDirectories(dir);
-            try (InputStream in = file.getInputStream()) { Files.copy(in, target, StandardCopyOption.REPLACE_EXISTING); }
-        } catch (IOException ex) { deleteFile(target); throw new BusinessException("Unable to save the uploaded file."); }
-        TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
-            @Override public void afterCompletion(int status) { if (status != STATUS_COMMITTED) deleteFile(target); }
-        });
+        String publicId = "morningleaf/dishes/" + dishId + "/" + UUID.randomUUID();
+        String resourceType = image ? "image" : "video";
+        cloudCleanup.registerUpload(publicId, resourceType);
+        String url = cloudStorage.upload(file, publicId, resourceType);
         List<DishMedia> existing = mediaRepository.findByDishOrderBySortOrderAsc(dish);
         DishMedia media = new DishMedia();
         media.setDish(dish);
         media.setMediaType(image ? MediaType.IMAGE : MediaType.VIDEO);
-        media.setUrl("/uploads/dishes/" + dishId + "/" + filename);
+        media.setUrl(url);
+        media.setCloudPublicId(publicId);
+        media.setCloudName(cloudStorage.cloudName());
         media.setCaption(caption == null || caption.isBlank() ? null : caption.trim());
         media.setSortOrder(existing.stream().mapToInt(DishMedia::getSortOrder).max().orElse(-1) + 1);
         return mediaRepository.save(media);
@@ -98,6 +97,10 @@ public class DishMediaServiceImpl implements DishMediaService {
     @Transactional
     public void delete(Integer mediaId) {
         DishMedia media = getMedia(mediaId);
+        if (media.getCloudPublicId() != null) {
+            if (media.getCloudName() == null || media.getCloudName().isBlank()) throw new BusinessException("Cloud media ownership is unknown.");
+            cloudCleanup.registerDeletion(media.getCloudName(), media.getCloudPublicId(), media.getMediaType() == MediaType.IMAGE ? "image" : "video");
+        }
         Dish dish = dishService.getById(media.getDish().getDishId());
         if (media.getUrl().equals(dish.getThumbnailUrl())) {
             String next = mediaRepository.findByDishAndMediaTypeOrderBySortOrderAsc(dish, MediaType.IMAGE).stream()
