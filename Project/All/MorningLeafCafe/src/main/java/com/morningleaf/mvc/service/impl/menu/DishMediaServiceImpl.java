@@ -97,7 +97,7 @@ public class DishMediaServiceImpl implements DishMediaService {
     @Transactional
     public void delete(Integer mediaId) {
         DishMedia media = getMedia(mediaId);
-        if (media.getCloudPublicId() != null) {
+        if (media.getCloudPublicId() != null && !media.isCloudShared()) {
             if (media.getCloudName() == null || media.getCloudName().isBlank()) throw new BusinessException("Cloud media ownership is unknown.");
             cloudCleanup.registerDeletion(media.getCloudName(), media.getCloudPublicId(), media.getMediaType() == MediaType.IMAGE ? "image" : "video");
         }

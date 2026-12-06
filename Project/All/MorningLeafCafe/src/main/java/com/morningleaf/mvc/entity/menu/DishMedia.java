@@ -40,6 +40,12 @@ public class DishMedia {
     @Column(name = "cloud_name", length = 100)
     private String cloudName;
 
+    @Column(name = "cloud_shared", nullable = false)
+    private boolean cloudShared;
+
+    public boolean isCloudShared() { return cloudShared; }
+    public void setCloudShared(boolean cloudShared) { this.cloudShared = cloudShared; }
+
     public String getCloudName() { return cloudName; }
     public void setCloudName(String cloudName) { this.cloudName = cloudName; }
 
