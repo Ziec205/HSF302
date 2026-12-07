@@ -171,6 +171,20 @@ public class SlotServiceImpl implements SlotService {
         return LocalDateTime.of(day, slot.getStartTime());
     }
 
+    @Override
+    public List<SlotView> usageOn(Branch branch, LocalDate day) {
+        if (branch == null || day == null) {
+            return List.of();
+        }
+        List<SlotView> views = new ArrayList<>();
+        for (PickupSlot slot : slotRepository.findByBranchOrderByStartTimeAsc(branch)) {
+            long usedItems = orderRepository.sumItemsInSlot(slot, day, OrderStatus.ACTIVE);
+            long usedOrders = orderRepository.countOrdersInSlot(slot, day, OrderStatus.ACTIVE);
+            views.add(new SlotView(slot, usedItems, usedOrders, slot.isActive(), slot.isActive() ? null : "Inactive"));
+        }
+        return views;
+    }
+
     /** The slot, only if it belongs to the given branch: a manager cannot touch another branch's slots. */
     private PickupSlot getOwned(Branch branch, Integer slotId) {
         PickupSlot slot = getById(slotId);

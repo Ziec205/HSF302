@@ -40,6 +40,20 @@ public class SlotView {
         return Math.max(0, slot.getMaxOrders() - usedOrders);
     }
 
+    /** Share of the order capacity already taken, 0-100. */
+    public int getOrdersPercent() {
+        return percent(usedOrders, slot.getMaxOrders());
+    }
+
+    /** Share of the item capacity already taken, 0-100. */
+    public int getItemsPercent() {
+        return percent(usedItems, slot.getMaxItems());
+    }
+
+    private static int percent(long used, int max) {
+        return max <= 0 ? 100 : (int) Math.min(100, used * 100 / max);
+    }
+
     public boolean isBookable() {
         return bookable;
     }

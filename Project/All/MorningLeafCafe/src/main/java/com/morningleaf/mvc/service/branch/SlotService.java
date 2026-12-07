@@ -28,4 +28,7 @@ public interface SlotService {
     List<SlotView> slotsFor(Branch branch, LocalDate day, int quantity, OrderType type);
 
     LocalDateTime slotStart(PickupSlot slot, LocalDate day);
+
+    /** Every slot of a branch (active or not) with the orders and items booked on a date, for the manager page. */
+    List<SlotView> usageOn(Branch branch, LocalDate day);
 }
