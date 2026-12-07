@@ -25,6 +25,7 @@ import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.entity.payment.PaymentStatus;
 import com.morningleaf.mvc.entity.payment.PaymentType;
 import com.morningleaf.mvc.entity.voucher.Voucher;
+import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
@@ -37,7 +38,10 @@ import com.morningleaf.mvc.service.account.AntiSpamService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.order.CartService;
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.payment.PaymentService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -46,19 +50,22 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
 
 /**
- * Order placement (A3) and order queries.
- * The status workflow, cancel / refund (A4) and the scheduled jobs (A5) are added in later tasks.
+ * Order placement (A3), order queries, the status workflow with cancel / refund (A4)
+ * and the scheduled jobs for unpaid and late orders (A5).
  */
 @Service
 @Transactional(readOnly = true)
 public class OrderServiceImpl implements OrderService {
 
+    private static final Logger log = LoggerFactory.getLogger(OrderServiceImpl.class);
     private static final BigDecimal HUNDRED = BigDecimal.valueOf(100);
 
     private final OrderRepository orderRepository;
@@ -69,6 +76,7 @@ public class OrderServiceImpl implements OrderService {
     private final ComboRepository comboRepository;
     private final SlotService slotService;
     private final AppSettings settings;
+    private final PaymentService paymentService;
     // Implemented by other members (P6, V6, F9): looked up lazily so the app still starts before they are merged.
     private final ObjectProvider<CartService> cartServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
@@ -77,7 +85,7 @@ public class OrderServiceImpl implements OrderService {
     public OrderServiceImpl(OrderRepository orderRepository, BranchRepository branchRepository,
                             PickupSlotRepository slotRepository, BranchDishRepository branchDishRepository,
                             DishRepository dishRepository, ComboRepository comboRepository,
-                            SlotService slotService, AppSettings settings,
+                            SlotService slotService, AppSettings settings, PaymentService paymentService,
                             ObjectProvider<CartService> cartServiceProvider,
                             ObjectProvider<VoucherService> voucherServiceProvider,
                             ObjectProvider<AntiSpamService> antiSpamServiceProvider) {
@@ -89,6 +97,7 @@ public class OrderServiceImpl implements OrderService {
         this.comboRepository = comboRepository;
         this.slotService = slotService;
         this.settings = settings;
+        this.paymentService = paymentService;
         this.cartServiceProvider = cartServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
         this.antiSpamServiceProvider = antiSpamServiceProvider;
@@ -406,51 +415,270 @@ public class OrderServiceImpl implements OrderService {
                 && order.isLateAt(LocalDateTime.now(), settings.getLateGraceMinutes());
     }
 
-    // ------------------------------------------------------------------ A4 / A5 (not done yet)
+    // ------------------------------------------------------------------ A4: status workflow, cancel, refund
 
+    /** Statuses the customer may still cancel from (BR31). */
+    private static final Set<OrderStatus> CUSTOMER_CANCELLABLE =
+            EnumSet.of(OrderStatus.PENDING, OrderStatus.AWAITING_APPROVAL, OrderStatus.CONFIRMED);
+
+    @Override
+    public BigDecimal refundIfCancelledNow(Order order) {
+        if (order == null) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal paid = order.getPaidAmount().max(BigDecimal.ZERO);
+        return paid.subtract(keptOnCustomerCancel(order, LocalDateTime.now())).max(BigDecimal.ZERO);
+    }
+
+    /**
+     * BR31: cancelled at least N hours before pickup -> everything back;
+     * later -> the deposit is kept and the rest is refunded.
+     */
     @Override
     @Transactional
     public void cancelByCustomer(Account customer, Integer orderId) {
-        throw notYet("Cancelling an order");
+        Order order = getForCustomer(customer, orderId);
+        if (!CUSTOMER_CANCELLABLE.contains(order.getStatus())) {
+            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
+                    + " and can no longer be cancelled");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal kept = keptOnCustomerCancel(order, now);
+
+        paymentService.cancelPending(order);
+        BigDecimal paid = order.getPaidAmount().max(BigDecimal.ZERO);
+        BigDecimal refund = paid.subtract(kept).max(BigDecimal.ZERO);
+        String reason = kept.signum() > 0
+                ? "Cancelled by customer less than " + settings.getFreeCancelHours() + " hours before pickup, deposit kept"
+                : "Cancelled by customer";
+
+        closeOrder(order, OrderStatus.CANCELLED, reason, now);
+        Account owner = order.getCustomer();
+        owner.setCancelCount(owner.getCancelCount() + 1);
+        if (refund.signum() > 0) {
+            paymentService.requestRefund(order, customer, refund, reason);
+        } else {
+            paymentService.recalculate(order);
+        }
     }
 
+    /** Store cancels (sold out, branch closed): full refund + a compensation voucher (BR31). */
     @Override
     @Transactional
     public void cancelByStore(Account user, Integer orderId, String reason) {
-        throw notYet("Cancelling an order");
+        Order order = getForBranchUser(user, orderId);
+        String why = requireReason(reason, "Please give a reason for cancelling the order");
+        if (!order.getStatus().canMoveTo(OrderStatus.CANCELLED)) {
+            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
+                    + " and can no longer be cancelled");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        assignStaff(order, user);
+        refundAll(order, user, "Cancelled by store: " + why);
+        closeOrder(order, OrderStatus.CANCELLED, "Cancelled by store: " + why, now);
+        issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Sorry, order " + order.getCode() + " was cancelled by the store");
     }
 
+    /**
+     * Staff / manager moves an order one step forward (BR17). Bulk approval and cancelling
+     * have their own rules, so those targets are sent to approveBulk / rejectBulk / cancelByStore.
+     */
     @Override
     @Transactional
     public void changeStatus(Account user, Integer orderId, OrderStatus target, String reason) {
-        throw notYet("Changing the order status");
+        if (target == null) {
+            throw new BusinessException("Please choose the new status");
+        }
+        if (target == OrderStatus.CANCELLED) {
+            cancelByStore(user, orderId, reason);
+            return;
+        }
+        Order order = getForBranchUser(user, orderId);
+        OrderStatus current = order.getStatus();
+        if (target == OrderStatus.EXPIRED) {
+            throw new BusinessException("Orders expire automatically when they are not paid in time");
+        }
+        if (!current.canMoveTo(target)) {
+            throw new BusinessException("Order " + order.getCode() + " cannot move from "
+                    + current.getLabel() + " to " + target.getLabel());
+        }
+        if (order.isBulk() && current == OrderStatus.AWAITING_APPROVAL) {
+            throw new BusinessException("Bulk orders are approved or rejected by the branch manager");
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        assignStaff(order, user);
+        switch (target) {
+            case CONFIRMED, PREPARING -> order.setStatus(target);
+            case READY -> {
+                order.setStatus(OrderStatus.READY);
+                order.setReadyAt(now);
+            }
+            case COMPLETED -> {
+                if (order.getRemainingAmount().signum() > 0) {
+                    throw new BusinessException("Order " + order.getCode() + " still has "
+                            + order.getRemainingAmount().toPlainString() + " to pay before it can be completed");
+                }
+                order.setStatus(OrderStatus.COMPLETED);
+                order.setCompletedAt(now);
+                Account owner = order.getCustomer();
+                owner.setCompletedOrders(owner.getCompletedOrders() + 1);
+                if (order.isPreOrder()) {
+                    issueVoucher(order, VoucherPurpose.PRE_ORDER, "Thanks for pre-ordering " + order.getCode());
+                }
+            }
+            case NO_SHOW -> {
+                order.setStatus(OrderStatus.NO_SHOW);
+                order.setStatusReason(reason == null || reason.isBlank() ? "Customer did not pick up the order" : reason.trim());
+                paymentService.cancelPending(order); // money already paid (deposit) is kept
+                Account owner = order.getCustomer();
+                owner.setNoShowCount(owner.getNoShowCount() + 1);
+                if (owner.getNoShowCount() >= settings.getNoShowLockThreshold()) {
+                    owner.setStatus(AccountStatus.LOCKED);
+                }
+            }
+            case REJECTED -> {
+                String why = requireReason(reason, "Please give a reason for rejecting the order");
+                refundAll(order, user, "Rejected: " + why);
+                closeOrder(order, OrderStatus.REJECTED, "Rejected: " + why, now);
+            }
+            default -> throw new BusinessException("Order cannot be moved to " + target.getLabel());
+        }
+        orderRepository.save(order);
     }
 
+    /** Manager approves a bulk order once the deposit is paid (F-BM04). */
     @Override
     @Transactional
     public void approveBulk(Account manager, Integer orderId) {
-        throw notYet("Approving bulk orders");
+        Order order = getBulkAwaiting(manager, orderId);
+        if (order.getPaymentStatus() != OrderPaymentStatus.DEPOSIT_PAID
+                && order.getPaymentStatus() != OrderPaymentStatus.PAID) {
+            throw new BusinessException("The deposit of order " + order.getCode() + " has not been paid yet");
+        }
+        order.setStatus(OrderStatus.CONFIRMED);
+        order.setStatusReason(null);
+        orderRepository.save(order);
     }
 
+    /** Manager rejects a bulk order: the deposit is refunded and the customer gets a voucher. */
     @Override
     @Transactional
     public void rejectBulk(Account manager, Integer orderId, String reason) {
-        throw notYet("Rejecting bulk orders");
+        Order order = getBulkAwaiting(manager, orderId);
+        String why = requireReason(reason, "Please give a reason for rejecting the bulk order");
+        LocalDateTime now = LocalDateTime.now();
+        refundAll(order, manager, "Bulk order rejected: " + why);
+        closeOrder(order, OrderStatus.REJECTED, "Bulk order rejected: " + why, now);
+        issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Sorry, bulk order " + order.getCode() + " was rejected");
     }
 
+    // ------------------------------------------------------------------ A5: scheduled jobs
+
+    /** S4: unpaid online orders past their payment deadline become EXPIRED. Called by the scheduler (V11). */
     @Override
     @Transactional
     public int expireUnpaidOrders() {
-        return 0; // A5
+        LocalDateTime now = LocalDateTime.now();
+        int count = 0;
+        for (Order order : orderRepository.findExpiredUnpaid(now)) {
+            paymentService.cancelPending(order);
+            closeOrder(order, OrderStatus.EXPIRED, "Payment was not received in time", now);
+            count++;
+        }
+        return count;
     }
 
+    /**
+     * BR30: one LATE_COMPENSATION voucher per order that is not ready by promised time + grace minutes.
+     * An order is marked only when the voucher was really issued, so it is retried if no template exists yet.
+     */
     @Override
     @Transactional
     public int compensateLateOrders() {
-        return 0; // A5
+        if (voucherServiceProvider.getIfAvailable() == null) {
+            return 0;
+        }
+        LocalDateTime limit = LocalDateTime.now().minusMinutes(settings.getLateGraceMinutes());
+        int count = 0;
+        for (Order order : orderRepository.findLateNotCompensated(limit)) {
+            if (issueVoucher(order, VoucherPurpose.LATE_COMPENSATION, "Sorry, order " + order.getCode() + " was late")) {
+                order.setLateCompensated(true);
+                count++;
+            }
+        }
+        return count;
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Money the shop keeps when the customer cancels now (BR31): the deposit when it is too close to pickup. */
+    private BigDecimal keptOnCustomerCancel(Order order, LocalDateTime now) {
+        boolean freeCancel = !now.isAfter(order.getPromisedAt().minusHours(settings.getFreeCancelHours()));
+        if (freeCancel) {
+            return BigDecimal.ZERO;
+        }
+        return order.getDepositRequired().min(order.getPaidAmount().max(BigDecimal.ZERO));
+    }
+
+    /** Cancels pending payments and asks a refund of everything already paid. */
+    private void refundAll(Order order, Account by, String reason) {
+        paymentService.cancelPending(order);
+        BigDecimal paid = order.getPaidAmount();
+        if (paid.signum() > 0) {
+            paymentService.requestRefund(order, by, paid, reason);
+        }
+    }
+
+    /** Final status of an order that will not be picked up; the voucher goes back to the customer. */
+    private void closeOrder(Order order, OrderStatus status, String reason, LocalDateTime now) {
+        order.setStatus(status);
+        order.setStatusReason(reason.length() > 500 ? reason.substring(0, 500) : reason);
+        order.setCancelledAt(now);
+        order.setPaymentDeadline(null);
+        if (order.getVoucher() != null) {
+            VoucherService voucherService = voucherServiceProvider.getIfAvailable();
+            if (voucherService != null) {
+                voucherService.release(order);
+            }
+        }
+        orderRepository.save(order);
+    }
+
+    /** Issues the automatic voucher of the purpose. Returns false when vouchers are not available or no template is active. */
+    private boolean issueVoucher(Order order, VoucherPurpose purpose, String note) {
+        VoucherService voucherService = voucherServiceProvider.getIfAvailable();
+        if (voucherService == null) {
+            log.info("Voucher service not available: {} voucher for order {} skipped", purpose, order.getOrderId());
+            return false;
+        }
+        return voucherService.issueAutomatic(order.getCustomer(), purpose, order, note) != null;
+    }
+
+    private Order getBulkAwaiting(Account manager, Integer orderId) {
+        if (manager == null || (manager.getRole() != Role.MANAGER && manager.getRole() != Role.ADMIN)) {
+            throw new BusinessException("Only the branch manager can approve or reject bulk orders");
+        }
+        Order order = getForBranchUser(manager, orderId);
+        if (!order.isBulk() || order.getStatus() != OrderStatus.AWAITING_APPROVAL) {
+            throw new BusinessException("Order " + order.getCode() + " is not a bulk order waiting for approval");
+        }
+        return order;
+    }
+
+    /** The staff member or manager who handled the order last. */
+    private static void assignStaff(Order order, Account user) {
+        if (user != null && (user.getRole() == Role.STAFF || user.getRole() == Role.MANAGER)) {
+            order.setStaff(user);
+        }
+    }
+
+    private static String requireReason(String reason, String message) {
+        if (reason == null || reason.isBlank()) {
+            throw new BusinessException(message);
+        }
+        return reason.trim();
+    }
 
     /** Amount x percent / 100, rounded to whole money units (VND). */
     private static BigDecimal percentOf(BigDecimal amount, int percent) {
@@ -462,9 +690,5 @@ public class OrderServiceImpl implements OrderService {
         order.getDishes().size();
         order.getCombos().size();
         order.getPayments().size();
-    }
-
-    private static BusinessException notYet(String action) {
-        return new BusinessException(action + " is not available yet.");
     }
 }
