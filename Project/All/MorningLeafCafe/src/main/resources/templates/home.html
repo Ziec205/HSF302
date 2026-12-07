@@ -46,8 +46,10 @@
             </div>
 
             <div class="lg:col-span-6">
-                <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface">
-                    <img src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
+                <!-- P3: scroll-scene.js swaps the photo for a 3D scene on wide screens (photo stays otherwise) -->
+                <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface h-72 md:h-96">
+                    <canvas id="scroll-scene" class="hidden w-full h-full" aria-hidden="true"></canvas>
+                    <img id="scroll-scene-fallback" src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
                          alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
                          class="w-full h-72 md:h-96 object-cover">
                 </div>
@@ -151,5 +153,9 @@
     </section>
 
 </section>
+
+<th:block layout:fragment="scripts">
+    <script type="module" th:src="@{/js/scroll-scene.js}"></script>
+</th:block>
 </body>
 </html>
