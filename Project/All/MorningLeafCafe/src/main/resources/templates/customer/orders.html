@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>My Orders</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+
+    <!-- Title -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Orders &amp; Order History</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Track your active pickups and look back at past orders.</p>
+        </div>
+        <a th:href="@{/menu}"
+           class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change self-start md:self-auto">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            Order Now
+        </a>
+    </div>
+
+    <!-- Tabs -->
+    <nav class="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-full bg-surface-container-low border border-outline-variant self-start" aria-label="Order tabs">
+        <a th:href="@{/orders(tab='active')}" th:attr="aria-current=${tab == 'active'} ? 'page' : null"
+           class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
+           th:classappend="${tab == 'active'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
+           th:text="'Active Orders (' + ${activeCount} + ')'">Active Orders (2)</a>
+        <a th:href="@{/orders(tab='history')}" th:attr="aria-current=${tab == 'history'} ? 'page' : null"
+           class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
+           th:classappend="${tab == 'history'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
+           th:text="'Order History (' + ${historyCount} + ')'">Order History (3)</a>
+    </nav>
+
+    <!-- Empty -->
+    <div th:if="${orders.isEmpty()}" class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
+        <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">receipt_long</span>
+        <p class="font-title text-title-lg text-on-surface mt-2"
+           th:text="${tab == 'active'} ? 'No active orders right now' : 'No past orders yet'">No active orders right now</p>
+        <a th:href="@{/menu}" class="inline-flex mt-gutter-md px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green">
+            Browse the menu
+        </a>
+    </div>
+
+    <!-- Order cards -->
+    <div th:unless="${orders.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <a th:each="o : ${orders}" th:href="@{/orders/{id}(id=${o.orderId})}"
+           class="group bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-sm hover:border-primary hover:shadow-sm transition-colors duration-state-change">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-col">
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${o.code}">#ML-0001</span>
+                    <span class="font-body text-label-sm text-on-surface-variant" th:text="'Ordered ' + ${@fmt.dateTime(o.orderDate)}">Ordered 07/12/2026 07:32</span>
+                </div>
+                <div class="flex flex-wrap justify-end gap-1">
+                    <span th:replace="~{fragments/order-badges :: statusBadge(${o})}"></span>
+                    <span th:replace="~{fragments/order-badges :: paymentBadge(${o})}"></span>
+                </div>
+            </div>
+
+            <div class="flex flex-wrap gap-1">
+                <span th:if="${lateIds.contains(o.orderId)}" class="badge badge-danger">Late</span>
+                <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
+                <span th:if="${o.recurringOrder != null}" class="badge badge-outline">Recurring</span>
+                <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
+            </div>
+
+            <div class="flex flex-col gap-0.5 pt-2 border-t border-outline-variant">
+                <span class="stat-label">Branch &amp; Pickup Slot</span>
+                <span class="font-title text-title-md text-on-surface" th:text="${o.branch.branchName}">Botanical Park</span>
+                <span class="font-body text-body-md text-on-surface-variant tabular-nums"
+                      th:text="${#temporals.format(o.pickupDate, 'EEE dd/MM/yyyy')} + ' • ' + ${o.slot.label}">Mon 08/12/2026 • 08:15 AM – 08:30 AM</span>
+            </div>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+                <span class="font-body text-body-md text-on-surface-variant" th:text="${o.totalQuantity} + (${o.totalQuantity == 1} ? ' item' : ' items')">2 items</span>
+                <span class="flex items-center gap-2">
+                    <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(o.totalAmount)}">95.000 ₫</span>
+                    <span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary" aria-hidden="true">chevron_right</span>
+                </span>
+            </div>
+        </a>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>Checkout</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+
+    <!-- Title -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Checkout</h1>
+            <p class="font-body text-body-md text-on-surface-variant">
+                Choose your pickup day, Pickup Slot and how you want to pay at
+                <strong th:text="${branch.branchName}">Botanical Park</strong>.
+            </p>
+        </div>
+        <a th:href="@{/cart(day=${day})}"
+           class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change self-start md:self-auto">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+            Back to Cart
+        </a>
+    </div>
+
+    <form id="checkout-form" th:action="@{/checkout}" method="post"
+          class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+        <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
+        <input type="hidden" name="pickupDate" th:value="${day}">
+
+        <!-- ================= Left: day, slot, payment, note ================= -->
+        <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- 1. Pickup day (next 14 days) -->
+            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-title text-title-lg text-on-surface">1. Pickup day</h2>
+                    <span class="font-body text-label-sm text-on-surface-variant"
+                          th:text="'Pre-order ' + ${preOrderHours} + 'h+ ahead: −' + ${preOrderPercent} + '%'">Pre-order 24h+ ahead: −5%</span>
+                </div>
+                <div class="flex gap-2 overflow-x-auto pb-1" role="list">
+                    <button th:each="d : ${days}" type="button" role="listitem"
+                            th:attr="data-day=${d}, aria-pressed=${d == day}"
+                            class="js-day shrink-0 flex flex-col items-center gap-0.5 px-4 py-2.5 rounded-xl border font-label transition-colors duration-state-change"
+                            th:classappend="${d == day} ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface border-outline-variant hover:bg-lime-yellow'">
+                        <span class="text-label-md" th:text="${d == today} ? 'Today' : ${#temporals.format(d, 'EEE')}">Mon</span>
+                        <span class="font-mono text-mono-md tabular-nums" th:text="${#temporals.format(d, 'dd/MM')}">08/12</span>
+                        <span th:if="${preOrderDays.get(d)}" class="text-label-sm px-2 rounded-full"
+                              th:classappend="${d == day} ? 'bg-on-primary/20' : 'bg-lime-yellow text-on-secondary-container'"
+                              th:text="'Pre-order −' + ${preOrderPercent} + '%'">Pre-order −5%</span>
+                    </button>
+                </div>
+            </article>
+
+            <!-- 2. Pickup Slot pills: grey with the reason when not bookable -->
+            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between gap-2">
+                    <h2 class="font-title text-title-lg text-on-surface">2. Pickup Slot</h2>
+                    <span th:if="${bulk}" class="badge badge-danger">BULK</span>
+                </div>
+                <p th:if="${slots.isEmpty()}" class="font-body text-body-md text-on-surface-variant">
+                    This branch has no pickup slots on this day. Please choose another day.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Pickup Slot">
+                    <label th:each="s : ${slots}"
+                           class="relative flex flex-col gap-1 rounded-xl border px-4 py-3 transition-colors duration-state-change"
+                           th:classappend="${s.bookable} ? 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary' : 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70'">
+                        <input type="radio" name="slotId" class="sr-only js-slot"
+                               th:value="${s.slot.slotId}" th:disabled="${!s.bookable}"
+                               th:checked="${s.slot.slotId == selectedSlot}"
+                               th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}" required>
+                        <span class="flex items-center justify-between gap-2">
+                            <span class="font-mono text-mono-md tabular-nums" th:text="${s.slot.label}">08:15 AM – 08:30 AM</span>
+                            <span th:if="${s.bookable and preOrderSlots.get(s.slot.slotId)}"
+                                  class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
+                                  th:text="'−' + ${preOrderPercent} + '%'">−5%</span>
+                        </span>
+                        <span th:if="${s.bookable}" class="font-body text-label-sm text-on-surface-variant"
+                              th:text="${s.remainingItems} + ' items left'">12 items left</span>
+                        <span th:unless="${s.bookable}" class="font-body text-label-sm text-error" th:text="${s.reason}">Slot is full</span>
+                    </label>
+                </div>
+            </article>
+
+            <!-- 3. Payment method -->
+            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
+                <h2 class="font-title text-title-lg text-on-surface">3. Payment method</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm" role="radiogroup" aria-label="Payment method">
+                    <label th:each="m : ${methods}"
+                           th:with="blocked=${m.name() == 'CASH' and cashBlockedReason != null}"
+                           class="flex flex-col gap-1 rounded-xl border px-4 py-3 transition-colors duration-state-change"
+                           th:classappend="${blocked} ? 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70' : 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary'">
+                        <input type="radio" name="paymentMethod" class="sr-only js-method" th:value="${m}"
+                               th:checked="${m == method}" th:disabled="${blocked}" required>
+                        <span class="flex items-center gap-2 font-title text-title-md">
+                            <span class="material-symbols-outlined" aria-hidden="true"
+                                  th:text="${m.name() == 'CASH'} ? 'payments' : (${m.name() == 'BANK_TRANSFER'} ? 'account_balance' : 'qr_code_2')">payments</span>
+                            <span th:text="${m.name() == 'CASH'} ? 'Cash' : (${m.name() == 'BANK_TRANSFER'} ? 'Bank QR' : 'E-Wallet QR')">Cash</span>
+                        </span>
+                        <span class="font-body text-label-sm"
+                              th:classappend="${blocked} ? 'text-error' : 'text-on-surface-variant'"
+                              th:text="${blocked} ? ${cashBlockedReason} : (${m.name() == 'CASH'} ? 'Pay at the counter' : 'QR Payment right after ordering')">Pay at the counter</span>
+                    </label>
+                </div>
+                <p th:if="${newCustomer and cashBlockedReason == null}" class="font-body text-label-sm text-on-surface-variant">
+                    First order: cash is accepted up to <span class="money" th:text="${@fmt.vnd(cashLimit)}">300.000 ₫</span>.
+                </p>
+            </article>
+
+            <!-- 4. Note -->
+            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-sm">
+                <label for="note" class="font-title text-title-lg text-on-surface">4. Note <span class="font-body text-label-md text-on-surface-variant">(optional)</span></label>
+                <textarea id="note" name="note" rows="3" maxlength="500" th:text="${note}"
+                          placeholder="Less ice, extra napkins..."
+                          class="form-input rounded-lg"></textarea>
+            </article>
+        </section>
+
+        <!-- ================= Right: summary, voucher, place order ================= -->
+        <section class="lg:col-span-5 lg:sticky lg:top-24">
+            <article class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Order Summary</h2>
+                    <span th:if="${bulk}" class="badge badge-danger">BULK</span>
+                    <span th:unless="${bulk}" class="badge badge-lime">NORMAL</span>
+                </div>
+
+                <!-- Items -->
+                <div class="flex flex-col gap-gutter-sm">
+                    <div th:each="line : ${cart.lines}" class="flex items-start justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface">
+                            <span th:text="${line.quantity} + ' × ' + ${line.name}">1 × Sunrise Combo</span>
+                            <span th:unless="${line.available}" class="block text-label-sm text-error">Not available on this day</span>
+                        </span>
+                        <span class="money" th:text="${@fmt.vnd(line.lineTotal)}">95.000 ₫</span>
+                    </div>
+                </div>
+
+                <!-- Voucher (BR33) -->
+                <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+                    <label for="voucherCode" class="font-label text-label-md text-on-surface-variant">Voucher code</label>
+                    <div class="flex gap-2">
+                        <input id="voucherCode" name="voucherCode" type="text" maxlength="50" th:value="${voucherCode}"
+                               placeholder="MORNING10" autocomplete="off"
+                               class="form-input flex-1 rounded-full uppercase">
+                        <button type="button" id="apply-voucher"
+                                class="px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
+                            Apply
+                        </button>
+                    </div>
+                    <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher expired</p>
+                    <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary"
+                       th:text="'Voucher applied: −' + ${@fmt.vnd(voucherDiscount)}">Voucher applied</p>
+                </div>
+
+                <!-- Totals (recalculated on the server when the order is placed, BR13) -->
+                <div class="flex flex-col gap-gutter-sm pt-3 border-t border-outline-variant">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Items (' + ${cart.totalQuantity} + ')'">Items (2)</span>
+                        <span class="money" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                    </div>
+                    <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Combo savings</span>
+                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(cart.discount)}">−15.000 ₫</span>
+                    </div>
+                    <div id="preorder-row" class="hidden items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Pre-order discount (' + ${preOrderPercent} + '%)'">Pre-order discount (5%)</span>
+                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(preOrderAmount)}">−4.750 ₫</span>
+                    </div>
+                    <div th:if="${voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Voucher</span>
+                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(voucherDiscount)}">−10.000 ₫</span>
+                    </div>
+                    <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                        <span class="font-title text-title-lg text-on-surface">Total</span>
+                        <span id="total" class="font-mono text-mono-lg text-primary tabular-nums">—</span>
+                    </div>
+                    <div th:if="${bulk}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Deposit now (' + ${bulkDepositPercent} + '%)'">Deposit now (50%)</span>
+                        <span id="deposit" class="money text-on-surface">—</span>
+                    </div>
+                </div>
+
+                <p th:if="${bulk}" role="note" class="rounded-md bg-surface p-3 font-body text-label-sm text-on-surface border border-outline-variant">
+                    Large order: a manager approves it after you pay the deposit. Bulk orders need at least 24 hours notice.
+                </p>
+                <p th:if="${cart.hasUnavailable}" role="alert" class="rounded-md bg-error-container p-3 font-body text-label-sm text-on-error-container">
+                    Some items cannot be ordered on this day. Choose another day or remove them from your cart.
+                </p>
+
+                <button type="submit" id="place-order" th:disabled="${cart.hasUnavailable}"
+                        class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change disabled:bg-surface-container disabled:text-on-surface-variant disabled:cursor-not-allowed">
+                    <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+                    <span id="place-label">Proceed to Payment</span>
+                </button>
+                <p class="font-body text-label-sm text-on-surface-variant text-center">
+                    Unpaid online orders are cancelled automatically after a few minutes.
+                </p>
+            </article>
+        </section>
+    </form>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        (function () {
+            var form = document.getElementById('checkout-form');
+            var subTotal = /*[[${cart.total}]]*/ 0;
+            var preOrder = /*[[${preOrderAmount}]]*/ 0;
+            var voucher = /*[[${voucherDiscount}]]*/ 0;
+            var depositPercent = /*[[${bulkDepositPercent}]]*/ 50;
+            var bulk = /*[[${bulk}]]*/ false;
+
+            function vnd(n) {
+                return Math.round(n).toLocaleString('de-DE') + ' ₫';
+            }
+
+            function selected(name) {
+                var el = form.querySelector('input[name="' + name + '"]:checked');
+                return el ? el : null;
+            }
+
+            function refresh() {
+                var slot = selected('slotId');
+                var isPre = slot && slot.getAttribute('data-preorder') === 'true';
+                document.getElementById('preorder-row').classList.toggle('hidden', !isPre);
+                document.getElementById('preorder-row').classList.toggle('flex', !!isPre);
+                var total = Math.max(0, subTotal - (isPre ? preOrder : 0) - voucher);
+                document.getElementById('total').textContent = vnd(total);
+                var deposit = document.getElementById('deposit');
+                if (deposit) {
+                    deposit.textContent = vnd(Math.round(total * depositPercent / 100));
+                }
+                var method = selected('paymentMethod');
+                var cash = method && method.value === 'CASH' && !bulk;
+                document.getElementById('place-label').textContent = cash ? 'Place Order' : 'Proceed to Payment';
+            }
+
+            // Reload the page (GET) with the current choices, without the CSRF / checkout token.
+            function reload(day) {
+                var params = new URLSearchParams();
+                params.set('pickupDate', day || form.querySelector('input[name="pickupDate"]').value);
+                var slot = selected('slotId');
+                if (slot && !day) params.set('slotId', slot.value);
+                var method = selected('paymentMethod');
+                if (method) params.set('paymentMethod', method.value);
+                var code = document.getElementById('voucherCode').value.trim();
+                if (code) params.set('voucher', code);
+                var note = document.getElementById('note').value.trim();
+                if (note) params.set('note', note);
+                window.location = form.getAttribute('action') + '?' + params.toString();
+            }
+
+            document.querySelectorAll('.js-day').forEach(function (btn) {
+                btn.addEventListener('click', function () { reload(btn.getAttribute('data-day')); });
+            });
+            document.getElementById('apply-voucher').addEventListener('click', function () { reload(null); });
+            document.getElementById('voucherCode').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); reload(null); }
+            });
+            form.querySelectorAll('.js-slot, .js-method').forEach(function (el) {
+                el.addEventListener('change', refresh);
+            });
+            // A double click sends one request only (the server token also blocks repeats).
+            form.addEventListener('submit', function () {
+                var btn = document.getElementById('place-order');
+                setTimeout(function () { btn.disabled = true; }, 0);
+            });
+            refresh();
+        })();
+    </script>
+</th:block>
+</body>
+</html>
