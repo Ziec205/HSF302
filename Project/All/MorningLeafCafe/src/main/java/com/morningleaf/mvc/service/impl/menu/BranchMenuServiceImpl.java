@@ -217,7 +217,27 @@ public class BranchMenuServiceImpl implements BranchMenuService {
         return branchDish != null && isSellable(branchDish);
     }
 
-    //Helper methods
+    @Override
+    public List<Dish> findAddableDishes(Branch branch) {
+        requireBranch(branch);
+        Set<Integer> onMenu = new HashSet<>();
+        for (BranchDish branchDish : branchDishRepository.findByBranchOrderByDishDishNameAsc(branch)) {
+            onMenu.add(branchDish.getDish().getDishId());
+        }
+
+        List<Dish> addable = new ArrayList<>();
+        for (Dish dish : dishRepository.findAllByOrderByDishNameAsc()) {
+            if (!isOnCatalogue(dish)) {
+                continue;
+            }
+            if (onMenu.contains(dish.getDishId())) {
+                continue;
+            }
+            addable.add(dish);
+        }
+        return addable;
+    }
+
     private void requireBranch(Branch branch) {
         if (branch == null) {
             throw new BusinessException("Branch is required");
