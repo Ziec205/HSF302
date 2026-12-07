@@ -2,15 +2,21 @@ package com.morningleaf.mvc.controller.customer;
 
 import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.branch.BranchDTO;
+import com.morningleaf.mvc.dto.menu.DishMediaDTO;
 import com.morningleaf.mvc.dto.menu.MenuEntryView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
+import com.morningleaf.mvc.entity.menu.Combo;
+import com.morningleaf.mvc.entity.menu.Dish;
+import com.morningleaf.mvc.entity.menu.MediaType;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.menu.BranchMenuService;
+import com.morningleaf.mvc.service.menu.DishMediaService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestParam;
 
 import java.time.LocalDate;
@@ -24,11 +30,13 @@ public class MenuController {
 
     private final BranchService branchService;
     private final BranchMenuService branchMenuService;
+    private final DishMediaService dishMediaService;
     private final AppSettings appSettings;
 
-    public MenuController(BranchService branchService, BranchMenuService branchMenuService, AppSettings appSettings) {
+    public MenuController(BranchService branchService, BranchMenuService branchMenuService, DishMediaService dishMediaService, AppSettings appSettings) {
         this.branchService = branchService;
         this.branchMenuService = branchMenuService;
+        this.dishMediaService = dishMediaService;
         this.appSettings = appSettings;
     }
 
@@ -86,6 +94,61 @@ public class MenuController {
         model.addAttribute("today", days.get(0));
 
         return "customer/menu";
+    }
+
+    @GetMapping("/items/{id}")
+    public String dishDetail(@PathVariable Integer id, @RequestParam(required = false) Integer branchId, Model model) {
+        Dish dish = branchMenuService.getCatalogueDish(id);
+        Branch branch = pickBranch(branchId);
+        if (branch == null) {
+            return "redirect:/menu";
+        }
+
+        List<DishMediaDTO> photos = new ArrayList<>();
+        List<DishMediaDTO> videos = new ArrayList<>();
+        for (DishMediaDTO media : dishMediaService.findByDish(dish.getDishId())) {
+            if (media.getMediaType() == MediaType.VIDEO) {
+                videos.add(media);
+            } else {
+                photos.add(media);
+            }
+        }
+
+        model.addAttribute("entry", branchMenuService.buildDishEntry(branch, dish, LocalDate.now()));
+        model.addAttribute("photos", photos);
+        model.addAttribute("videos", videos);
+        model.addAttribute("branch", branchService.toDto(branch));
+        return "customer/detail";
+    }
+
+    @GetMapping("/combos/{id}")
+    public String comboDetail(@PathVariable Integer id, @RequestParam(required = false) Integer branchId, Model model) {
+        Combo combo = branchMenuService.getActiveCombo(id);
+        Branch comboBranch = combo.getBranch();
+        Branch branch = comboBranch;
+        if (branchId != null) {
+            branch = branchService.getById(branchId);
+        }
+        boolean otherBranch = !comboBranch.getBranchId().equals(branch.getBranchId());
+
+        model.addAttribute("entry", branchMenuService.buildComboEntry(branch, combo, LocalDate.now()));
+        model.addAttribute("photos", new ArrayList<DishMediaDTO>());
+        model.addAttribute("videos", new ArrayList<DishMediaDTO>());
+        model.addAttribute("branch", branchService.toDto(branch));
+        model.addAttribute("otherBranch", otherBranch);
+        model.addAttribute("comboBranch", branchService.toDto(comboBranch));
+        return "customer/detail";
+    }
+
+    private Branch pickBranch(Integer branchId) {
+        if (branchId != null) {
+            return branchService.getById(branchId);
+        }
+        List<Branch> open = branchService.findOpen();
+        if (open.isEmpty()) {
+            return null;
+        }
+        return open.get(0);
     }
 
     private String normalizeTab(String tab) {

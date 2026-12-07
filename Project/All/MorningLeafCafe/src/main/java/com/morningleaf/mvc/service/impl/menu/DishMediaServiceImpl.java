@@ -51,7 +51,11 @@ public class DishMediaServiceImpl implements DishMediaService {
 
     @Override
     public List<DishMediaDTO> findByDish(Integer dishId) {
-        Dish existing = dishService.getById(dishId);
+        // Read-only and public (customer dish page, P5): not dishService.getById, which is admin-only
+        Dish existing = dishRepository.findById(dishId).orElse(null);
+        if (existing == null) {
+            throw new NotFoundException("Dish not found.");
+        }
         return mediaRepository.findByDishOrderBySortOrderAsc(existing).stream().map(this::toDto).toList();
     }
 
