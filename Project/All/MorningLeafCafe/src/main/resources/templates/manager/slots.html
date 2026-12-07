@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Pickup Slots</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <th:block th:if="${branch != null}">
+            <span th:classappend="${branch.open} ? 'badge-success' : 'badge-warning'" class="badge"
+                  th:text="(${branch.open} ? 'Open' : 'Closed') + ' • ' + ${branch.hoursLabel}">Open • 06:30 AM – 02:00 PM</span>
+            <h1 class="page-title mt-2">Pickup Slots</h1>
+        </th:block>
+        <h1 th:if="${branch == null}" class="page-title">Pickup Slots</h1>
+        <p class="page-subtitle">Daily pickup windows of your branch and how many orders each one can take.</p>
+    </header>
+
+    <div th:if="${branch == null}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+
+    <div th:if="${branch != null}" class="grid grid-cols-12 gap-gutter-md items-start">
+        <!-- Left: slot table with the bookings of the chosen day -->
+        <section class="col-span-12 lg:col-span-8 card overflow-hidden">
+            <div class="card-header flex flex-wrap items-center justify-between gap-3">
+                <h2 class="card-title" th:text="'Slots (' + ${#lists.size(slots)} + ')'">Slots (4)</h2>
+                <form th:action="@{/manager/slots}" method="get" class="flex items-center gap-2">
+                    <label for="day" class="stat-label">Booked on</label>
+                    <input id="day" name="day" type="date" th:value="${day}" class="form-input py-1.5 w-auto"
+                           onchange="this.form.submit()">
+                    <a th:if="${day != today}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Today</a>
+                </form>
+            </div>
+            <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Time</th>
+                    <th>Orders booked</th>
+                    <th>Items booked</th>
+                    <th>Status</th>
+                    <th class="text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(slots)}">
+                    <td colspan="5" class="table-empty">No slots yet. Add the first one on the right.</td>
+                </tr>
+                <tr th:each="v : ${slots}" th:with="s=${v.slot}"
+                    th:classappend="${form.slotId != null and form.slotId == s.slotId} ? 'bg-lime-yellow/30'">
+                    <td class="cell-strong whitespace-nowrap tabular-nums"
+                        th:text="${#temporals.format(s.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.endTime, 'HH:mm')}">07:00 – 07:30</td>
+                    <td class="min-w-[120px]">
+                        <div class="flex items-center justify-between gap-2 cell-mono">
+                            <span th:text="${v.usedOrders} + ' / ' + ${s.maxOrders}">3 / 15</span>
+                            <span th:if="${v.usedOrders >= s.maxOrders}" class="badge badge-danger">Full</span>
+                        </div>
+                        <div class="mt-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                            <div class="h-full rounded-full"
+                                 th:classappend="${v.usedOrders >= s.maxOrders} ? 'bg-error' : 'bg-primary'"
+                                 th:style="'width:' + ${v.ordersPercent} + '%'"></div>
+                        </div>
+                    </td>
+                    <td class="min-w-[120px]">
+                        <div class="flex items-center justify-between gap-2 cell-mono">
+                            <span th:text="${v.usedItems} + ' / ' + ${s.maxItems}">12 / 40</span>
+                            <span th:if="${v.usedItems >= s.maxItems}" class="badge badge-danger">Full</span>
+                        </div>
+                        <div class="mt-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
+                            <div class="h-full rounded-full"
+                                 th:classappend="${v.usedItems >= s.maxItems} ? 'bg-error' : 'bg-primary'"
+                                 th:style="'width:' + ${v.itemsPercent} + '%'"></div>
+                        </div>
+                    </td>
+                    <td>
+                        <span th:if="${s.active}" class="badge badge-success">Active</span>
+                        <span th:unless="${s.active}" class="badge badge-neutral">Inactive</span>
+                    </td>
+                    <td class="cell-actions">
+                        <div class="inline-flex items-center gap-1.5">
+                            <a th:href="@{/manager/slots(edit=${s.slotId})}" class="btn btn-sm btn-secondary">Edit</a>
+                            <form th:action="@{/manager/slots/{id}/toggle(id=${s.slotId})}" method="post">
+                                <button type="submit" class="btn btn-sm btn-secondary"
+                                        th:text="${s.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                            </form>
+                            <form th:action="@{/manager/slots/{id}/delete(id=${s.slotId})}" method="post"
+                                  onsubmit="return confirm('Delete this slot? A slot that already has orders can only be turned off.')">
+                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+            </div>
+        </section>
+
+        <!-- Right: add / edit slot -->
+        <aside class="col-span-12 lg:col-span-4 card-cream p-5 flex flex-col gap-gutter-md">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="card-title" th:text="${form.slotId == null} ? 'Add Slot' : 'Edit Slot'">Add Slot</h2>
+                <a th:if="${form.slotId != null}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Cancel</a>
+            </div>
+            <p class="font-body text-body-md text-on-surface-variant"
+               th:text="'Must be within opening hours (' + ${branch.hoursLabel} + ') and must not overlap another slot.'">
+                Must be within opening hours and must not overlap another slot.</p>
+            <form th:action="@{/manager/slots}" th:object="${form}" method="post" novalidate class="flex flex-col gap-3">
+                <input type="hidden" th:field="*{slotId}">
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="startTime" class="form-label">Start time</label>
+                        <input id="startTime" type="time" th:field="*{startTime}" class="form-input font-mono" th:errorclass="is-invalid">
+                        <span th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}" class="field-error">Start time is required</span>
+                    </div>
+                    <div>
+                        <label for="endTime" class="form-label">End time</label>
+                        <input id="endTime" type="time" th:field="*{endTime}" class="form-input font-mono" th:errorclass="is-invalid">
+                        <span th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}" class="field-error">End time is required</span>
+                    </div>
+                </div>
+                <span th:if="${#fields.hasErrors('timeRangeValid')}" th:errors="*{timeRangeValid}" class="field-error">End time must be after start time</span>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label for="maxOrders" class="form-label">Max orders</label>
+                        <input id="maxOrders" type="number" min="1" max="200" th:field="*{maxOrders}" class="form-input font-mono" th:errorclass="is-invalid">
+                        <span th:if="${#fields.hasErrors('maxOrders')}" th:errors="*{maxOrders}" class="field-error">Max orders must be at least 1</span>
+                    </div>
+                    <div>
+                        <label for="maxItems" class="form-label">Max items</label>
+                        <input id="maxItems" type="number" min="1" max="500" th:field="*{maxItems}" class="form-input font-mono" th:errorclass="is-invalid">
+                        <span th:if="${#fields.hasErrors('maxItems')}" th:errors="*{maxItems}" class="field-error">Max items must be at least 1</span>
+                    </div>
+                </div>
+                <label class="flex items-center gap-2 font-label text-label-lg text-on-surface cursor-pointer">
+                    <input type="checkbox" th:field="*{active}" class="w-4 h-4 accent-primary">
+                    Active (customers can book this slot)
+                </label>
+                <button type="submit" class="btn btn-primary w-full mt-2"
+                        th:text="${form.slotId == null} ? 'Add slot' : 'Save changes'">Add slot</button>
+            </form>
+        </aside>
+    </div>
+</section>
+</body>
+</html>
