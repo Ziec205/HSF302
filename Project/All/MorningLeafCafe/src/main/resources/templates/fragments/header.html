@@ -78,6 +78,11 @@
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
                             <span>Profile</span>
                         </a>
+                        <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/orders}"
+                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+                            <span>My Orders</span>
+                        </a>
                         <form th:action="@{/logout}" method="post">
                             <button type="submit"
                                     class="w-full flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-error hover:bg-error-container/60 transition-colors duration-state-change text-left">
