@@ -6,6 +6,7 @@ import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -32,6 +33,9 @@ public interface OrderService {
     List<Order> findByBranch(Branch branch);
 
     List<Order> findAll();
+
+    /** Amount the customer would get back if the order were cancelled now (shown before cancelling, BR31). */
+    BigDecimal refundIfCancelledNow(Order order);
 
     /** Customer cancels; refund rule depends on how close to pickup time (BR31). */
     void cancelByCustomer(Account customer, Integer orderId);
