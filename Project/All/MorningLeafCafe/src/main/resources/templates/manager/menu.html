@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Branch Menu</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <h1 class="page-title" th:text="${noBranch} ? 'Branch Menu' : ${branchName}">Morning Leaf - District 1</h1>
+        <p class="page-subtitle">Dishes your branch sells, daily portions and what is left today.</p>
+    </header>
+
+    <div th:if="${noBranch}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+
+    <th:block th:unless="${noBranch}">
+        <div th:if="${branchClosed}" class="alert alert-info">This branch is closed. Its menu can no longer be changed.</div>
+
+        <div class="grid grid-cols-12 gap-gutter-md items-start mt-gutter-md">
+            <!-- Left: what the branch sells -->
+            <section class="col-span-12 lg:col-span-9 card overflow-hidden">
+                <div class="card-header">
+                    <h2 class="card-title" th:text="'Branch Menu (' + ${#lists.size(rows)} + ')'">Branch Menu (8)</h2>
+                </div>
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Dish</th>
+                        <th scope="col">Category</th>
+                        <th scope="col">Price</th>
+                        <th scope="col">Daily quota</th>
+                        <th scope="col">Left today</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="text-right">Actions</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(rows)}">
+                        <td colspan="7" class="table-empty">Your branch sells nothing yet. Add the first dish on the right.</td>
+                    </tr>
+                    <tr th:each="r : ${rows}">
+                        <td class="cell-strong">
+                            <span th:text="${r.dishName}">Avocado Toast</span>
+                            <span th:if="${r.hiddenByAdmin}" class="badge badge-neutral ml-1">Hidden by Admin</span>
+                        </td>
+                        <td th:text="${r.categoryName}">Breakfast Plates</td>
+                        <td class="cell-mono whitespace-nowrap" th:text="${@fmt.vnd(r.price)}">65.000 ₫</td>
+                        <td>
+                            <!-- Same /save as "Add dish": keeps the current on/off state -->
+                            <form th:action="@{/manager/menu/save}" method="post" class="flex items-center gap-2">
+                                <input type="hidden" name="dishId" th:value="${r.dishId}">
+                                <input type="hidden" name="available" th:value="${r.available}">
+                                <label th:for="'quota-' + ${r.branchDishId}" class="sr-only" th:text="'Daily quota of ' + ${r.dishName}">Daily quota</label>
+                                <input th:id="'quota-' + ${r.branchDishId}" type="number" name="dailyQuota" min="0" max="1000" required
+                                       th:value="${r.dailyQuota}" th:disabled="${branchClosed}" class="form-input w-20 font-mono">
+                                <button th:unless="${branchClosed}" type="submit" class="btn btn-secondary btn-sm">Save</button>
+                            </form>
+                        </td>
+                        <td class="cell-mono" th:text="${r.remainingToday} + ' / ' + ${r.dailyQuota}">60 / 60</td>
+                        <td>
+                            <span th:if="${r.available}" class="badge badge-success">Available</span>
+                            <span th:unless="${r.available}" class="badge badge-warning">Switched off</span>
+                        </td>
+                        <td class="cell-actions">
+                            <div th:unless="${branchClosed}" class="flex justify-end gap-2">
+                                <form th:action="@{/manager/menu/{id}/toggle(id=${r.branchDishId})}" method="post">
+                                    <button type="submit" class="btn btn-secondary btn-sm"
+                                            th:text="${r.available} ? 'Switch off' : 'Switch on'">Switch off</button>
+                                </form>
+                                <form th:action="@{/manager/menu/{id}/remove(id=${r.branchDishId})}" method="post"
+                                      th:data-name="${r.dishName}"
+                                      onsubmit="return confirm('Remove ' + this.dataset.name + ' from this branch menu?')">
+                                    <button type="submit" class="btn btn-danger btn-sm">Remove</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+
+            <!-- Right: add a dish from the Admin catalogue -->
+            <aside th:unless="${branchClosed}" class="col-span-12 lg:col-span-3 card-cream p-5 flex flex-col gap-gutter-md">
+                <h2 class="card-title">Add Dish</h2>
+                <p th:if="${#lists.isEmpty(addable)}" class="form-hint">Every catalogue dish is already on your menu.</p>
+                <form th:unless="${#lists.isEmpty(addable)}" th:action="@{/manager/menu/save}" th:object="${form}"
+                      method="post" class="flex flex-col gap-3">
+                    <div>
+                        <label for="dishId" class="form-label">Dish</label>
+                        <select id="dishId" name="dishId" required class="form-select">
+                            <option value="">Choose a dish</option>
+                            <option th:each="d : ${addable}" th:value="${d.dishId}"
+                                    th:text="${d.dishName} + ' – ' + ${d.categoryName} + ' – ' + ${@fmt.vnd(d.price)}">Avocado Toast</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="dailyQuota" class="form-label">Daily quota</label>
+                        <input id="dailyQuota" type="number" th:field="*{dailyQuota}" min="0" max="1000" required class="form-input font-mono">
+                        <span class="form-hint">Portions the branch can make per day (0–1000).</span>
+                    </div>
+                    <input type="hidden" name="available" value="true">
+                    <button type="submit" class="btn btn-primary w-full mt-2">Add to menu</button>
+                </form>
+            </aside>
+        </div>
+    </th:block>
+</section>
+</body>
+</html>
