@@ -2,7 +2,7 @@ package com.morningleaf.mvc.controller.admin;
 
 import com.morningleaf.mvc.dto.menu.DishDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
-import com.morningleaf.mvc.entity.menu.DishMedia;
+import com.morningleaf.mvc.dto.menu.DishMediaDTO;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.service.menu.CategoryService;
@@ -45,12 +45,12 @@ public class AdminDishController {
                        @RequestParam(required = false) Integer edit,
                        @RequestParam(defaultValue = "false") boolean create, Model model) {
         Dish dish = edit == null ? null : dishService.getById(edit);
-        List<DishMedia> mediaItems = dish == null ? List.of() : mediaService.findByDish(dish);
+        List<DishMediaDTO> mediaItems = dish == null ? List.of() : mediaService.findByDish(dish.getDishId());
         model.addAttribute("form", dish == null ? new DishDTO() : dishService.toDto(dish));
         model.addAttribute("mediaItems", mediaItems);
         model.addAttribute("removedMedia", List.of());
         model.addAttribute("selectedThumbnailId", dish == null ? null : mediaItems.stream()
-                .filter(item -> item.getUrl().equals(dish.getThumbnailUrl())).map(DishMedia::getMediaId).findFirst().orElse(null));
+                .filter(item -> item.getUrl().equals(dish.getThumbnailUrl())).map(DishMediaDTO::getMediaId).findFirst().orElse(null));
         model.addAttribute("formOpen", create || edit != null);
         populatePage(model, categoryId);
         return "admin/dishes";
@@ -105,7 +105,7 @@ public class AdminDishController {
     public String changeMedia(@PathVariable Integer id, @PathVariable Integer mediaId,
                               @PathVariable String action, RedirectAttributes redirect) {
         Dish dish = dishService.getById(id);
-        List<DishMedia> media = mediaService.findByDish(dish);
+        List<DishMediaDTO> media = mediaService.findByDish(dish.getDishId());
         int index = -1;
         for (int i = 0; i < media.size(); i++) if (media.get(i).getMediaId().equals(mediaId)) { index = i; break; }
         if (index < 0) throw new NotFoundException("Media not found for this dish.");
@@ -116,7 +116,7 @@ public class AdminDishController {
                 case "up", "down" -> {
                     int other = index + (action.equals("up") ? -1 : 1);
                     if (other < 0 || other >= media.size()) throw new BusinessException("Cannot move media further.");
-                    List<Integer> ids = new ArrayList<>(media.stream().map(DishMedia::getMediaId).toList());
+                    List<Integer> ids = new ArrayList<>(media.stream().map(DishMediaDTO::getMediaId).toList());
                     java.util.Collections.swap(ids, index, other);
                     mediaService.reorder(id, ids);
                 }
@@ -139,9 +139,9 @@ public class AdminDishController {
             }
         }
         model.addAttribute("formOpen", true);
-        List<DishMedia> items = form.getDishId() == null ? List.of() : mediaService.findByDish(dishService.getById(form.getDishId()));
+        List<DishMediaDTO> items = form.getDishId() == null ? List.of() : mediaService.findByDish(form.getDishId());
         if (order != null && order.size() == items.size()
-                && new java.util.HashSet<>(order).equals(new java.util.HashSet<>(items.stream().map(DishMedia::getMediaId).toList()))) {
+                && new java.util.HashSet<>(order).equals(new java.util.HashSet<>(items.stream().map(DishMediaDTO::getMediaId).toList()))) {
             items = items.stream().sorted(Comparator.comparingInt(item -> order.indexOf(item.getMediaId()))).toList();
         }
         model.addAttribute("mediaItems", items);

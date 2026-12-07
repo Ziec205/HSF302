@@ -2,7 +2,7 @@ package com.morningleaf.mvc.service.impl.menu;
 
 import com.morningleaf.mvc.dto.menu.DishDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
-import com.morningleaf.mvc.entity.menu.DishMedia;
+import com.morningleaf.mvc.dto.menu.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.MediaType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.menu.DishMediaService;
@@ -28,8 +28,8 @@ public class DishEditorServiceImpl implements DishEditorService {
     @Override
     public void save(DishDTO form, MultipartFile file, List<Integer> order,
                      List<Integer> deleted, Integer thumbnailId) {
-        List<DishMedia> current = form.getDishId() == null ? List.of() : media.findByDish(dishes.getById(form.getDishId()));
-        List<Integer> ids = current.stream().map(DishMedia::getMediaId).toList();
+        List<DishMediaDTO> current = form.getDishId() == null ? List.of() : media.findByDish(form.getDishId());
+        List<Integer> ids = current.stream().map(DishMediaDTO::getMediaId).toList();
         order = order == null ? List.of() : order;
         deleted = deleted == null ? List.of() : deleted;
         List<Integer> removed = deleted;
@@ -47,7 +47,7 @@ public class DishEditorServiceImpl implements DishEditorService {
         media.reorder(dish.getDishId(), remaining);
         if (thumbnailId != null) media.setThumbnail(thumbnailId);
         if (file != null && !file.isEmpty()) {
-            DishMedia added = media.upload(dish.getDishId(), file, "");
+            DishMediaDTO added = media.upload(dish.getDishId(), file, "");
             if (added.getMediaType() == MediaType.IMAGE && dish.getThumbnailUrl() == null) media.setThumbnail(added.getMediaId());
         }
     }

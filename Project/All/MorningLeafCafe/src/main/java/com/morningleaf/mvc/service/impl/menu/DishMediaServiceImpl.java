@@ -1,6 +1,7 @@
 package com.morningleaf.mvc.service.impl.menu;
 
 import com.morningleaf.mvc.config.AppSettings;
+import com.morningleaf.mvc.dto.menu.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.menu.DishMedia;
 import com.morningleaf.mvc.entity.menu.MediaType;
@@ -49,14 +50,14 @@ public class DishMediaServiceImpl implements DishMediaService {
     }
 
     @Override
-    public List<DishMedia> findByDish(Dish dish) {
-        Dish existing = dishService.getById(dish.getDishId());
-        return mediaRepository.findByDishOrderBySortOrderAsc(existing);
+    public List<DishMediaDTO> findByDish(Integer dishId) {
+        Dish existing = dishService.getById(dishId);
+        return mediaRepository.findByDishOrderBySortOrderAsc(existing).stream().map(this::toDto).toList();
     }
 
     @Override
     @Transactional
-    public DishMedia upload(Integer dishId, MultipartFile file, String caption) {
+    public DishMediaDTO upload(Integer dishId, MultipartFile file, String caption) {
         Dish dish = dishService.getById(dishId);
         if (file == null || file.isEmpty()) throw new BusinessException("Choose a file to upload.");
         if (caption != null && caption.length() > 255) throw new BusinessException("Caption must not exceed 255 characters.");
@@ -93,7 +94,7 @@ public class DishMediaServiceImpl implements DishMediaService {
         media.setCloudName(cloudStorage.cloudName());
         media.setCaption(caption == null || caption.isBlank() ? null : caption.trim());
         media.setSortOrder(existing.stream().mapToInt(DishMedia::getSortOrder).max().orElse(-1) + 1);
-        return mediaRepository.save(media);
+        return toDto(mediaRepository.save(media));
     }
 
     @Override
@@ -165,6 +166,17 @@ public class DishMediaServiceImpl implements DishMediaService {
     }
 
     private DishMedia getMedia(Integer id) { return mediaRepository.findById(id).orElseThrow(() -> new NotFoundException("Media not found.")); }
+    private DishMediaDTO toDto(DishMedia media) {
+        DishMediaDTO dto = new DishMediaDTO();
+        dto.setMediaId(media.getMediaId());
+        dto.setDishId(media.getDish().getDishId());
+        dto.setMediaType(media.getMediaType());
+        dto.setUrl(media.getUrl());
+        dto.setCaption(media.getCaption());
+        dto.setSortOrder(media.getSortOrder());
+        dto.setUploadedAt(media.getUploadedAt());
+        return dto;
+    }
     private void deleteCloudAsset(String cloudName, String publicId, String resourceType) {
         if (!cloudName.equals(cloudStorage.cloudName())) {
             log.warn("Cloud media requires manual cleanup: configured cloud differs; cloud={} publicId={} type={}", cloudName, publicId, resourceType);
