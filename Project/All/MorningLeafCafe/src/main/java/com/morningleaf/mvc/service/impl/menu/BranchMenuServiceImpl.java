@@ -238,6 +238,34 @@ public class BranchMenuServiceImpl implements BranchMenuService {
         return addable;
     }
 
+    @Override
+    public Dish getCatalogueDish(Integer dishId) {
+        if (dishId == null) {
+            throw new NotFoundException("Dish not found.");
+        }
+        Dish dish = dishRepository.findById(dishId).orElse(null);
+
+        if (!isOnCatalogue(dish)) {
+            throw new NotFoundException("Dish not found.");
+        }
+        return dish;
+    }
+
+    @Override
+    public Combo getActiveCombo(Integer comboId) {
+        if (comboId == null) {
+            throw new NotFoundException("Combo not found.");
+        }
+        Combo combo = comboRepository.findById(comboId).orElse(null);
+        if (combo == null) {
+            throw new NotFoundException("Combo not found.");
+        }
+        if (!combo.isActive()) {
+            throw new NotFoundException("Combo not found.");
+        }
+        return combo;
+    }
+
     private void requireBranch(Branch branch) {
         if (branch == null) {
             throw new BusinessException("Branch is required");
