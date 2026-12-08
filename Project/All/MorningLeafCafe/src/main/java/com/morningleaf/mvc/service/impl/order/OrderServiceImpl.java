@@ -5,6 +5,7 @@ import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.CartLine;
 import com.morningleaf.mvc.dto.order.CartView;
 import com.morningleaf.mvc.dto.order.CheckoutDTO;
+import com.morningleaf.mvc.dto.order.StaffCreateOrderDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
@@ -34,6 +35,7 @@ import com.morningleaf.mvc.repository.menu.BranchDishRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
 import com.morningleaf.mvc.repository.menu.DishRepository;
 import com.morningleaf.mvc.repository.order.OrderRepository;
+import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.account.AntiSpamService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.order.CartService;
@@ -77,6 +79,7 @@ public class OrderServiceImpl implements OrderService {
     private final SlotService slotService;
     private final AppSettings settings;
     private final PaymentService paymentService;
+    private final AccountService accountService;
     // Implemented by other members (P6, V6, F9): looked up lazily so the app still starts before they are merged.
     private final ObjectProvider<CartService> cartServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
@@ -86,6 +89,7 @@ public class OrderServiceImpl implements OrderService {
                             PickupSlotRepository slotRepository, BranchDishRepository branchDishRepository,
                             DishRepository dishRepository, ComboRepository comboRepository,
                             SlotService slotService, AppSettings settings, PaymentService paymentService,
+                            AccountService accountService,
                             ObjectProvider<CartService> cartServiceProvider,
                             ObjectProvider<VoucherService> voucherServiceProvider,
                             ObjectProvider<AntiSpamService> antiSpamServiceProvider) {
@@ -98,6 +102,7 @@ public class OrderServiceImpl implements OrderService {
         this.slotService = slotService;
         this.settings = settings;
         this.paymentService = paymentService;
+        this.accountService = accountService;
         this.cartServiceProvider = cartServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
         this.antiSpamServiceProvider = antiSpamServiceProvider;
@@ -174,6 +179,12 @@ public class OrderServiceImpl implements OrderService {
         }
         if (!slot.isActive()) {
             throw new BusinessException("This pickup slot is no longer available");
+        }
+        if (slot.getStartTime().isBefore(branch.getOpenTime()) || slot.getEndTime().isAfter(branch.getCloseTime())) {
+            throw new BusinessException("This pickup slot is outside branch working hours (" + branch.getHoursLabel() + ")");
+        }
+        if (day.equals(today) && !slot.getEndTime().isAfter(now.toLocalTime())) {
+            throw new BusinessException("This pickup slot has already ended. Please choose an upcoming slot or another date.");
         }
 
         // 6) Lead time: NORMAL >= 15 minutes, BULK >= 24 hours (BR10, 9.2).
@@ -343,6 +354,266 @@ public class OrderServiceImpl implements OrderService {
         return saved;
     }
 
+    @Override
+    @Transactional
+    public Order createByStaff(Account staff, StaffCreateOrderDTO dto) {
+        LocalDateTime now = LocalDateTime.now();
+        LocalDate today = now.toLocalDate();
+
+        if (staff == null || (staff.getRole() != Role.STAFF && staff.getRole() != Role.MANAGER)) {
+            throw new BusinessException("Only branch staff or managers can create counter orders");
+        }
+        if (staff.getBranch() == null) {
+            throw new BusinessException("Your account is not assigned to any branch");
+        }
+        if (dto == null || dto.getPickupDate() == null || dto.getSlotId() == null || dto.getPaymentMethod() == null) {
+            throw new BusinessException("Please choose a pickup date, pickup slot, and payment method");
+        }
+
+        Branch branch = branchRepository.findById(staff.getBranch().getBranchId())
+                .orElseThrow(() -> new BusinessException("Your assigned branch no longer exists"));
+        if (!branch.isOpen()) {
+            throw new BusinessException("Branch " + branch.getBranchName() + " is not open for orders");
+        }
+
+        LocalDate day = dto.getPickupDate();
+        if (day.isBefore(today)) {
+            throw new BusinessException("The pickup date has already passed");
+        }
+        if (day.isAfter(today.plusDays(settings.getMaxDaysAhead()))) {
+            throw new BusinessException("Orders can be placed at most " + settings.getMaxDaysAhead() + " days ahead");
+        }
+
+        Account customer;
+        if (dto.isRegisteredMode()) {
+            if (dto.getCustomerId() == null) {
+                throw new BusinessException("Please search and select a registered customer, or switch to Walk-in Guest");
+            }
+            customer = accountService.getById(dto.getCustomerId());
+            if (customer.getRole() != Role.CUSTOMER) {
+                throw new BusinessException("Selected account is not a customer");
+            }
+            if (customer.getStatus() != AccountStatus.ACTIVE) {
+                throw new BusinessException("Selected customer account is locked");
+            }
+        } else {
+            customer = accountService.getOrCreateWalkInCustomer();
+        }
+
+        Cart cart = new Cart();
+        cart.setBranchId(branch.getBranchId());
+        if (dto.getDishQty() != null) {
+            for (Map.Entry<Integer, Integer> entry : dto.getDishQty().entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0) {
+                    cart.add(CartLine.Type.DISH, entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        if (dto.getComboQty() != null) {
+            for (Map.Entry<Integer, Integer> entry : dto.getComboQty().entrySet()) {
+                if (entry.getKey() != null && entry.getValue() != null && entry.getValue() > 0) {
+                    cart.add(CartLine.Type.COMBO, entry.getKey(), entry.getValue());
+                }
+            }
+        }
+        if (cart.isEmpty()) {
+            throw new BusinessException("Please select at least one dish or combo");
+        }
+
+        CartService cartService = cartServiceProvider.getIfAvailable();
+        if (cartService == null) {
+            throw new BusinessException("Order pricing is not available yet");
+        }
+        CartView view = cartService.price(cart, day);
+        if (view == null || view.isEmpty()) {
+            throw new BusinessException("Please select at least one dish or combo");
+        }
+        if (view.isHasUnavailable()) {
+            throw new BusinessException("Some selected items are not available on this date");
+        }
+
+        OrderType type = cartService.classify(view);
+        boolean bulk = type == OrderType.BULK;
+        int quantity = view.getTotalQuantity();
+
+        PickupSlot slot = slotRepository.findByIdForUpdate(dto.getSlotId())
+                .orElseThrow(() -> new BusinessException("Pickup slot not found"));
+        if (!Objects.equals(slot.getBranch().getBranchId(), branch.getBranchId())) {
+            throw new BusinessException("The pickup slot does not belong to branch " + branch.getBranchName());
+        }
+        if (!slot.isActive()) {
+            throw new BusinessException("This pickup slot is no longer available");
+        }
+        if (slot.getStartTime().isBefore(branch.getOpenTime()) || slot.getEndTime().isAfter(branch.getCloseTime())) {
+            throw new BusinessException("This pickup slot is outside branch working hours (" + branch.getHoursLabel() + ")");
+        }
+        if (day.equals(today) && !slot.getEndTime().isAfter(now.toLocalTime())) {
+            throw new BusinessException("This pickup slot has already ended. Please choose an upcoming slot or another date.");
+        }
+
+        long usedOrders = orderRepository.countOrdersInSlot(slot, day, OrderStatus.ACTIVE);
+        if (usedOrders >= slot.getMaxOrders()) {
+            throw new BusinessException("Pickup slot " + slot.getLabel() + " is full. Please choose another slot.");
+        }
+        long usedItems = orderRepository.sumItemsInSlot(slot, day, OrderStatus.ACTIVE);
+        if (usedItems + quantity > slot.getMaxItems()) {
+            long left = Math.max(0, slot.getMaxItems() - usedItems);
+            throw new BusinessException(left == 0
+                    ? "Pickup slot " + slot.getLabel() + " is full. Please choose another slot."
+                    : "Pickup slot " + slot.getLabel() + " only has room for " + left + " more items.");
+        }
+
+        Order order = new Order();
+        Map<Dish, Integer> portions = new LinkedHashMap<>();
+        for (CartView.Line line : view.getLines()) {
+            if (line.getType() == CartLine.Type.DISH) {
+                Dish dish = dishRepository.findById(line.getId())
+                        .orElseThrow(() -> new BusinessException("A selected dish no longer exists"));
+                OrderDish od = new OrderDish();
+                od.setOrder(order);
+                od.setDish(dish);
+                od.setQuantity(line.getQuantity());
+                od.setUnitPrice(line.getUnitPrice());
+                order.getDishes().add(od);
+                portions.merge(dish, line.getQuantity(), Integer::sum);
+            } else {
+                Combo combo = comboRepository.findById(line.getId())
+                        .orElseThrow(() -> new BusinessException("A selected combo no longer exists"));
+                if (!Objects.equals(combo.getBranch().getBranchId(), branch.getBranchId())) {
+                    throw new BusinessException("Combo " + combo.getComboName() + " is not sold at this branch");
+                }
+                OrderCombo oc = new OrderCombo();
+                oc.setOrder(order);
+                oc.setCombo(combo);
+                oc.setQuantity(line.getQuantity());
+                oc.setUnitPrice(line.getUnitPrice());
+                oc.setOriginalUnitPrice(line.getOriginalUnitPrice());
+                order.getCombos().add(oc);
+                for (ComboDish cd : combo.getItems()) {
+                    portions.merge(cd.getDish(), cd.getQuantity() * line.getQuantity(), Integer::sum);
+                }
+            }
+        }
+
+        for (Map.Entry<Dish, Integer> e : portions.entrySet()) {
+            Dish dish = e.getKey();
+            BranchDish bd = branchDishRepository.findByBranchAndDish(branch, dish)
+                    .orElseThrow(() -> new BusinessException(dish.getDishName() + " is not sold at this branch"));
+            if (!bd.isAvailable()) {
+                throw new BusinessException(dish.getDishName() + " is sold out at this branch");
+            }
+            long ordered = orderRepository.sumDishOrdered(dish, branch, day, OrderStatus.ACTIVE)
+                    + orderRepository.sumDishOrderedViaCombos(dish, branch, day, OrderStatus.ACTIVE);
+            long left = Math.max(0, bd.getDailyQuota() - ordered);
+            if (e.getValue() > left) {
+                throw new BusinessException(left == 0
+                        ? dish.getDishName() + " is sold out for " + day
+                        : "Only " + left + " portions of " + dish.getDishName() + " are left for " + day);
+            }
+        }
+
+        BigDecimal subTotal = view.getTotal();
+        LocalDateTime promisedAt = slotService.slotStart(slot, day);
+        boolean preOrder = !promisedAt.isBefore(now.plusHours(settings.getPreOrderMinHours()));
+        BigDecimal preOrderDiscount = preOrder ? percentOf(subTotal, settings.getPreOrderDiscountPercent()) : BigDecimal.ZERO;
+
+        Voucher voucher = null;
+        BigDecimal voucherDiscount = BigDecimal.ZERO;
+        VoucherService voucherService = null;
+        if (dto.getVoucherCode() != null) {
+            if (!dto.isRegisteredMode()) {
+                throw new BusinessException("Vouchers can only be applied for registered customers");
+            }
+            voucherService = voucherServiceProvider.getIfAvailable();
+            if (voucherService == null) {
+                throw new BusinessException("Vouchers are not available yet. Please remove the voucher code.");
+            }
+            voucher = voucherService.validate(customer, dto.getVoucherCode(), branch, subTotal);
+            voucherDiscount = voucherService.discountFor(voucher, subTotal);
+        }
+
+        BigDecimal total = subTotal.subtract(preOrderDiscount).subtract(voucherDiscount).max(BigDecimal.ZERO);
+
+        String combinedNote = buildStaffOrderNote(dto);
+        order.setCustomer(customer);
+        order.setStaff(staff);
+        order.setBranch(branch);
+        order.setSlot(slot);
+        order.setOrderDate(now);
+        order.setPickupDate(day);
+        order.setPromisedAt(promisedAt);
+        order.setOrderType(type);
+        order.setPreOrder(preOrder);
+        order.setSubTotal(subTotal);
+        order.setPreOrderDiscount(preOrderDiscount);
+        order.setVoucher(voucher);
+        order.setVoucherDiscount(voucherDiscount);
+        order.setTotalAmount(total);
+        order.setTotalQuantity(quantity);
+        order.setPaymentMethod(dto.getPaymentMethod());
+        order.setNote(combinedNote);
+        order.setStatus(bulk ? OrderStatus.AWAITING_APPROVAL : OrderStatus.CONFIRMED);
+        order.setDepositRequired(bulk ? percentOf(total, settings.getBulkDepositPercent()) : BigDecimal.ZERO);
+
+        if (total.signum() == 0) {
+            order.setPaymentStatus(OrderPaymentStatus.PAID);
+        } else if (dto.isPaidNow()) {
+            PaymentMethod method = dto.getPaymentMethod();
+            if (method != PaymentMethod.CASH && dto.getTransactionCode() == null) {
+                throw new BusinessException("Please enter the transaction code for " + method + " payment");
+            }
+            BigDecimal payAmount = bulk ? order.getDepositRequired() : total;
+            Payment payment = new Payment();
+            payment.setOrder(order);
+            payment.setPaymentType(bulk ? PaymentType.DEPOSIT : PaymentType.FULL);
+            payment.setPaymentMethod(method);
+            payment.setAmount(payAmount);
+            payment.setStatus(PaymentStatus.SUCCESS);
+            payment.setTransactionCode(method == PaymentMethod.CASH ? "CASH" : dto.getTransactionCode());
+            payment.setProcessedBy(staff);
+            payment.setPaidAt(now);
+            payment.setCreatedAt(now);
+            order.getPayments().add(payment);
+            order.setPaymentStatus(bulk ? OrderPaymentStatus.DEPOSIT_PAID : OrderPaymentStatus.PAID);
+        } else {
+            order.setPaymentStatus(OrderPaymentStatus.UNPAID);
+        }
+
+        Order saved = orderRepository.save(order);
+        if (voucher != null) {
+            voucherService.markUsed(voucher, customer, saved);
+        }
+        return saved;
+    }
+
+    private static String buildStaffOrderNote(StaffCreateOrderDTO dto) {
+        StringBuilder sb = new StringBuilder();
+        if (!dto.isRegisteredMode() && (dto.getGuestName() != null || dto.getGuestPhone() != null)) {
+            sb.append("[Walk-in: ");
+            if (dto.getGuestName() != null) {
+                sb.append(dto.getGuestName());
+            }
+            if (dto.getGuestName() != null && dto.getGuestPhone() != null) {
+                sb.append(" | ");
+            }
+            if (dto.getGuestPhone() != null) {
+                sb.append(dto.getGuestPhone());
+            }
+            sb.append("]");
+        }
+        if (dto.getNote() != null) {
+            if (sb.length() > 0) {
+                sb.append(" ");
+            }
+            sb.append(dto.getNote());
+        }
+        String result = sb.toString().trim();
+        if (result.isEmpty()) {
+            return null;
+        }
+        return result.length() > 500 ? result.substring(0, 500) : result;
+    }
+
     // ------------------------------------------------------------------ queries
 
     @Override
@@ -379,7 +650,7 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     public List<Order> findByCustomer(Account customer) {
-        return customer == null ? List.of() : orderRepository.findByCustomerOrderByOrderDateDesc(customer);
+        return customer == null ? List.of() : loadAll(orderRepository.findByCustomerOrderByOrderDateDesc(customer));
     }
 
     @Override
@@ -387,26 +658,27 @@ public class OrderServiceImpl implements OrderService {
         if (branch == null || day == null) {
             return List.of();
         }
-        return orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day);
+        return loadAll(orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day));
     }
 
     @Override
     public List<Order> findPendingBulk(Branch branch) {
         if (branch == null) {
-            return orderRepository.findByOrderTypeAndStatusOrderByPickupDateAsc(OrderType.BULK, OrderStatus.AWAITING_APPROVAL);
+            return loadAll(orderRepository.findByOrderTypeAndStatusOrderByPickupDateAsc(
+                    OrderType.BULK, OrderStatus.AWAITING_APPROVAL));
         }
-        return orderRepository.findByBranchAndOrderTypeAndStatusOrderByPickupDateAsc(branch, OrderType.BULK,
-                OrderStatus.AWAITING_APPROVAL);
+        return loadAll(orderRepository.findByBranchAndOrderTypeAndStatusOrderByPickupDateAsc(
+                branch, OrderType.BULK, OrderStatus.AWAITING_APPROVAL));
     }
 
     @Override
     public List<Order> findByBranch(Branch branch) {
-        return branch == null ? List.of() : orderRepository.findByBranchOrderByOrderDateDesc(branch);
+        return branch == null ? List.of() : loadAll(orderRepository.findByBranchOrderByOrderDateDesc(branch));
     }
 
     @Override
     public List<Order> findAll() {
-        return orderRepository.findAllByOrderByOrderDateDesc();
+        return loadAll(orderRepository.findAllByOrderByOrderDateDesc());
     }
 
     @Override
@@ -690,5 +962,10 @@ public class OrderServiceImpl implements OrderService {
         order.getDishes().size();
         order.getCombos().size();
         order.getPayments().size();
+    }
+
+    private static List<Order> loadAll(List<Order> orders) {
+        orders.forEach(OrderServiceImpl::loadLines);
+        return orders;
     }
 }

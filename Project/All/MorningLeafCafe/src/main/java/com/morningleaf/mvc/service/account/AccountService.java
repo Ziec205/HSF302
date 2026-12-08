@@ -1,6 +1,7 @@
 package com.morningleaf.mvc.service.account;
 
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
+import com.morningleaf.mvc.dto.account.CustomerLookupDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
 import com.morningleaf.mvc.dto.account.ProfileViewDTO;
@@ -53,4 +54,10 @@ public interface AccountService {
     List<Account> findFlaggedCustomers();
 
     void checkAvailable(String username, String email, String phone, Integer exceptId);
+
+    /** Staff counter order: search active registered customers by phone number. */
+    List<CustomerLookupDTO> searchActiveCustomersByPhone(String phone);
+
+    /** Staff counter order: returns (or lazily creates) the shared walk-in guest customer account. */
+    Account getOrCreateWalkInCustomer();
 }
