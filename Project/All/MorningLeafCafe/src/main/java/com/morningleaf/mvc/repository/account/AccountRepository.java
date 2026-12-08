@@ -49,4 +49,11 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
     @Query("select a from Account a where a.role = com.morningleaf.mvc.entity.account.Role.CUSTOMER "
             + "and (a.noShowCount >= :noShows or a.cancelCount >= :cancels) order by a.noShowCount desc")
     List<Account> findFlaggedCustomers(@Param("noShows") int noShows, @Param("cancels") int cancels);
+
+    /** Staff counter order lookup: active registered customers matching a phone fragment. */
+    @Query("select a from Account a where a.role = com.morningleaf.mvc.entity.account.Role.CUSTOMER "
+            + "and a.status = com.morningleaf.mvc.entity.account.AccountStatus.ACTIVE "
+            + "and a.username <> :walkInUsername and a.phone like :phoneLike order by a.fullName asc")
+    List<Account> searchActiveCustomersByPhone(@Param("phoneLike") String phoneLike,
+                                               @Param("walkInUsername") String walkInUsername);
 }

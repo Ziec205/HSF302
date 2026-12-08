@@ -2,6 +2,7 @@ package com.morningleaf.mvc.service.impl.account;
 
 import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
+import com.morningleaf.mvc.dto.account.CustomerLookupDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
 import com.morningleaf.mvc.dto.account.ProfileViewDTO;
@@ -16,6 +17,7 @@ import com.morningleaf.mvc.repository.account.AccountRepository;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,6 +29,7 @@ public class AccountServiceImpl implements AccountService {
 
     /** S8: a customer with this many cancellations is also flagged for review. */
     private static final int FLAG_CANCEL_COUNT = 3;
+    private static final String WALKIN_USERNAME = "walkin_guest";
 
     private final AccountRepository accountRepository;
     private final BranchRepository branchRepository;
@@ -228,6 +231,34 @@ public class AccountServiceImpl implements AccountService {
         if (phoneUsed) {
             throw new BusinessException("Phone already exists");
         }
+    }
+
+    @Override
+    public List<CustomerLookupDTO> searchActiveCustomersByPhone(String phone) {
+        String trimmed = phone == null ? "" : phone.trim();
+        if (trimmed.length() < 3) {
+            return List.of();
+        }
+        return accountRepository.searchActiveCustomersByPhone("%" + trimmed + "%", WALKIN_USERNAME).stream()
+                .limit(10)
+                .map(CustomerLookupDTO::toDto)
+                .toList();
+    }
+
+    @Override
+    @Transactional
+    public Account getOrCreateWalkInCustomer() {
+        return accountRepository.findByUsername(WALKIN_USERNAME).orElseGet(() -> {
+            Account guest = newAccount(
+                    WALKIN_USERNAME,
+                    UUID.randomUUID().toString(),
+                    "Walk-in Customer",
+                    "walkin@morningleaf.local",
+                    "0000000000",
+                    Role.CUSTOMER);
+            guest.setEmailVerified(true);
+            return accountRepository.save(guest);
+        });
     }
 
     private Account newAccount(String username, String rawPassword, String fullName, String email, String phone, Role role) {
