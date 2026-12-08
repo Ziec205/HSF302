@@ -53,7 +53,7 @@ public class RecurringOrderController {
                 .map(RecurringOrderViewDTO::toDto)
                 .toList();
         model.addAttribute("plans", plans);
-        return "customer/recurring";
+        return "customer/recurring/list";
     }
 
     @GetMapping("/new")
@@ -65,7 +65,7 @@ public class RecurringOrderController {
             model.addAttribute("recurringForm", dto);
         }
         populateFormModel(session, model);
-        return "customer/recurring-form";
+        return "customer/recurring/form";
     }
 
     @PostMapping("/new")
@@ -79,7 +79,7 @@ public class RecurringOrderController {
         Cart cart = getSessionCart(session);
         if (bindingResult.hasErrors()) {
             populateFormModel(session, model);
-            return "customer/recurring-form";
+            return "customer/recurring/form";
         }
         try {
             RecurringOrder created = recurringOrderService.create(customer, cart, recurringForm);
@@ -93,7 +93,7 @@ public class RecurringOrderController {
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
             populateFormModel(session, model);
-            return "customer/recurring-form";
+            return "customer/recurring/form";
         }
     }
 

@@ -30,7 +30,7 @@ public class ManagerComboController {
         Account manager = accounts.getByUsername(principal.getName());
         model.addAttribute("branch", manager.getBranch());
         model.addAttribute("combos", manager.getBranch() == null ? List.of() : combos.findByBranch(manager.getBranch()));
-        return "manager/combos";
+        return "manager/menu/combos";
     }
     @GetMapping("/new")
     public String create(Principal principal, Model model) {
@@ -76,6 +76,6 @@ public class ManagerComboController {
         for (BranchDish item : dishes) { ComboLineDTO line = new ComboLineDTO(); line.setDishId(item.getDish().getDishId()); line.setQuantity(quantities.getOrDefault(line.getDishId(), 0)); lines.add(line); }
         form.setLines(lines);
         model.addAttribute("form", form); model.addAttribute("dishes", dishes); model.addAttribute("branch", manager.getBranch());
-        return "manager/combo-form";
+        return "manager/menu/combo-form";
     }
 }

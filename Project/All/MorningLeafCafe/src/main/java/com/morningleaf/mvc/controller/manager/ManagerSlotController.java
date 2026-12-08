@@ -97,7 +97,7 @@ public class ManagerSlotController {
         model.addAttribute("day", shownDay);
         model.addAttribute("today", LocalDate.now());
         model.addAttribute("slots", branch == null ? List.of() : slotService.usageOn(branch, shownDay));
-        return "manager/slots";
+        return "manager/operations/slots";
     }
 
     /** A manager only sees the slots of the branch they manage. */

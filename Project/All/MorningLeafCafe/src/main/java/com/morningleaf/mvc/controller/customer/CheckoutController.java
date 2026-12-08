@@ -173,7 +173,7 @@ public class CheckoutController {
         model.addAttribute("voucherError", voucherError);
         model.addAttribute("note", note);
         model.addAttribute("checkoutToken", newToken(session));
-        return "customer/checkout";
+        return "customer/cart/checkout";
     }
 
     @PostMapping

@@ -60,7 +60,7 @@ public class CartController {
             model.addAttribute("normalMaxPerItem", appSettings.getNormalMaxPerItem());
             model.addAttribute("bulkDepositPercent", appSettings.getBulkDepositPercent());
         }
-        return "customer/cart";
+        return "customer/cart/cart";
     }
 
     @PostMapping ("/add")
