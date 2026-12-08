@@ -1,10 +1,13 @@
 package com.morningleaf.mvc.config;
 
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.order.RecurringOrderService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
+
+import java.time.LocalDate;
 
 /**
  * V11: background jobs that keep orders moving while nobody is clicking.
@@ -16,9 +19,14 @@ public class ScheduledJobs {
     private static final Logger log = LoggerFactory.getLogger(ScheduledJobs.class);
 
     private final OrderService orderService;
+    private final RecurringOrderService recurringOrderService;
+    private final AppSettings settings;
 
-    public ScheduledJobs(OrderService orderService) {
+    public ScheduledJobs(OrderService orderService, RecurringOrderService recurringOrderService,
+                         AppSettings settings) {
         this.orderService = orderService;
+        this.recurringOrderService = recurringOrderService;
+        this.settings = settings;
     }
 
     /** S4: unpaid orders past their payment deadline become EXPIRED (every minute). */
@@ -44,6 +52,18 @@ public class ScheduledJobs {
             }
         } catch (Exception e) {
             log.error("[job] compensateLateOrders failed", e);
+        }
+    }
+
+    /** BR32: at 00:05 every day, create the orders of active weekly plans for today + N days. */
+    @Scheduled(cron = "0 5 0 * * *")
+    public void generateRecurringOrders() {
+        LocalDate day = LocalDate.now().plusDays(settings.getRecurringGenerateDaysAhead());
+        try {
+            int count = recurringOrderService.generateOrdersFor(day);
+            log.info("[job] generateRecurringOrders: {} order(s) created for {}", count, day);
+        } catch (Exception e) {
+            log.error("[job] generateRecurringOrders failed for {}", day, e);
         }
     }
 }
