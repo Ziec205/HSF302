@@ -2,8 +2,10 @@ package com.morningleaf.mvc.config;
 
 import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.order.RecurringOrderService;
+import com.morningleaf.mvc.service.voucher.VoucherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.scheduling.annotation.Scheduled;
 import org.springframework.stereotype.Component;
 
@@ -21,12 +23,15 @@ public class ScheduledJobs {
     private final OrderService orderService;
     private final RecurringOrderService recurringOrderService;
     private final AppSettings settings;
+    /** Optional until VoucherServiceImpl (F9) is merged: the job is skipped while it is missing. */
+    private final ObjectProvider<VoucherService> voucherServiceProvider;
 
     public ScheduledJobs(OrderService orderService, RecurringOrderService recurringOrderService,
-                         AppSettings settings) {
+                         AppSettings settings, ObjectProvider<VoucherService> voucherServiceProvider) {
         this.orderService = orderService;
         this.recurringOrderService = recurringOrderService;
         this.settings = settings;
+        this.voucherServiceProvider = voucherServiceProvider;
     }
 
     /** S4: unpaid orders past their payment deadline become EXPIRED (every minute). */
@@ -64,6 +69,24 @@ public class ScheduledJobs {
             log.info("[job] generateRecurringOrders: {} order(s) created for {}", count, day);
         } catch (Exception e) {
             log.error("[job] generateRecurringOrders failed for {}", day, e);
+        }
+    }
+
+    /** BR33: personal vouchers past their expiry date become EXPIRED (every hour). */
+    @Scheduled(cron = "0 0 * * * *")
+    public void expireVouchers() {
+        VoucherService voucherService = voucherServiceProvider.getIfAvailable();
+        if (voucherService == null) {
+            log.debug("[job] expireVouchers skipped: VoucherService is not available yet");
+            return;
+        }
+        try {
+            int count = voucherService.expireVouchers();
+            if (count > 0) {
+                log.info("[job] expireVouchers: {} voucher(s) expired", count);
+            }
+        } catch (Exception e) {
+            log.error("[job] expireVouchers failed", e);
         }
     }
 }
