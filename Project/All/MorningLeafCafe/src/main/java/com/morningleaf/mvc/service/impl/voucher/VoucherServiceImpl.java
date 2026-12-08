@@ -2,6 +2,7 @@ package com.morningleaf.mvc.service.impl.voucher;
 
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
+import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
@@ -249,6 +250,22 @@ public class VoucherServiceImpl implements VoucherService {
                 .stream()
                 .filter(cv -> cv.getExpiresAt() == null || !cv.getExpiresAt().isBefore(now))
                 .toList();
+    }
+
+    @Override
+    public List<WalletVoucherDTO> findWalletHistory(Account customer) {
+        List<WalletVoucherDTO> wallet = new ArrayList<>();
+        if (customer == null) {
+            return wallet;
+        }
+        LocalDateTime now = LocalDateTime.now();
+        for (CustomerVoucher customerVoucher : customerVoucherRepository.findByCustomerOrderByIssuedAtDesc(customer)) {
+            WalletVoucherDTO dto = WalletVoucherDTO.toDto(customerVoucher, now);
+            if (dto.getState() != null) {
+                wallet.add(dto);
+            }
+        }
+        return wallet;
     }
 
     @Override

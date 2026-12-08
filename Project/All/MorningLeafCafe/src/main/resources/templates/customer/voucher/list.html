@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>My Vouchers</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+
+    <!-- Title -->
+    <div>
+        <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">My Vouchers</h1>
+        <p class="font-body text-body-md text-on-surface-variant">Vouchers given to you, for example when an order was late or cancelled.</p>
+    </div>
+
+    <!-- Tabs -->
+    <nav class="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-full bg-surface-container-low border border-outline-variant self-start" aria-label="Voucher tabs">
+        <a th:href="@{/vouchers(tab='available')}" th:attr="aria-current=${tab == 'available'} ? 'page' : null"
+           class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
+           th:classappend="${tab == 'available'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
+           th:text="'Available (' + ${availableCount} + ')'">Available (1)</a>
+        <a th:href="@{/vouchers(tab='used')}" th:attr="aria-current=${tab == 'used'} ? 'page' : null"
+           class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
+           th:classappend="${tab == 'used'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
+           th:text="'Used (' + ${usedCount} + ')'">Used (0)</a>
+        <a th:href="@{/vouchers(tab='expired')}" th:attr="aria-current=${tab == 'expired'} ? 'page' : null"
+           class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
+           th:classappend="${tab == 'expired'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
+           th:text="'Expired (' + ${expiredCount} + ')'">Expired (0)</a>
+    </nav>
+
+    <!-- Empty -->
+    <div th:if="${vouchers.isEmpty()}" class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
+        <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">confirmation_number</span>
+        <p class="font-title text-title-lg text-on-surface mt-2"
+           th:text="${tab == 'available'} ? 'No vouchers to use right now' : (${tab == 'used'} ? 'No used vouchers yet' : 'No expired vouchers')">No vouchers to use right now</p>
+    </div>
+
+    <!-- Voucher cards -->
+    <div th:unless="${vouchers.isEmpty()}" class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+        <article th:each="v : ${vouchers}"
+                 class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-sm"
+                 th:classappend="${tab != 'available'} ? 'opacity-75'">
+            <div class="flex items-start justify-between gap-2">
+                <div class="flex flex-col">
+                    <span class="font-title text-title-lg text-on-surface" th:text="${v.voucherName}">Sorry voucher</span>
+                    <span class="font-mono text-mono-md text-on-surface-variant" th:text="${v.code}">LATE-SORRY</span>
+                </div>
+                <!-- Percent: "10% off", fixed: "20.000 ₫ off" -->
+                <span class="font-mono text-mono-lg text-primary tabular-nums text-right"
+                      th:text="${v.percent} ? ${#numbers.formatInteger(v.discountValue, 1)} + '% off' : ${@fmt.vnd(v.discountValue)} + ' off'">20.000 ₫ off</span>
+            </div>
+
+            <p th:if="${v.reason != null}" class="font-body text-body-md text-on-surface" th:text="${v.reason}">Sorry, order ML-0012 was late</p>
+
+            <ul class="flex flex-col gap-0.5 font-body text-label-sm text-on-surface-variant">
+                <li th:if="${v.percent and v.maxDiscount != null}" th:text="'Up to ' + ${@fmt.vnd(v.maxDiscount)}">Up to 30.000 ₫</li>
+                <li th:if="${v.minOrderAmount != null and v.minOrderAmount.signum() > 0}"
+                    th:text="'Orders from ' + ${@fmt.vnd(v.minOrderAmount)}">Orders from 50.000 ₫</li>
+                <li th:if="${v.branchName != null}" th:text="'Only at ' + ${v.branchName}">Only at Morning Leaf - District 1</li>
+            </ul>
+
+            <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
+                <span th:if="${tab == 'available'}" class="font-body text-label-sm text-on-surface-variant tabular-nums"
+                      th:text="${v.expiresAt != null} ? 'Expires ' + ${@fmt.dateTime(v.expiresAt)} : 'No expiry date'">Expires 31/12/2026 23:59</span>
+                <span th:if="${tab == 'used'}" class="font-body text-label-sm text-on-surface-variant tabular-nums"
+                      th:text="'Used ' + ${@fmt.dateTime(v.usedAt)} + (${v.usedOrderCode != null} ? ' on order ' + ${v.usedOrderCode} : '')">Used 07/12/2026 08:00 on order ML-0012</span>
+                <span th:if="${tab == 'expired'}" class="font-body text-label-sm text-error tabular-nums"
+                      th:text="'Expired ' + ${@fmt.dateTime(v.expiresAt)}">Expired 01/12/2026 23:59</span>
+
+                <!-- The checkout checks the voucher again (min order, branch, expiry) -->
+                <a th:if="${tab == 'available'}" th:href="@{/checkout(voucher=${v.code})}"
+                   class="inline-flex items-center px-4 py-2 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
+                    Use at checkout
+                </a>
+            </div>
+        </article>
+    </div>
+</section>
+</body>
+</html>
