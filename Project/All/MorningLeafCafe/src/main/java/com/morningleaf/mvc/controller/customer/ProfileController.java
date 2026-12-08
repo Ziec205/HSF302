@@ -47,7 +47,7 @@ public class ProfileController {
         if (!model.containsAttribute("passwordForm")) {
             model.addAttribute("passwordForm", new PasswordDTO());
         }
-        return "customer/profile";
+        return "customer/account/profile";
     }
 
     @PostMapping
@@ -62,7 +62,7 @@ public class ProfileController {
         if (bindingResult.hasErrors()) {
             populateModel(account, profile, "info", model);
             model.addAttribute("passwordForm", new PasswordDTO());
-            return "customer/profile";
+            return "customer/account/profile";
         }
         try {
             accountService.updateProfile(account, profileForm);
@@ -72,7 +72,7 @@ public class ProfileController {
             populateModel(account, profile, "info", model);
             model.addAttribute("passwordForm", new PasswordDTO());
             model.addAttribute("error", ex.getMessage());
-            return "customer/profile";
+            return "customer/account/profile";
         }
     }
 
@@ -88,7 +88,7 @@ public class ProfileController {
         if (bindingResult.hasErrors()) {
             populateModel(account, profile, "security", model);
             model.addAttribute("profileForm", ProfileDTO.toDto(profile));
-            return "customer/profile";
+            return "customer/account/profile";
         }
         try {
             accountService.changePassword(account, passwordForm);
@@ -98,7 +98,7 @@ public class ProfileController {
             populateModel(account, profile, "security", model);
             model.addAttribute("profileForm", ProfileDTO.toDto(profile));
             model.addAttribute("error", ex.getMessage());
-            return "customer/profile";
+            return "customer/account/profile";
         }
     }
 

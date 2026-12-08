@@ -67,7 +67,7 @@ public class ManagerStaffController {
     @GetMapping("/flagged")
     public String flagged(Model model) {
         model.addAttribute("customers", accountService.findFlaggedCustomers());
-        return "manager/flagged";
+        return "manager/people/flagged";
     }
 
     @PostMapping("/flagged/{id}/lock")
@@ -83,7 +83,7 @@ public class ManagerStaffController {
     private String showStaff(Account manager, Model model) {
         model.addAttribute("branch", manager.getBranch());
         model.addAttribute("staffList", manager.getBranch() == null ? List.of() : accountService.findStaffOfBranch(manager.getBranch()));
-        return "manager/staff";
+        return "manager/people/staff";
     }
 
     private String setLocked(Integer id, boolean locked, Principal principal, RedirectAttributes ra, String back) {

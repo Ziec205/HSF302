@@ -58,7 +58,7 @@ public class CustomerOrderController {
         model.addAttribute("activeCount", active.size());
         model.addAttribute("historyCount", history.size());
         model.addAttribute("lateIds", lateIds);
-        return "customer/orders";
+        return "customer/order/list";
     }
 
     @GetMapping("/{id}")
@@ -76,7 +76,7 @@ public class CustomerOrderController {
         model.addAttribute("payOnline", order.getStatus().isActive() && order.getPaymentDeadline() != null
                 && order.getPaymentStatus() == OrderPaymentStatus.UNPAID
                 && order.getPaymentMethod() != PaymentMethod.CASH);
-        return "customer/order-detail";
+        return "customer/order/detail";
     }
 
     @PostMapping("/{id}/cancel")

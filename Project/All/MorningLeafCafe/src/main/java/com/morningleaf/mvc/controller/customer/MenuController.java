@@ -55,7 +55,7 @@ public class MenuController {
         if (branchId == null) {
             if (openBranches.isEmpty()) {
                 model.addAttribute("noBranch", true);
-                return "customer/menu";
+                return "customer/menu/list";
             }
             branchId = openBranches.get(0).getBranchId();
         }
@@ -93,7 +93,7 @@ public class MenuController {
         model.addAttribute("day", selectedDay);
         model.addAttribute("today", days.get(0));
 
-        return "customer/menu";
+        return "customer/menu/list";
     }
 
     @GetMapping("/items/{id}")

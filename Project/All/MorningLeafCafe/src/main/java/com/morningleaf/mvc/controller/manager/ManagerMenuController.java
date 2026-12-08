@@ -36,7 +36,7 @@ public class ManagerMenuController {
         Branch branch = currentBranch(principal);
         if (branch == null) {
             model.addAttribute("noBranch", true);
-            return "manager/menu";
+            return "manager/menu/items";
         }
 
         LocalDate today = LocalDate.now();
@@ -56,7 +56,7 @@ public class ManagerMenuController {
         model.addAttribute("rows", rows);
         model.addAttribute("addable", addable);
         model.addAttribute("form", new BranchMenuDTO());
-        return "manager/menu";
+        return "manager/menu/items";
     }
 
     @PostMapping("/save")
