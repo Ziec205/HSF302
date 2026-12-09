@@ -19,6 +19,9 @@ import java.time.LocalDateTime;
 @Entity
 @Table(name = "accounts")
 public class Account {
+
+    /** Username of the shared account that owns counter orders of walk-in (non-registered) guests. */
+    public static final String WALK_IN_USERNAME = "walkin_guest";
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "account_id")
@@ -250,5 +253,10 @@ public class Account {
 
     public boolean isLocked() {
         return status == AccountStatus.LOCKED;
+    }
+
+    /** True for the shared walk-in account: it gets no vouchers, no-show strikes or order counters. */
+    public boolean isWalkInGuest() {
+        return WALK_IN_USERNAME.equals(username);
     }
 }

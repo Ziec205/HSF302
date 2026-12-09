@@ -135,6 +135,14 @@ public class Order {
     @Column(name = "note", length = 500)
     private String note;
 
+    /** Walk-in guest's name (counter orders of the shared walk-in account only). */
+    @Column(name = "guest_name", length = 100)
+    private String guestName;
+
+    /** Walk-in guest's phone (counter orders of the shared walk-in account only). */
+    @Column(name = "guest_phone", length = 20)
+    private String guestPhone;
+
     /** Reason for reject / cancel / refund. */
     @Column(name = "status_reason", length = 500)
     private String statusReason;
@@ -363,6 +371,43 @@ public class Order {
 
     public void setNote(String note) {
         this.note = note;
+    }
+
+    public String getGuestName() {
+        return guestName;
+    }
+
+    public void setGuestName(String guestName) {
+        this.guestName = guestName;
+    }
+
+    public String getGuestPhone() {
+        return guestPhone;
+    }
+
+    public void setGuestPhone(String guestPhone) {
+        this.guestPhone = guestPhone;
+    }
+
+    /** True when the order was placed at the counter for a non-registered guest. */
+    public boolean isWalkIn() {
+        return customer != null && customer.isWalkInGuest();
+    }
+
+    /** Name to show to staff: the guest's own name for walk-in orders, else the account name. */
+    public String getDisplayCustomerName() {
+        if (isWalkIn()) {
+            return guestName != null ? guestName + " (walk-in)" : "Walk-in guest";
+        }
+        return customer != null ? customer.getFullName() : null;
+    }
+
+    /** Phone to show to staff: the guest's phone for walk-in orders, else the account phone. */
+    public String getDisplayCustomerPhone() {
+        if (isWalkIn()) {
+            return guestPhone != null ? guestPhone : "";
+        }
+        return customer != null ? customer.getPhone() : null;
     }
 
     public String getStatusReason() {
