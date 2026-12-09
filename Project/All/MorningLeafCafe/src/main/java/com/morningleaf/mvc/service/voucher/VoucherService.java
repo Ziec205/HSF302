@@ -2,6 +2,7 @@ package com.morningleaf.mvc.service.voucher;
 
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
+import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
@@ -32,6 +33,9 @@ public interface VoucherService {
 
     /** Vouchers the customer can still use. */
     List<CustomerVoucher> findWallet(Account customer);
+
+    /** P10: every voucher in the customer's wallet (available, used, expired), newest first. */
+    List<WalletVoucherDTO> findWalletHistory(Account customer);
 
     /** Validates code for this customer, branch and sub total; throws BusinessException with the reason. */
     Voucher validate(Account customer, String code, Branch branch, BigDecimal subTotal);
