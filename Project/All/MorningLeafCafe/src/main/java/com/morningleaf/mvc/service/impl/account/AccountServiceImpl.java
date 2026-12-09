@@ -29,7 +29,7 @@ public class AccountServiceImpl implements AccountService {
 
     /** S8: a customer with this many cancellations is also flagged for review. */
     private static final int FLAG_CANCEL_COUNT = 3;
-    private static final String WALKIN_USERNAME = "walkin_guest";
+    private static final String WALKIN_USERNAME = Account.WALK_IN_USERNAME;
 
     private final AccountRepository accountRepository;
     private final BranchRepository branchRepository;

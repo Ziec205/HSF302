@@ -552,6 +552,10 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalQuantity(quantity);
         order.setPaymentMethod(dto.getPaymentMethod());
         order.setNote(combinedNote);
+        if (!dto.isRegisteredMode()) {
+            order.setGuestName(dto.getGuestName());
+            order.setGuestPhone(dto.getGuestPhone());
+        }
         order.setStatus(bulk ? OrderStatus.AWAITING_APPROVAL : OrderStatus.CONFIRMED);
         order.setDepositRequired(bulk ? percentOf(total, settings.getBulkDepositPercent()) : BigDecimal.ZERO);
 
@@ -586,32 +590,14 @@ public class OrderServiceImpl implements OrderService {
         return saved;
     }
 
+    /** Staff note of a counter order (guest name/phone are kept in their own columns). */
     private static String buildStaffOrderNote(StaffCreateOrderDTO dto) {
-        StringBuilder sb = new StringBuilder();
-        if (!dto.isRegisteredMode() && (dto.getGuestName() != null || dto.getGuestPhone() != null)) {
-            sb.append("[Walk-in: ");
-            if (dto.getGuestName() != null) {
-                sb.append(dto.getGuestName());
-            }
-            if (dto.getGuestName() != null && dto.getGuestPhone() != null) {
-                sb.append(" | ");
-            }
-            if (dto.getGuestPhone() != null) {
-                sb.append(dto.getGuestPhone());
-            }
-            sb.append("]");
-        }
-        if (dto.getNote() != null) {
-            if (sb.length() > 0) {
-                sb.append(" ");
-            }
-            sb.append(dto.getNote());
-        }
-        String result = sb.toString().trim();
-        if (result.isEmpty()) {
+        String note = dto.getNote();
+        if (note == null || note.isBlank()) {
             return null;
         }
-        return result.length() > 500 ? result.substring(0, 500) : result;
+        note = note.trim();
+        return note.length() > 500 ? note.substring(0, 500) : note;
     }
 
     // ------------------------------------------------------------------ queries
@@ -794,7 +780,9 @@ public class OrderServiceImpl implements OrderService {
                 order.setStatus(OrderStatus.COMPLETED);
                 order.setCompletedAt(now);
                 Account owner = order.getCustomer();
-                owner.setCompletedOrders(owner.getCompletedOrders() + 1);
+                if (!owner.isWalkInGuest()) {
+                    owner.setCompletedOrders(owner.getCompletedOrders() + 1);
+                }
                 if (order.isPreOrder()) {
                     issueVoucher(order, VoucherPurpose.PRE_ORDER, "Thanks for pre-ordering " + order.getCode());
                 }
@@ -804,9 +792,12 @@ public class OrderServiceImpl implements OrderService {
                 order.setStatusReason(reason == null || reason.isBlank() ? "Customer did not pick up the order" : reason.trim());
                 paymentService.cancelPending(order); // money already paid (deposit) is kept
                 Account owner = order.getCustomer();
-                owner.setNoShowCount(owner.getNoShowCount() + 1);
-                if (owner.getNoShowCount() >= settings.getNoShowLockThreshold()) {
-                    owner.setStatus(AccountStatus.LOCKED);
+                // The shared walk-in account is never struck or locked: each guest is a different person.
+                if (!owner.isWalkInGuest()) {
+                    owner.setNoShowCount(owner.getNoShowCount() + 1);
+                    if (owner.getNoShowCount() >= settings.getNoShowLockThreshold()) {
+                        owner.setStatus(AccountStatus.LOCKED);
+                    }
                 }
             }
             case REJECTED -> {
@@ -874,6 +865,10 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime limit = LocalDateTime.now().minusMinutes(settings.getLateGraceMinutes());
         int count = 0;
         for (Order order : orderRepository.findLateNotCompensated(limit)) {
+            if (order.isWalkIn()) {
+                order.setLateCompensated(true); // walk-in guests have no voucher wallet
+                continue;
+            }
             if (issueVoucher(order, VoucherPurpose.LATE_COMPENSATION, "Sorry, order " + order.getCode() + " was late")) {
                 order.setLateCompensated(true);
                 count++;
@@ -919,6 +914,9 @@ public class OrderServiceImpl implements OrderService {
 
     /** Issues the automatic voucher of the purpose. Returns false when vouchers are not available or no template is active. */
     private boolean issueVoucher(Order order, VoucherPurpose purpose, String note) {
+        if (order.isWalkIn()) {
+            return false; // the shared walk-in account has no real owner to use a voucher
+        }
         VoucherService voucherService = voucherServiceProvider.getIfAvailable();
         if (voucherService == null) {
             log.info("Voucher service not available: {} voucher for order {} skipped", purpose, order.getOrderId());

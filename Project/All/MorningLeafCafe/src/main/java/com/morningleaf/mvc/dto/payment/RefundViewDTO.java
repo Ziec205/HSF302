@@ -27,8 +27,8 @@ public class RefundViewDTO {
             dto.setOrderId(p.getOrder().getOrderId());
             dto.setOrderCode(p.getOrder().getCode());
             if (p.getOrder().getCustomer() != null) {
-                dto.setCustomerName(p.getOrder().getCustomer().getFullName());
-                dto.setCustomerPhone(p.getOrder().getCustomer().getPhone());
+                dto.setCustomerName(p.getOrder().getDisplayCustomerName());
+                dto.setCustomerPhone(p.getOrder().getDisplayCustomerPhone());
             }
         }
         dto.setAmount(p.getAmount());

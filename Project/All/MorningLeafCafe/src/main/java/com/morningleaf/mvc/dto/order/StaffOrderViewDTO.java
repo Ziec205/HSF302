@@ -71,9 +71,9 @@ public class StaffOrderViewDTO {
         dto.setPromisedAt(order.getPromisedAt());
         dto.setOrderDate(order.getOrderDate());
         if (order.getCustomer() != null) {
-            dto.setCustomerName(order.getCustomer().getFullName());
-            dto.setCustomerPhone(order.getCustomer().getPhone());
-            dto.setCustomerEmail(order.getCustomer().getEmail());
+            dto.setCustomerName(order.getDisplayCustomerName());
+            dto.setCustomerPhone(order.getDisplayCustomerPhone());
+            dto.setCustomerEmail(order.isWalkIn() ? "" : order.getCustomer().getEmail());
         }
         if (order.getBranch() != null) {
             dto.setBranchName(order.getBranch().getBranchName());
