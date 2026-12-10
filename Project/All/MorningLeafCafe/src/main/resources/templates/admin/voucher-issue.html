@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Issue Personal Voucher</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
+</head>
+<body>
+<section layout:fragment="content" class="admin-list-page">
+
+    <header>
+        <a th:href="@{/admin/vouchers}" class="back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Vouchers
+        </a>
+        <h1 class="page-title">Issue Personal Voucher</h1>
+        <p class="page-subtitle">The chosen customers will see the voucher in their wallet. It expires after the voucher's valid days.</p>
+    </header>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+    <p class="alert alert-info" th:if="${#lists.isEmpty(vouchers)}">
+        There is no active Personal voucher yet. <a th:href="@{/admin/vouchers/new}" class="underline">Create one first</a>.
+    </p>
+
+    <!-- Customer search (GET keeps the chosen voucher) -->
+    <form th:action="@{/admin/vouchers/issue}" method="get" class="search-box w-96">
+        <input type="hidden" name="voucherId" th:if="${form.voucherId != null}" th:value="${form.voucherId}">
+        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+        <input type="search" name="q" th:value="${q}" placeholder="Search customer name, email or phone…" aria-label="Search customers" class="form-input">
+    </form>
+
+    <form th:action="@{/admin/vouchers/issue}" th:object="${form}" method="post" class="flex flex-col gap-gutter-lg">
+        <input type="hidden" name="q" th:value="${q}">
+        <div class="card card-body grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="voucherId" class="form-label">Personal Voucher</label>
+                <select id="voucherId" th:field="*{voucherId}" class="form-select" th:errorclass="is-invalid">
+                    <option value="">-- Choose a voucher --</option>
+                    <option th:each="v : ${vouchers}" th:value="${v.voucherId}"
+                            th:text="${v.code} + ' – ' + ${v.voucherName} + ' (' + ${v.validDays} + ' days)'">THANKYOU – Thank you (30 days)</option>
+                </select>
+                <span th:if="${#fields.hasErrors('voucherId')}" th:errors="*{voucherId}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="note" class="form-label">Note to customer (optional)</label>
+                <input id="note" type="text" th:field="*{note}" class="form-input" maxlength="255" placeholder="e.g. Thank you for being a loyal customer">
+                <span th:if="${#fields.hasErrors('note')}" th:errors="*{note}" class="field-error"></span>
+            </div>
+        </div>
+
+        <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Customers" tabindex="0">
+            <table class="data-table admin-list-table">
+                <thead>
+                <tr>
+                    <th scope="col"><input type="checkbox" id="select-all" aria-label="Select all customers"></th>
+                    <th scope="col">Full Name</th>
+                    <th scope="col">Email</th>
+                    <th scope="col">Phone</th>
+                    <th scope="col">Completed Orders</th>
+                    <th scope="col">No-shows</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(customers)}">
+                    <td colspan="6" class="table-empty">No active customers match your search.</td>
+                </tr>
+                <tr th:each="c : ${customers}">
+                    <td><input type="checkbox" name="customerIds" class="customer-check" th:value="${c.accountId}"
+                               th:checked="${#lists.contains(form.customerIds, c.accountId)}"
+                               th:attr="aria-label=${'Select ' + c.fullName}"></td>
+                    <td class="cell-strong" th:text="${c.fullName}">Hoang Gia Huy</td>
+                    <td class="cell-muted" th:text="${c.email}">customer1@gmail.com</td>
+                    <td class="cell-mono" th:text="${c.phone}">0911111111</td>
+                    <td class="cell-mono" th:text="${c.completedOrders}">5</td>
+                    <td class="cell-mono" th:text="${c.noShowCount}">0</td>
+                </tr>
+                </tbody>
+            </table>
+        </div></section>
+        <span th:if="${#fields.hasErrors('customerIds')}" th:errors="*{customerIds}" class="field-error"></span>
+
+        <div class="form-actions">
+            <span class="cell-muted mr-auto"><strong id="selected-count">0</strong> customer(s) selected</span>
+            <a th:href="@{/admin/vouchers}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(vouchers)}">Issue Voucher</button>
+        </div>
+    </form>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            const checks = Array.from(document.querySelectorAll('.customer-check'));
+            const all = document.getElementById('select-all');
+            const count = document.getElementById('selected-count');
+            const refresh = () => { count.textContent = checks.filter(c => c.checked).length; };
+            if (all) all.addEventListener('change', () => { checks.forEach(c => c.checked = all.checked); refresh(); });
+            checks.forEach(c => c.addEventListener('change', refresh));
+            refresh();
+        })();
+    </script>
+</th:block>
+</body>
+</html>

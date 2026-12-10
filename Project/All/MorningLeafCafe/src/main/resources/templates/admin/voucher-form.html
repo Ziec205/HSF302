@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title th:text="${form.voucherId == null} ? 'Admin – New Voucher' : 'Admin – Edit Voucher'">Admin – Voucher</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header>
+        <a th:href="@{/admin/vouchers}" class="back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Vouchers
+        </a>
+        <h1 class="page-title" th:text="${form.voucherId == null} ? 'New Voucher' : 'Edit Voucher ' + ${form.code}">New Voucher</h1>
+        <p class="page-subtitle">Public vouchers need a start and end date. Personal vouchers need the number of days they stay valid after being issued.</p>
+    </header>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+
+    <form th:action="@{/admin/vouchers/save}" th:object="${form}" method="post" novalidate
+          class="card card-body max-w-3xl flex flex-col gap-gutter-lg">
+        <input type="hidden" th:field="*{voucherId}">
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="code" class="form-label">Code</label>
+                <input id="code" type="text" th:field="*{code}" class="form-input font-mono uppercase" maxlength="50" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('code')}" th:errors="*{code}" class="field-error">Code is required</span>
+            </div>
+            <div>
+                <label for="voucherName" class="form-label">Name</label>
+                <input id="voucherName" type="text" th:field="*{voucherName}" class="form-input" maxlength="100" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('voucherName')}" th:errors="*{voucherName}" class="field-error">Name is required</span>
+            </div>
+        </div>
+
+        <div>
+            <label for="description" class="form-label">Description</label>
+            <textarea id="description" th:field="*{description}" class="form-textarea" rows="2" maxlength="500" th:errorclass="is-invalid"></textarea>
+            <span th:if="${#fields.hasErrors('description')}" th:errors="*{description}" class="field-error"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="voucherType" class="form-label">Type</label>
+                <select id="voucherType" th:field="*{voucherType}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="t : ${types}" th:value="${t}"
+                            th:text="${t.name() == 'PUBLIC'} ? 'Public – anyone can enter the code' : 'Personal – issued to chosen customers'">Public</option>
+                </select>
+                <span th:if="${#fields.hasErrors('voucherType')}" th:errors="*{voucherType}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="purpose" class="form-label">Purpose</label>
+                <select id="purpose" th:field="*{purpose}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="p : ${purposes}" th:value="${p}" th:switch="${p.name()}">
+                        <th:block th:case="'GENERAL'">General promotion</th:block>
+                        <th:block th:case="'PRE_ORDER'">Thanks for pre-ordering (automatic)</th:block>
+                        <th:block th:case="'LATE_COMPENSATION'">Late order compensation (automatic)</th:block>
+                        <th:block th:case="*">Store cancel compensation (automatic)</th:block>
+                    </option>
+                </select>
+                <span class="form-hint">Automatic purposes are given by the system using the active Personal voucher of that purpose.</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="discountType" class="form-label">Discount Type</label>
+                <select id="discountType" th:field="*{discountType}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="d : ${discountTypes}" th:value="${d}"
+                            th:text="${d.name() == 'PERCENT'} ? 'Percent (%)' : 'Fixed amount (₫)'">Percent</option>
+                </select>
+            </div>
+            <div>
+                <label for="discountValue" class="form-label">Discount Value</label>
+                <input id="discountValue" type="number" step="0.01" min="0" th:field="*{discountValue}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('discountValue')}" th:errors="*{discountValue}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="maxDiscount" class="form-label">Max Discount (₫, optional)</label>
+                <input id="maxDiscount" type="number" step="1000" min="0" th:field="*{maxDiscount}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('maxDiscount')}" th:errors="*{maxDiscount}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="minOrderAmount" class="form-label">Minimum Order (₫)</label>
+                <input id="minOrderAmount" type="number" step="1000" min="0" th:field="*{minOrderAmount}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('minOrderAmount')}" th:errors="*{minOrderAmount}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="usageLimit" class="form-label">Total Usage Limit (optional)</label>
+                <input id="usageLimit" type="number" min="1" th:field="*{usageLimit}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('usageLimit')}" th:errors="*{usageLimit}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="perCustomerLimit" class="form-label">Uses per Customer</label>
+                <input id="perCustomerLimit" type="number" min="1" th:field="*{perCustomerLimit}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('perCustomerLimit')}" th:errors="*{perCustomerLimit}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="startAt" class="form-label">Start (Public)</label>
+                <input id="startAt" type="datetime-local" th:field="*{startAt}" class="form-input" th:errorclass="is-invalid">
+            </div>
+            <div>
+                <label for="endAt" class="form-label">End (Public)</label>
+                <input id="endAt" type="datetime-local" th:field="*{endAt}" class="form-input" th:errorclass="is-invalid">
+            </div>
+            <div>
+                <label for="validDays" class="form-label">Valid Days (Personal)</label>
+                <input id="validDays" type="number" min="1" th:field="*{validDays}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('validDays')}" th:errors="*{validDays}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-end">
+            <div>
+                <label for="branchId" class="form-label">Branch</label>
+                <select id="branchId" th:field="*{branchId}" class="form-select">
+                    <option value="">All branches</option>
+                    <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}">Morning Leaf - District 1</option>
+                </select>
+            </div>
+            <label class="inline-flex items-center gap-2">
+                <input type="checkbox" th:field="*{active}">
+                <span>Active (customers can use it)</span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <a th:href="@{/admin/vouchers}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary" th:text="${form.voucherId == null} ? 'Create Voucher' : 'Save Changes'">Save</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>
