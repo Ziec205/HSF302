@@ -2,14 +2,19 @@ package com.morningleaf.mvc.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.DisabledException;
 import org.springframework.security.authentication.LockedException;
+import org.springframework.security.authorization.AuthorizationDecision;
+import org.springframework.security.authorization.AuthorizationManager;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.RequestAuthorizationContext;
 import org.springframework.security.web.authentication.AuthenticationFailureHandler;
 import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.csrf.XorCsrfTokenRequestAttributeHandler;
@@ -45,7 +50,9 @@ public class SecurityConfig {
                         .requestMatchers("/admin/**").hasRole("ADMIN")
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .requestMatchers("/staff/**").hasAnyRole("STAFF", "MANAGER")
-                        .requestMatchers("/cart/**", "/checkout/**", "/orders/**", "/payment/**", "/recurring/**", "/vouchers/**").hasRole("CUSTOMER")
+                        .requestMatchers("/cart/**", "/checkout/**", "/payment/**").access(anonymousOrCustomer())
+                        .requestMatchers(HttpMethod.GET, "/orders/*").access(anonymousOrCustomer())
+                        .requestMatchers("/orders/**", "/recurring/**", "/vouchers/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form
                         .loginPage("/login")
@@ -63,6 +70,17 @@ public class SecurityConfig {
                         .permitAll())
                 .exceptionHandling(ex -> ex.accessDeniedPage("/error/403"));
         return http.build();
+    }
+
+    /** Allows guests (anonymous) and registered customers; blocks staff/manager/admin from customer checkout. */
+    private AuthorizationManager<RequestAuthorizationContext> anonymousOrCustomer() {
+        return (authentication, context) -> {
+            var auth = authentication.get();
+            boolean allowed = auth == null
+                    || auth instanceof AnonymousAuthenticationToken
+                    || auth.getAuthorities().stream().anyMatch(a -> "ROLE_CUSTOMER".equals(a.getAuthority()));
+            return new AuthorizationDecision(allowed);
+        };
     }
 
     /** Sends each role to its own start page after login. */

@@ -133,7 +133,7 @@ public class RecurringOrderController {
         model.addAttribute("hasCart", hasCart);
         model.addAttribute("cartItemCount", hasCart ? cart.getTotalQuantity() : 0);
         model.addAttribute("weekdays", DayOfWeek.values());
-        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("minStartDate", LocalDate.now().plusDays(1));
 
         if (hasCart) {

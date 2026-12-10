@@ -15,6 +15,19 @@
         </div>
     </header>
 
+    <!-- Phone Required Notice (e.g. Google OAuth2 sign-in without phone) -->
+    <div th:if="${profile.phone == null or #strings.isEmpty(profile.phone)}"
+         role="alert"
+         class="rounded-lg border border-warning bg-lime-yellow/50 px-5 py-4 flex items-start gap-3 text-on-surface">
+        <span class="material-symbols-outlined text-warning text-title-lg shrink-0" aria-hidden="true">phone_in_talk</span>
+        <div class="flex flex-col gap-0.5">
+            <p class="font-title text-title-md text-on-surface">Phone number required</p>
+            <p class="font-body text-body-md text-on-surface-variant">
+                Please enter your phone number below and click <strong>Save Changes</strong> to complete your profile before browsing or placing orders.
+            </p>
+        </div>
+    </div>
+
     <!-- 2-Column Account Hub -->
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
 
@@ -206,7 +219,8 @@
                                        pattern="^0\d{9,10}$"
                                        title="Phone must start with 0 and have 10-11 digits"
                                        placeholder="0901234567"
-                                       th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : 'border-outline-variant'"
+                                       th:autofocus="${profile.phone == null or #strings.isEmpty(profile.phone)}"
+                                       th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : (${profile.phone == null or #strings.isEmpty(profile.phone)} ? 'border-warning ring-2 ring-warning/30' : 'border-outline-variant')"
                                        class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                                 <p th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"
                                    class="mt-1 text-label-md text-error"></p>

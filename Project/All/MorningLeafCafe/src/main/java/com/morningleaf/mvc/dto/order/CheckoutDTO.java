@@ -27,6 +27,14 @@ public class CheckoutDTO {
     @Size(max = 50, message = "Voucher code is too long")
     private String voucherCode;
 
+    /** Required when checking out as a non-registered guest. */
+    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    private String guestName;
+
+    /** Required when checking out as a non-registered guest. */
+    @Size(max = 20, message = "Phone number is too long")
+    private String guestPhone;
+
     public LocalDate getPickupDate() {
         return pickupDate;
     }
@@ -73,5 +81,21 @@ public class CheckoutDTO {
 
     public void setVoucherCode(String voucherCode) {
         this.voucherCode = voucherCode == null || voucherCode.isBlank() ? null : voucherCode.trim();
+    }
+
+    public String getGuestName() {
+        return guestName;
+    }
+
+    public void setGuestName(String guestName) {
+        this.guestName = guestName == null || guestName.isBlank() ? null : guestName.trim();
+    }
+
+    public String getGuestPhone() {
+        return guestPhone;
+    }
+
+    public void setGuestPhone(String guestPhone) {
+        this.guestPhone = guestPhone == null || guestPhone.isBlank() ? null : guestPhone.trim();
     }
 }

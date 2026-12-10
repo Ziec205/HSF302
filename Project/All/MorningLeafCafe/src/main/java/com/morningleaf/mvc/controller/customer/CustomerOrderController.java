@@ -7,7 +7,10 @@ import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderPaymentStatus;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
+import com.morningleaf.mvc.exception.NotFoundException;
+import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.order.OrderService;
+import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -35,9 +38,11 @@ public class CustomerOrderController {
             EnumSet.of(OrderStatus.PENDING, OrderStatus.AWAITING_APPROVAL, OrderStatus.CONFIRMED);
 
     private final OrderService orderService;
+    private final AccountService accountService;
 
-    public CustomerOrderController(OrderService orderService) {
+    public CustomerOrderController(OrderService orderService, AccountService accountService) {
         this.orderService = orderService;
+        this.accountService = accountService;
     }
 
     @GetMapping
@@ -62,9 +67,19 @@ public class CustomerOrderController {
     }
 
     @GetMapping("/{id}")
-    public String detail(@PathVariable Integer id, @ModelAttribute("currentUser") Account customer, Model model) {
-        Order order = orderService.getForCustomer(customer, id); // other customers' orders -> 404
-        boolean cancellable = CANCELLABLE.contains(order.getStatus());
+    public String detail(@PathVariable Integer id, @ModelAttribute("currentUser") Account customer,
+                         HttpSession session, Model model) {
+        boolean guest = (customer == null);
+        Account viewer = customer;
+        if (guest) {
+            if (!CheckoutController.isGuestOrderOwner(session, id)) {
+                throw new NotFoundException("Order not found");
+            }
+            viewer = accountService.getOrCreateWalkInCustomer();
+        }
+        Order order = orderService.getForCustomer(viewer, id); // other customers' orders -> 404
+        boolean cancellable = !guest && CANCELLABLE.contains(order.getStatus());
+        model.addAttribute("guest", guest);
         model.addAttribute("order", order);
         model.addAttribute("late", order.getStatus().isActive() && orderService.isLate(order));
         model.addAttribute("timeline", timeline(order));
