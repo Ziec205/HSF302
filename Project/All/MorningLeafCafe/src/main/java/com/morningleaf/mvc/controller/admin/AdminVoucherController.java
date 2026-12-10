@@ -1,17 +1,26 @@
 package com.morningleaf.mvc.controller.admin;
 
+import com.morningleaf.mvc.dto.voucher.VoucherDTO;
+import com.morningleaf.mvc.entity.voucher.DiscountType;
 import com.morningleaf.mvc.entity.voucher.Voucher;
+import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.voucher.VoucherType;
+import com.morningleaf.mvc.exception.BusinessException;
+import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
+import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
+import java.security.Principal;
 import java.util.List;
 import java.util.Locale;
 
@@ -21,9 +30,11 @@ import java.util.Locale;
 public class AdminVoucherController {
 
     private final VoucherService voucherService;
+    private final AccountService accountService;
 
-    public AdminVoucherController(VoucherService voucherService) {
+    public AdminVoucherController(VoucherService voucherService, AccountService accountService) {
         this.voucherService = voucherService;
+        this.accountService = accountService;
     }
 
     @GetMapping
@@ -49,5 +60,44 @@ public class AdminVoucherController {
         Voucher v = voucherService.getById(id);
         ra.addFlashAttribute("success", "Voucher " + v.getCode() + (v.isActive() ? " is now active" : " has been turned off"));
         return "redirect:/admin/vouchers";
+    }
+
+    @GetMapping("/new")
+    public String createForm(Model model) {
+        VoucherDTO form = new VoucherDTO();
+        form.setVoucherType(VoucherType.PUBLIC);
+        form.setDiscountType(DiscountType.PERCENT);
+        return showForm(form, model);
+    }
+
+    @GetMapping("/{id}/edit")
+    public String editForm(@PathVariable Integer id, Model model) {
+        return showForm(voucherService.toDto(voucherService.getById(id)), model);
+    }
+
+    @PostMapping("/save")
+    public String save(@Valid @ModelAttribute("form") VoucherDTO form, BindingResult result,
+                       Principal principal, Model model, RedirectAttributes ra) {
+        if (!result.hasErrors()) {
+            try {
+                Voucher v = voucherService.save(accountService.getByUsername(principal.getName()), form);
+                ra.addFlashAttribute("success", "Voucher " + v.getCode() + (form.getVoucherId() == null ? " created" : " saved"));
+                return "redirect:/admin/vouchers";
+            } catch (BusinessException ex) {
+                model.addAttribute("error", ex.getMessage());
+            }
+        } else {
+            model.addAttribute("error", "Could not save the voucher. Please fix the highlighted fields below.");
+        }
+        return showForm(form, model);
+    }
+
+    private String showForm(VoucherDTO form, Model model) {
+        model.addAttribute("form", form);
+        model.addAttribute("types", VoucherType.values());
+        model.addAttribute("purposes", VoucherPurpose.values());
+        model.addAttribute("discountTypes", DiscountType.values());
+        model.addAttribute("branches", accountService.findActiveBranches());
+        return "admin/voucher-form";
     }
 }
