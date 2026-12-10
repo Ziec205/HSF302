@@ -65,8 +65,16 @@ public class ProfileController {
             return "customer/account/profile";
         }
         try {
+            boolean wasMissingPhone = account.getPhone() == null || account.getPhone().isBlank();
             accountService.updateProfile(account, profileForm);
-            redirectAttributes.addFlashAttribute("success", "Your personal information has been updated.");
+            if (wasMissingPhone) {
+                redirectAttributes.addFlashAttribute("success", "Your phone number has been saved! Your profile is now complete.");
+                if (account.getRole() == Role.CUSTOMER) {
+                    return "redirect:/";
+                }
+            } else {
+                redirectAttributes.addFlashAttribute("success", "Your personal information has been updated.");
+            }
             return "redirect:/profile?tab=info";
         } catch (BusinessException ex) {
             populateModel(account, profile, "info", model);

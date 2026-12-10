@@ -7,10 +7,15 @@
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
 
-    <a th:href="@{/orders(tab=${order.status.active} ? 'active' : 'history')}"
+    <a th:if="${!guest}" th:href="@{/orders(tab=${order.status.active} ? 'active' : 'history')}"
        class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline self-start">
         <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
         Back to Orders
+    </a>
+    <a th:if="${guest}" th:href="@{/menu}"
+       class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline self-start">
+        <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
+        Back to Menu
     </a>
 
     <!-- Header card -->

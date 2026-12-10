@@ -120,20 +120,47 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = now.toLocalDate();
 
-        if (customer == null || customer.getRole() != Role.CUSTOMER) {
-            throw new BusinessException("Only customers can place orders");
-        }
-        if (customer.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Your account is locked, so you cannot place orders");
+        boolean guest = (customer == null);
+        if (!guest) {
+            if (customer.getRole() != Role.CUSTOMER) {
+                throw new BusinessException("Only customers can place orders");
+            }
+            if (customer.getStatus() != AccountStatus.ACTIVE) {
+                throw new BusinessException("Your account is locked, so you cannot place orders");
+            }
+            if (customer.getPhone() == null || customer.getPhone().isBlank()) {
+                throw new BusinessException("Please add your phone number in My Profile before placing an order");
+            }
         }
         if (dto == null || dto.getPickupDate() == null || dto.getSlotId() == null || dto.getPaymentMethod() == null) {
             throw new BusinessException("Please choose a pickup date, a pickup slot and a payment method");
         }
 
+        PaymentMethod method = PaymentMethod.normalize(dto.getPaymentMethod());
+        Account owner;
+        if (guest) {
+            if (dto.getGuestName() == null || dto.getGuestName().isBlank()) {
+                throw new BusinessException("Please enter your full name");
+            }
+            if (dto.getGuestPhone() == null || !dto.getGuestPhone().matches("^0\\d{9,10}$")) {
+                throw new BusinessException("Please enter a valid phone number (starts with 0, 10–11 digits)");
+            }
+            if (method != PaymentMethod.BANK_TRANSFER) {
+                throw new BusinessException("Guest orders can only be paid via Bank Transfer QR");
+            }
+            if (dto.getVoucherCode() != null) {
+                throw new BusinessException("Please sign in to apply a voucher");
+            }
+            owner = accountService.getOrCreateWalkInCustomer();
+        } else {
+            owner = customer;
+        }
+
         // 1) S3: rate limit on checkout attempts.
         AntiSpamService antiSpam = antiSpamServiceProvider.getIfAvailable();
         if (antiSpam != null) {
-            antiSpam.checkCheckoutRate("account:" + customer.getAccountId(), null);
+            String rateKey = guest ? ("guest:" + dto.getGuestPhone()) : ("account:" + owner.getAccountId());
+            antiSpam.checkCheckoutRate(rateKey, null);
         }
 
         // 2) Cart not empty, branch open, pickup date within [today, today + max days].
@@ -198,10 +225,12 @@ public class OrderServiceImpl implements OrderService {
                     + settings.getMinMinutesBeforeSlot() + " minutes before pickup");
         }
 
-        // 7) At most N open orders per customer (S2).
-        long open = orderRepository.countByCustomerAndStatusIn(customer, OrderStatus.ACTIVE);
-        if (open >= settings.getMaxActiveOrders()) {
-            throw new BusinessException("You already have " + open + " open orders. Please wait until one is finished.");
+        // 7) At most N open orders per registered customer (S2).
+        if (!guest) {
+            long open = orderRepository.countByCustomerAndStatusIn(owner, OrderStatus.ACTIVE);
+            if (open >= settings.getMaxActiveOrders()) {
+                throw new BusinessException("You already have " + open + " open orders. Please wait until one is finished.");
+            }
         }
 
         // 8) Slot capacity (BR11), counted while the slot row is locked.
@@ -271,12 +300,11 @@ public class OrderServiceImpl implements OrderService {
         BigDecimal subTotal = view.getTotal(); // after combo savings (BR15)
 
         // 10) Payment method rules (S5, S6, 9.2).
-        PaymentMethod method = dto.getPaymentMethod();
         if (method == PaymentMethod.CASH) {
             if (bulk) {
                 throw new BusinessException("Bulk orders need an online deposit, cash is not accepted");
             }
-            if (customer.getNoShowCount() >= settings.getNoShowPrepayThreshold()) {
+            if (owner.getNoShowCount() >= settings.getNoShowPrepayThreshold()) {
                 throw new BusinessException("Because of previous no-shows, please pay online for this order");
             }
         }
@@ -289,26 +317,30 @@ public class OrderServiceImpl implements OrderService {
         Voucher voucher = null;
         BigDecimal voucherDiscount = BigDecimal.ZERO;
         VoucherService voucherService = null;
-        if (dto.getVoucherCode() != null) {
+        if (!guest && dto.getVoucherCode() != null) {
             voucherService = voucherServiceProvider.getIfAvailable();
             if (voucherService == null) {
                 throw new BusinessException("Vouchers are not available yet. Please remove the voucher code.");
             }
-            voucher = voucherService.validate(customer, dto.getVoucherCode(), branch, subTotal);
+            voucher = voucherService.validate(owner, dto.getVoucherCode(), branch, subTotal);
             voucherDiscount = voucherService.discountFor(voucher, subTotal);
         }
 
         BigDecimal total = subTotal.subtract(preOrderDiscount).subtract(voucherDiscount).max(BigDecimal.ZERO);
 
         // S6: a new customer may pay cash only for small orders.
-        if (method == PaymentMethod.CASH && customer.getCompletedOrders() == 0
+        if (method == PaymentMethod.CASH && owner.getCompletedOrders() == 0
                 && total.compareTo(settings.getNewCustomerCashLimit()) > 0) {
             throw new BusinessException("For your first order, cash is only accepted up to "
                     + settings.getNewCustomerCashLimit().toPlainString() + ". Please pay online.");
         }
 
         // 13) Create the order.
-        order.setCustomer(customer);
+        order.setCustomer(owner);
+        if (guest) {
+            order.setGuestName(dto.getGuestName());
+            order.setGuestPhone(dto.getGuestPhone());
+        }
         order.setBranch(branch);
         order.setSlot(slot);
         order.setOrderDate(now);
@@ -349,7 +381,7 @@ public class OrderServiceImpl implements OrderService {
 
         Order saved = orderRepository.save(order);
         if (voucher != null) {
-            voucherService.markUsed(voucher, customer, saved);
+            voucherService.markUsed(voucher, owner, saved);
         }
         return saved;
     }
@@ -773,9 +805,12 @@ public class OrderServiceImpl implements OrderService {
                 order.setReadyAt(now);
             }
             case COMPLETED -> {
-                if (order.getRemainingAmount().signum() > 0) {
-                    throw new BusinessException("Order " + order.getCode() + " still has "
-                            + order.getRemainingAmount().toPlainString() + " to pay before it can be completed");
+                if (order.getPaymentStatus() != OrderPaymentStatus.PAID || order.getRemainingAmount().signum() > 0) {
+                    throw new BusinessException("Order " + order.getCode()
+                            + " cannot be completed until payment is fully paid"
+                            + (order.getRemainingAmount().signum() > 0
+                            ? " (remaining: " + order.getRemainingAmount().toPlainString() + " VND)"
+                            : ""));
                 }
                 order.setStatus(OrderStatus.COMPLETED);
                 order.setCompletedAt(now);

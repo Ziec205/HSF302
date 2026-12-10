@@ -108,7 +108,8 @@ public class StaffOrderViewDTO {
     }
 
     public boolean isFullyPaid() {
-        return paymentStatus == OrderPaymentStatus.PAID;
+        return paymentStatus == OrderPaymentStatus.PAID
+                && (remainingAmount == null || remainingAmount.signum() == 0);
     }
 
     public boolean isDepositPaid() {

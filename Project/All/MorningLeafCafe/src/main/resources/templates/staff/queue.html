@@ -135,6 +135,12 @@
                                 <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md"
                                         th:text="${o.nextQuickLabel}">Confirm</button>
                             </form>
+                            <button th:if="${o.status.name() == 'READY' and !o.fullyPaid}"
+                                    type="button" disabled
+                                    title="Cannot complete: payment is not paid yet. Open Details to collect payment."
+                                    class="btn btn-primary py-1.5 px-3 text-label-md opacity-40 cursor-not-allowed">
+                                Complete
+                            </button>
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
                                class="btn btn-secondary py-1.5 px-3 text-label-md">Details</a>
                         </div>
@@ -213,6 +219,12 @@
                                 <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md"
                                         th:text="${o.nextQuickLabel}">Confirm</button>
                             </form>
+                            <button th:if="${o.status.name() == 'READY' and !o.fullyPaid}"
+                                    type="button" disabled
+                                    title="Cannot complete: payment is not paid yet. Open Details to collect payment."
+                                    class="btn btn-primary py-1.5 px-3 text-label-md opacity-40 cursor-not-allowed">
+                                Complete
+                            </button>
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
                                class="btn btn-secondary py-1.5 px-3 text-label-md">Details</a>
                         </div>

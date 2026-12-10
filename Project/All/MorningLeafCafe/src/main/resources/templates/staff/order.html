@@ -144,11 +144,14 @@
                             <input type="hidden" name="orderId" th:value="${order.orderId}"/>
                             <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md">Verify Transfer</button>
                         </form>
-                        <form th:action="@{/staff/payments/{pid}/reject(pid=${p.paymentId})}" method="post" class="flex items-center gap-2 flex-1">
+                        <form th:action="@{/staff/payments/{pid}/reject(pid=${p.paymentId})}" method="post"
+                              data-reason-form class="flex items-center gap-2 flex-1">
                             <input type="hidden" name="orderId" th:value="${order.orderId}"/>
                             <input type="text" name="reason" required placeholder="Reject transfer reason..."
+                                   data-reason-input
                                    class="flex-1 rounded border border-outline-variant bg-surface px-3 py-1.5 text-label-md"/>
-                            <button type="submit" class="btn btn-secondary text-error py-1.5 px-3 text-label-md">Reject</button>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error py-1.5 px-3 text-label-md disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
                         </form>
                     </div>
                 </div>
@@ -207,24 +210,30 @@
                     <!-- Reject (for PENDING) -->
                     <form th:if="${order.status.name() == 'PENDING'}"
                           th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post"
+                          data-reason-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
                         <input type="hidden" name="target" value="REJECTED"/>
                         <label class="font-label text-label-md text-on-surface">Reject Order (with reason)</label>
                         <div class="flex gap-2">
                             <input type="text" name="reason" required placeholder="Reason for rejection..."
+                                   data-reason-input
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
-                            <button type="submit" class="btn btn-secondary text-error">Reject</button>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
                         </div>
                     </form>
 
                     <!-- Cancel by Store -->
                     <form th:action="@{/staff/orders/{id}/cancel-store(id=${order.orderId})}" method="post"
+                          data-reason-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
                         <label class="font-label text-label-md text-error">Cancel by Store (Full Refund + Voucher)</label>
                         <div class="flex gap-2">
                             <input type="text" name="reason" required placeholder="e.g. Ingredient out of stock..."
+                                   data-reason-input
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
-                            <button type="submit" class="btn btn-secondary text-error">Cancel Store</button>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Cancel Store</button>
                         </div>
                     </form>
                 </div>
@@ -259,5 +268,34 @@
     </div>
 
 </section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-reason-form]').forEach(function (form) {
+                var input = form.querySelector('[data-reason-input]');
+                var submitBtn = form.querySelector('[data-reason-submit]');
+                if (!input || !submitBtn) {
+                    return;
+                }
+
+                function syncState() {
+                    submitBtn.disabled = input.value.trim().length === 0;
+                }
+
+                syncState();
+                input.addEventListener('input', syncState);
+                input.addEventListener('change', syncState);
+                form.addEventListener('submit', function (e) {
+                    if (input.value.trim().length === 0) {
+                        e.preventDefault();
+                        submitBtn.disabled = true;
+                        input.focus();
+                    }
+                });
+            });
+        })();
+    </script>
+</th:block>
 </body>
 </html>

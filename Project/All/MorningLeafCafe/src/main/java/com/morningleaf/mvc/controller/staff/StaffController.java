@@ -196,7 +196,7 @@ public class StaffController {
         Account user = currentUser(principal);
         Order order = orderService.getForBranchUser(user, id);
         model.addAttribute("order", StaffOrderViewDTO.toDto(order, orderService.isLate(order)));
-        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         return "staff/order";
     }
 
@@ -327,7 +327,7 @@ public class StaffController {
         model.addAttribute("dayIso", day.toString());
         model.addAttribute("todayIso", today.toString());
         model.addAttribute("tomorrowIso", today.plusDays(1).toString());
-        model.addAttribute("paymentMethods", PaymentMethod.values());
+        model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("noBranch", branch == null);
         model.addAttribute("branchName", branch != null ? branch.getBranchName() : null);
         model.addAttribute("branchHours", branch != null ? branch.getHoursLabel() : null);

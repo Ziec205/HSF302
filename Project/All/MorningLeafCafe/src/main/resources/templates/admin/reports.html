@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title th:text="${isManagerView} ? 'Manager – Reports' : 'Admin – Reports'">Reports</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="page-title" th:text="${isManagerView} ? 'Branch Performance Report' : 'Revenue &amp; Operations Reports'">Reports</h1>
+            <p class="page-subtitle">
+                <strong class="text-on-surface" th:text="${report.branchName}">All Branches</strong>
+                &bull;
+                <span class="font-mono" th:text="${#temporals.format(from, 'dd/MM/yyyy')}">01/12/2026</span>
+                –
+                <span class="font-mono" th:text="${#temporals.format(to, 'dd/MM/yyyy')}">10/12/2026</span>
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.minusDays(6)}, to=${today})}"
+               class="btn btn-secondary">Last 7 Days</a>
+            <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.minusDays(29)}, to=${today})}"
+               class="btn btn-secondary">Last 30 Days</a>
+            <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.withDayOfMonth(1)}, to=${today})}"
+               class="btn btn-secondary">This Month</a>
+        </div>
+    </header>
+
+    <!-- Filter Bar -->
+    <form th:action="@{${reportAction}}" method="get" class="card p-4 flex flex-wrap items-end gap-3">
+        <div th:if="${!isManagerView}" class="min-w-[220px]">
+            <label for="branchId" class="block font-label text-label-md text-on-surface-variant mb-1">Branch</label>
+            <select id="branchId" name="branchId" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                <option value="">All Branches (Compare)</option>
+                <option th:each="b : ${branches}"
+                        th:value="${b.branchId}"
+                        th:selected="${selectedBranchId != null and selectedBranchId.equals(b.branchId)}"
+                        th:text="${b.status.name() == 'CLOSED'} ? ${b.branchName} + ' (Closed)' : (${b.status.name() == 'TEMPORARILY_CLOSED'} ? ${b.branchName} + ' (Paused)' : ${b.branchName})">
+                    Branch
+                </option>
+            </select>
+        </div>
+        <div>
+            <label for="from" class="block font-label text-label-md text-on-surface-variant mb-1">From Date</label>
+            <input id="from" name="from" type="date" th:value="${from}" required
+                   class="rounded border border-outline-variant px-3 py-2 text-body-md"/>
+        </div>
+        <div>
+            <label for="to" class="block font-label text-label-md text-on-surface-variant mb-1">To Date</label>
+            <input id="to" name="to" type="date" th:value="${to}" required
+                   class="rounded border border-outline-variant px-3 py-2 text-body-md"/>
+        </div>
+        <button type="submit" class="btn btn-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span> Apply Filter
+        </button>
+    </form>
+
+    <!-- Primary KPI Cards -->
+    <section aria-label="Revenue and order metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <article class="card p-5 flex flex-col justify-between gap-1">
+            <span class="stat-label">Net Revenue (Completed)</span>
+            <span class="stat-value text-primary" th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
+            <span class="text-label-sm text-on-surface-variant" th:text="${report.completedOrders} + ' completed / ' + ${report.totalOrders} + ' total orders'">0 orders</span>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-1">
+            <span class="stat-label">Total Refunded</span>
+            <span class="stat-value text-warning" th:text="${@fmt.vnd(report.totalRefunded)}">0 ₫</span>
+            <span class="text-label-sm text-on-surface-variant">Completed refund payouts</span>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-1">
+            <span class="stat-label">Voucher &amp; Pre-order Discounts</span>
+            <span class="stat-value text-on-surface" th:text="${@fmt.vnd(report.totalVoucherDiscount.add(report.totalPreOrderDiscount))}">0 ₫</span>
+            <span class="text-label-sm text-on-surface-variant">
+                Voucher: <span class="font-mono" th:text="${@fmt.vnd(report.totalVoucherDiscount)}">0 ₫</span>
+                &bull; Pre-order: <span class="font-mono" th:text="${@fmt.vnd(report.totalPreOrderDiscount)}">0 ₫</span>
+            </span>
+        </article>
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Operational KPIs</span>
+            <div class="flex flex-wrap gap-2 text-label-md">
+                <span class="badge badge-lime" th:text="'Combo: ' + ${report.comboRate} + '%'">Combo: 0%</span>
+                <span class="badge badge-warning" th:text="'Late: ' + ${report.lateRate} + '%'">Late: 0%</span>
+                <span class="badge badge-danger" th:text="'No-Show: ' + ${report.noShowRate} + '%'">No-Show: 0%</span>
+            </div>
+        </article>
+    </section>
+
+    <!-- Charts Grid -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <!-- Daily Revenue Chart -->
+        <article class="lg:col-span-8 card p-5 flex flex-col gap-4">
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-headline text-headline-sm text-on-surface">Daily Net Revenue (VND)</h2>
+                <span class="badge badge-lime">Completed − Refunds</span>
+            </div>
+            <div class="relative h-72 w-full">
+                <canvas id="revenueChart"></canvas>
+            </div>
+        </article>
+
+        <!-- Orders by Status Chart -->
+        <article class="lg:col-span-4 card p-5 flex flex-col gap-4">
+            <h2 class="font-headline text-headline-sm text-on-surface">Orders by Status</h2>
+            <p th:if="${#lists.isEmpty(report.statusLabels)}" class="text-body-md text-on-surface-variant py-12 text-center">
+                No orders in this date range.
+            </p>
+            <div th:if="${!#lists.isEmpty(report.statusLabels)}" class="relative h-72 w-full">
+                <canvas id="statusChart"></canvas>
+            </div>
+        </article>
+    </section>
+
+    <!-- Slot Chart & Top 5 Items -->
+    <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <!-- Orders by Pickup Slot -->
+        <article class="lg:col-span-6 card p-5 flex flex-col gap-4">
+            <h2 class="font-headline text-headline-sm text-on-surface">Orders by Pickup Slot</h2>
+            <p th:if="${#lists.isEmpty(report.slotLabels)}" class="text-body-md text-on-surface-variant py-12 text-center">
+                No slot activity in this date range.
+            </p>
+            <div th:if="${!#lists.isEmpty(report.slotLabels)}" class="relative h-64 w-full">
+                <canvas id="slotChart"></canvas>
+            </div>
+        </article>
+
+        <!-- Top 5 Dishes & Combos -->
+        <article class="lg:col-span-6 card overflow-hidden">
+            <div class="card-header">
+                <h2 class="card-title">Top 5 Dishes &amp; Combos</h2>
+                <span class="stat-label">By Quantity Ordered</span>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>#</th>
+                    <th>Item</th>
+                    <th class="text-right">Qty</th>
+                    <th class="text-right">Gross Sales</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.topItems)}">
+                    <td colspan="4" class="table-empty">No items ordered in this period.</td>
+                </tr>
+                <tr th:each="item, stat : ${report.topItems}">
+                    <td class="font-mono text-on-surface-variant" th:text="${stat.count}">1</td>
+                    <td>
+                        <span class="badge mr-1.5"
+                              th:classappend="${item.type == 'COMBO'} ? 'badge-primary' : 'badge-lime'"
+                              th:text="${item.type}">DISH</span>
+                        <span class="cell-strong" th:text="${item.name}">Latte</span>
+                    </td>
+                    <td class="text-right font-mono" th:text="${item.quantity}">12</td>
+                    <td class="text-right money text-primary" th:text="${@fmt.vnd(item.revenue)}">540.000 ₫</td>
+                </tr>
+                </tbody>
+            </table>
+        </article>
+    </section>
+
+    <!-- Branch Comparison (Admin – All Branches) -->
+    <section th:if="${!isManagerView and selectedBranchId == null}" class="card overflow-hidden">
+        <div class="card-header">
+            <h2 class="card-title">Branch Comparison</h2>
+            <span class="stat-label" th:text="${#lists.size(report.branchRows)} + ' Branch(es) (including closed)'">2 Branches</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Branch</th>
+                    <th>Status</th>
+                    <th class="text-right">Orders</th>
+                    <th class="text-right">Completed</th>
+                    <th class="text-right">No-Show</th>
+                    <th class="text-right">Net Revenue</th>
+                    <th class="text-right">Refunded</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.branchRows)}">
+                    <td colspan="7" class="table-empty">No branches found.</td>
+                </tr>
+                <tr th:each="b : ${report.branchRows}">
+                    <td class="cell-strong">
+                        <a th:href="@{/admin/reports(branchId=${b.branchId}, from=${from}, to=${to})}"
+                           class="text-primary hover:underline" th:text="${b.branchName}">Branch</a>
+                    </td>
+                    <td th:switch="${b.status}">
+                        <span th:case="'OPEN'" class="badge badge-success">Open</span>
+                        <span th:case="'TEMPORARILY_CLOSED'" class="badge badge-warning">Paused</span>
+                        <span th:case="*" class="badge badge-danger">Closed</span>
+                    </td>
+                    <td class="text-right font-mono" th:text="${b.orders}">0</td>
+                    <td class="text-right font-mono" th:text="${b.completedOrders}">0</td>
+                    <td class="text-right font-mono" th:text="${b.noShowCount}">0</td>
+                    <td class="text-right money text-primary" th:text="${@fmt.vnd(b.revenue)}">0 ₫</td>
+                    <td class="text-right money text-warning" th:text="${@fmt.vnd(b.refunded)}">0 ₫</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+</section>
+
+<th:block layout:fragment="scripts">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        (function () {
+            if (!window.Chart) return;
+
+            var dailyLabels = /*[[${report.dailyLabels}]]*/ [];
+            var dailyRevenue = /*[[${report.dailyRevenue}]]*/ [];
+            var statusLabels = /*[[${report.statusLabels}]]*/ [];
+            var statusCounts = /*[[${report.statusCounts}]]*/ [];
+            var slotLabels = /*[[${report.slotLabels}]]*/ [];
+            var slotCounts = /*[[${report.slotCounts}]]*/ [];
+
+            var revCtx = document.getElementById('revenueChart');
+            if (revCtx) {
+                new Chart(revCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: dailyLabels,
+                        datasets: [{
+                            label: 'Net Revenue (VND)',
+                            data: dailyRevenue,
+                            backgroundColor: 'rgba(26, 92, 56, 0.82)',
+                            borderColor: '#1A5C38',
+                            borderWidth: 1,
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    callback: function (value) {
+                                        return Number(value).toLocaleString('de-DE') + ' ₫';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            var statusCtx = document.getElementById('statusChart');
+            if (statusCtx && statusLabels.length > 0) {
+                new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: statusLabels,
+                        datasets: [{
+                            data: statusCounts,
+                            backgroundColor: ['#1A5C38', '#4F8A5B', '#DCE875', '#E9B949', '#C0392B', '#7F8C8D', '#8E44AD', '#2980B9']
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { position: 'bottom' } }
+                    }
+                });
+            }
+
+            var slotCtx = document.getElementById('slotChart');
+            if (slotCtx && slotLabels.length > 0) {
+                new Chart(slotCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: slotLabels,
+                        datasets: [{
+                            label: 'Orders',
+                            data: slotCounts,
+                            backgroundColor: 'rgba(79, 138, 91, 0.85)',
+                            borderRadius: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } },
+                        scales: {
+                            y: { beginAtZero: true, ticks: { precision: 0 } }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+</th:block>
+</body>
+</html>

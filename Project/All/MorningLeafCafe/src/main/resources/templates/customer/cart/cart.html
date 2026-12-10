@@ -183,7 +183,7 @@
                     Proceed to Checkout
                 </button>
 
-                <a th:href="@{/recurring/new}"
+                <a th:if="${currentUser != null}" th:href="@{/recurring/new}"
                    class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
                     <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
                     Save as weekly order

@@ -39,9 +39,11 @@ import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 
 /** A6: checkout page - pickup day, slot, payment method, voucher and note (Business Plan 9.4 D, BR29, BR33). */
@@ -53,6 +55,8 @@ public class CheckoutController {
     private static final String TOKEN_KEY = "CHECKOUT_TOKEN";
     /** "token:orderId" of the last successful checkout, to send a repeated submit to that order. */
     private static final String LAST_KEY = "CHECKOUT_LAST";
+    /** Session attribute storing order IDs placed by a non-registered guest in this browser session. */
+    public static final String GUEST_ORDERS_KEY = "GUEST_ORDER_IDS";
 
     private final CartService cartService;
     private final OrderService orderService;
@@ -78,6 +82,8 @@ public class CheckoutController {
                        @RequestParam(required = false) PaymentMethod paymentMethod,
                        @RequestParam(required = false) String voucher,
                        @RequestParam(required = false) String note,
+                       @RequestParam(required = false) String guestName,
+                       @RequestParam(required = false) String guestPhone,
                        @ModelAttribute("currentUser") Account customer,
                        HttpSession session, Model model, RedirectAttributes redirect) {
         Cart cart = getCart(session);
@@ -85,6 +91,7 @@ public class CheckoutController {
             redirect.addFlashAttribute("error", "Your cart is empty. Add something before checkout.");
             return "redirect:/cart";
         }
+        boolean guest = (customer == null);
 
         LocalDateTime now = LocalDateTime.now();
         LocalDate today = now.toLocalDate();
@@ -119,20 +126,22 @@ public class CheckoutController {
             }
         }
 
-        // Payment methods: cash is refused for bulk orders and customers with many no-shows (S5, 9.2).
+        // Payment methods: cash is refused for guests, bulk orders, and customers with many no-shows (S5, 9.2).
         String cashBlockedReason = null;
-        if (bulk) {
+        if (guest) {
+            cashBlockedReason = "Sign in to pay with cash — guests pay via Bank Transfer QR";
+        } else if (bulk) {
             cashBlockedReason = "Bulk orders need an online deposit";
         } else if (customer.getNoShowCount() >= settings.getNoShowPrepayThreshold()) {
             cashBlockedReason = "Please pay online because of previous no-shows";
         }
-        PaymentMethod method = paymentMethod;
+        PaymentMethod method = PaymentMethod.normalize(paymentMethod);
         if (method == null || (method == PaymentMethod.CASH && cashBlockedReason != null)) {
             method = cashBlockedReason == null ? PaymentMethod.CASH : PaymentMethod.BANK_TRANSFER;
         }
 
-        // Voucher preview (BR33): checkout validates it again on the server.
-        String voucherCode = voucher == null || voucher.isBlank() ? null : voucher.trim();
+        // Voucher preview (BR33): registered customers only; checkout validates it again on the server.
+        String voucherCode = guest || voucher == null || voucher.isBlank() ? null : voucher.trim();
         BigDecimal voucherDiscount = BigDecimal.ZERO;
         String voucherError = null;
         if (voucherCode != null) {
@@ -149,6 +158,9 @@ public class CheckoutController {
             }
         }
 
+        model.addAttribute("guest", guest);
+        model.addAttribute("guestName", guestName);
+        model.addAttribute("guestPhone", guestPhone);
         model.addAttribute("cart", view);
         model.addAttribute("branch", branch);
         model.addAttribute("bulk", bulk);
@@ -163,10 +175,10 @@ public class CheckoutController {
         model.addAttribute("preOrderHours", settings.getPreOrderMinHours());
         model.addAttribute("preOrderAmount", percentOf(view.getTotal(), settings.getPreOrderDiscountPercent()));
         model.addAttribute("bulkDepositPercent", settings.getBulkDepositPercent());
-        model.addAttribute("methods", PaymentMethod.values());
+        model.addAttribute("methods", PaymentMethod.availableMethods());
         model.addAttribute("method", method);
         model.addAttribute("cashBlockedReason", cashBlockedReason);
-        model.addAttribute("newCustomer", customer.getCompletedOrders() == 0);
+        model.addAttribute("newCustomer", !guest && customer.getCompletedOrders() == 0);
         model.addAttribute("cashLimit", settings.getNewCustomerCashLimit());
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("voucherDiscount", voucherDiscount);
@@ -195,6 +207,7 @@ public class CheckoutController {
         }
 
         Cart cart = getCart(session);
+        form.setPaymentMethod(PaymentMethod.normalize(form.getPaymentMethod()));
         Order order;
         try {
             order = orderService.checkout(customer, cart, form);
@@ -203,6 +216,9 @@ public class CheckoutController {
             return backToForm(form, redirect);
         }
 
+        if (customer == null) {
+            rememberGuestOrder(session, order.getOrderId());
+        }
         session.setAttribute(LAST_KEY, form.getCheckoutToken() + ":" + order.getOrderId());
         cart.clear();
 
@@ -247,7 +263,32 @@ public class CheckoutController {
         if (form.getNote() != null && !form.getNote().isBlank()) {
             redirect.addAttribute("note", form.getNote());
         }
+        if (form.getGuestName() != null && !form.getGuestName().isBlank()) {
+            redirect.addAttribute("guestName", form.getGuestName());
+        }
+        if (form.getGuestPhone() != null && !form.getGuestPhone().isBlank()) {
+            redirect.addAttribute("guestPhone", form.getGuestPhone());
+        }
         return "redirect:/checkout";
+    }
+
+    @SuppressWarnings("unchecked")
+    private static void rememberGuestOrder(HttpSession session, Integer orderId) {
+        if (orderId == null) {
+            return;
+        }
+        Object existing = session.getAttribute(GUEST_ORDERS_KEY);
+        Set<Integer> ids = existing instanceof Set<?> set ? (Set<Integer>) set : new HashSet<>();
+        ids.add(orderId);
+        session.setAttribute(GUEST_ORDERS_KEY, ids);
+    }
+
+    public static boolean isGuestOrderOwner(HttpSession session, Integer orderId) {
+        if (session == null || orderId == null) {
+            return false;
+        }
+        Object existing = session.getAttribute(GUEST_ORDERS_KEY);
+        return existing instanceof Set<?> set && set.contains(orderId);
     }
 
     private static String newToken(HttpSession session) {

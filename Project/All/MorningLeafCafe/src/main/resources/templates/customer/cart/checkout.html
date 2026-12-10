@@ -28,8 +28,41 @@
         <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
         <input type="hidden" name="pickupDate" th:value="${day}">
 
-        <!-- ================= Left: day, slot, payment, note ================= -->
+        <!-- ================= Left: guest info, day, slot, payment, note ================= -->
         <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
+
+            <!-- Guest Contact Details (only when ordering without an account) -->
+            <article th:if="${guest}" class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <h2 class="font-title text-title-lg text-on-surface">Contact details (Guest)</h2>
+                    <a th:href="@{/login}" class="font-label text-label-md text-primary hover:underline">
+                        Have an account? Sign in &rarr;
+                    </a>
+                </div>
+                <p class="font-body text-body-sm text-on-surface-variant">
+                    Ordering without an account uses <strong>Bank Transfer QR</strong> payment. Enter your name and phone so our branch can hand over your pickup.
+                </p>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                    <div>
+                        <label for="guestName" class="block font-label text-label-md text-on-surface mb-1">
+                            Full Name <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="guestName" name="guestName" type="text" required maxlength="100"
+                               th:value="${guestName}" placeholder="e.g. Nguyen Van A"
+                               class="form-input rounded-lg w-full"/>
+                    </div>
+                    <div>
+                        <label for="guestPhone" class="block font-label text-label-md text-on-surface mb-1">
+                            Phone Number <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <input id="guestPhone" name="guestPhone" type="tel" required maxlength="11"
+                               pattern="^0\d{9,10}$"
+                               title="Phone must start with 0 and have 10-11 digits"
+                               th:value="${guestPhone}" placeholder="0901234567"
+                               class="form-input rounded-lg w-full"/>
+                    </div>
+                </div>
+            </article>
 
             <!-- 1. Pickup day (next 14 days) -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
@@ -85,7 +118,7 @@
             <!-- 3. Payment method -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
                 <h2 class="font-title text-title-lg text-on-surface">3. Payment method</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-3 gap-gutter-sm" role="radiogroup" aria-label="Payment method">
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Payment method">
                     <label th:each="m : ${methods}"
                            th:with="blocked=${m.name() == 'CASH' and cashBlockedReason != null}"
                            class="flex flex-col gap-1 rounded-xl border px-4 py-3 transition-colors duration-state-change"
@@ -94,12 +127,12 @@
                                th:checked="${m == method}" th:disabled="${blocked}" required>
                         <span class="flex items-center gap-2 font-title text-title-md">
                             <span class="material-symbols-outlined" aria-hidden="true"
-                                  th:text="${m.name() == 'CASH'} ? 'payments' : (${m.name() == 'BANK_TRANSFER'} ? 'account_balance' : 'qr_code_2')">payments</span>
-                            <span th:text="${m.name() == 'CASH'} ? 'Cash' : (${m.name() == 'BANK_TRANSFER'} ? 'Bank QR' : 'E-Wallet QR')">Cash</span>
+                                  th:text="${m.name() == 'CASH'} ? 'payments' : 'qr_code_2'">payments</span>
+                            <span th:text="${m.name() == 'CASH'} ? 'Cash' : 'Bank Transfer QR'">Cash</span>
                         </span>
                         <span class="font-body text-label-sm"
                               th:classappend="${blocked} ? 'text-error' : 'text-on-surface-variant'"
-                              th:text="${blocked} ? ${cashBlockedReason} : (${m.name() == 'CASH'} ? 'Pay at the counter' : 'QR Payment right after ordering')">Pay at the counter</span>
+                              th:text="${blocked} ? ${cashBlockedReason} : (${m.name() == 'CASH'} ? 'Pay at the counter' : 'VietQR for banks & e-wallets right after ordering')">Pay at the counter</span>
                     </label>
                 </div>
                 <p th:if="${newCustomer and cashBlockedReason == null}" class="font-body text-label-sm text-on-surface-variant">
@@ -136,8 +169,8 @@
                     </div>
                 </div>
 
-                <!-- Voucher (BR33) -->
-                <div class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+                <!-- Voucher (BR33, registered customers only) -->
+                <div th:if="${!guest}" class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
                     <label for="voucherCode" class="font-label text-label-md text-on-surface-variant">Voucher code</label>
                     <div class="flex gap-2">
                         <input id="voucherCode" name="voucherCode" type="text" maxlength="50" th:value="${voucherCode}"
@@ -151,6 +184,9 @@
                     <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher expired</p>
                     <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary"
                        th:text="'Voucher applied: −' + ${@fmt.vnd(voucherDiscount)}">Voucher applied</p>
+                </div>
+                <div th:if="${guest}" class="pt-3 border-t border-outline-variant font-body text-label-sm text-on-surface-variant">
+                    <a th:href="@{/login}" class="text-primary font-label hover:underline">Sign in</a> to apply vouchers or pay with cash.
                 </div>
 
                 <!-- Totals (recalculated on the server when the order is placed, BR13) -->
@@ -244,20 +280,31 @@
                 if (slot && !day) params.set('slotId', slot.value);
                 var method = selected('paymentMethod');
                 if (method) params.set('paymentMethod', method.value);
-                var code = document.getElementById('voucherCode').value.trim();
+                var voucherInput = document.getElementById('voucherCode');
+                var code = voucherInput ? voucherInput.value.trim() : '';
                 if (code) params.set('voucher', code);
                 var note = document.getElementById('note').value.trim();
                 if (note) params.set('note', note);
+                var guestNameInput = document.getElementById('guestName');
+                if (guestNameInput && guestNameInput.value.trim()) params.set('guestName', guestNameInput.value.trim());
+                var guestPhoneInput = document.getElementById('guestPhone');
+                if (guestPhoneInput && guestPhoneInput.value.trim()) params.set('guestPhone', guestPhoneInput.value.trim());
                 window.location = form.getAttribute('action') + '?' + params.toString();
             }
 
             document.querySelectorAll('.js-day').forEach(function (btn) {
                 btn.addEventListener('click', function () { reload(btn.getAttribute('data-day')); });
             });
-            document.getElementById('apply-voucher').addEventListener('click', function () { reload(null); });
-            document.getElementById('voucherCode').addEventListener('keydown', function (e) {
-                if (e.key === 'Enter') { e.preventDefault(); reload(null); }
-            });
+            var applyVoucherBtn = document.getElementById('apply-voucher');
+            if (applyVoucherBtn) {
+                applyVoucherBtn.addEventListener('click', function () { reload(null); });
+            }
+            var voucherCodeEl = document.getElementById('voucherCode');
+            if (voucherCodeEl) {
+                voucherCodeEl.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter') { e.preventDefault(); reload(null); }
+                });
+            }
             form.querySelectorAll('.js-slot, .js-method').forEach(function (el) {
                 el.addEventListener('change', refresh);
             });
