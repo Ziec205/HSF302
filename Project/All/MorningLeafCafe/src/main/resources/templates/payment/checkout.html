@@ -61,7 +61,7 @@
                     <span class="stat-value text-primary" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</span>
                 </div>
                 <div th:if="${payment != null and payment.paymentType.name() == 'DEPOSIT'}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Deposit to pay now (bulk order)</span>
+                    <span class="page-subtitle">Deposit to pay now (rest at pickup)</span>
                     <span class="money text-on-surface" th:text="${@fmt.vnd(payment.amount)}">70.000 ₫</span>
                 </div>
             </div>

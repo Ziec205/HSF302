@@ -299,15 +299,12 @@ public class OrderServiceImpl implements OrderService {
 
         BigDecimal subTotal = view.getTotal(); // after combo savings (BR15)
 
-        // 10) Payment method rules (S5, S6, 9.2).
+        // 10) Every online order is paid up front by QR: the full amount for small orders,
+        //     a deposit for larger ones (the rest is paid at the counter). Cash is for counter orders only.
         if (method == PaymentMethod.CASH) {
-            if (bulk) {
-                throw new BusinessException("Bulk orders need an online deposit, cash is not accepted");
-            }
-            if (owner.getNoShowCount() >= settings.getNoShowPrepayThreshold()) {
-                throw new BusinessException("Because of previous no-shows, please pay online for this order");
-            }
+            throw new BusinessException("Online orders are paid by Bank Transfer QR. Cash is only accepted for orders placed at the counter.");
         }
+        boolean deposit = bulk || settings.needsDeposit(quantity);
 
         // 11) Pre-order discount when placed far enough ahead (BR29).
         boolean preOrder = !promisedAt.isBefore(now.plusHours(settings.getPreOrderMinHours()));
@@ -327,13 +324,6 @@ public class OrderServiceImpl implements OrderService {
         }
 
         BigDecimal total = subTotal.subtract(preOrderDiscount).subtract(voucherDiscount).max(BigDecimal.ZERO);
-
-        // S6: a new customer may pay cash only for small orders.
-        if (method == PaymentMethod.CASH && owner.getCompletedOrders() == 0
-                && total.compareTo(settings.getNewCustomerCashLimit()) > 0) {
-            throw new BusinessException("For your first order, cash is only accepted up to "
-                    + settings.getNewCustomerCashLimit().toPlainString() + ". Please pay online.");
-        }
 
         // 13) Create the order.
         order.setCustomer(owner);
@@ -357,13 +347,14 @@ public class OrderServiceImpl implements OrderService {
         order.setPaymentMethod(method);
         order.setNote(dto.getNote());
         order.setStatus(bulk ? OrderStatus.AWAITING_APPROVAL : OrderStatus.PENDING);
-        order.setDepositRequired(bulk ? percentOf(total, settings.getBulkDepositPercent()) : BigDecimal.ZERO);
+        order.setDepositRequired(deposit ? percentOf(total, settings.getBulkDepositPercent()) : BigDecimal.ZERO);
 
-        BigDecimal dueOnline = bulk ? order.getDepositRequired() : (method == PaymentMethod.CASH ? BigDecimal.ZERO : total);
+        // Up to full-prepay-max-items items: 100% now. More: the deposit now, the rest at pickup.
+        BigDecimal dueOnline = deposit ? order.getDepositRequired() : total;
         if (dueOnline.signum() > 0) {
             Payment payment = new Payment();
             payment.setOrder(order);
-            payment.setPaymentType(bulk ? PaymentType.DEPOSIT : PaymentType.FULL);
+            payment.setPaymentType(deposit ? PaymentType.DEPOSIT : PaymentType.FULL);
             payment.setPaymentMethod(method);
             payment.setAmount(dueOnline);
             payment.setStatus(PaymentStatus.PENDING);
@@ -376,7 +367,7 @@ public class OrderServiceImpl implements OrderService {
         } else if (total.signum() == 0) {
             order.setPaymentStatus(OrderPaymentStatus.PAID); // fully covered by discounts
         } else {
-            order.setPaymentStatus(OrderPaymentStatus.UNPAID); // cash at the counter
+            order.setPaymentStatus(OrderPaymentStatus.UNPAID);
         }
 
         Order saved = orderRepository.save(order);
