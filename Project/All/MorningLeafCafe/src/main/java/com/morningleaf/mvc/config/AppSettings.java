@@ -1,16 +1,46 @@
 package com.morningleaf.mvc.config;
 
+import com.morningleaf.mvc.dto.setting.BusinessSettingsDTO;
+import com.morningleaf.mvc.service.setting.SettingService;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 
 /**
- * Business thresholds from application.properties (Business Plan 9.2 / 9.3),
- * kept as settings instead of hard-coded numbers.
+ * Business thresholds (Business Plan 9.2 / 9.3), kept as settings instead of hard-coded numbers.
+ * The business settings Admin edits at /admin/settings are read from the database first;
+ * application.properties is the fallback (and the only source for the technical ones).
  */
 @Component
 public class AppSettings {
+
+    private final ObjectProvider<SettingService> settingServiceProvider;
+
+    public AppSettings(ObjectProvider<SettingService> settingServiceProvider) {
+        this.settingServiceProvider = settingServiceProvider;
+    }
+
+    /** Admin-editable value when present, else the application.properties value. */
+    private int editable(String key, int fallback) {
+        SettingService service = settingServiceProvider.getIfAvailable();
+        return service == null ? fallback : service.getInt(key, fallback);
+    }
+
+    /** The application.properties values, used to fill keys missing from the database. */
+    public BusinessSettingsDTO fileDefaults() {
+        BusinessSettingsDTO d = new BusinessSettingsDTO();
+        d.setFullPrepayMaxItems(fullPrepayMaxItems);
+        d.setDepositPercent(bulkDepositPercent);
+        d.setBulkMinItems(normalMaxItems);
+        d.setBulkMinHoursAhead(bulkMinHoursAhead);
+        d.setPaymentHoldMinutes(paymentHoldMinutes);
+        d.setMaxActiveOrders(maxActiveOrders);
+        d.setFreeCancelHours(freeCancelHours);
+        d.setPreOrderDiscountPercent(preOrderDiscountPercent);
+        return d;
+    }
 
     @Value("${app.order.pre-order-min-hours}")
     private int preOrderMinHours;
@@ -73,7 +103,7 @@ public class AppSettings {
     private int checkoutRateWindowMinutes;
 
     public int getNormalMaxItems() {
-        return normalMaxItems;
+        return editable(SettingService.BULK_MIN_ITEMS, normalMaxItems);
     }
 
     public int getNormalMaxPerItem() {
@@ -81,7 +111,7 @@ public class AppSettings {
     }
 
     public int getMaxActiveOrders() {
-        return maxActiveOrders;
+        return editable(SettingService.MAX_ACTIVE_ORDERS, maxActiveOrders);
     }
 
     public int getMinMinutesBeforeSlot() {
@@ -93,25 +123,25 @@ public class AppSettings {
     }
 
     public int getBulkMinHoursAhead() {
-        return bulkMinHoursAhead;
+        return editable(SettingService.BULK_MIN_HOURS_AHEAD, bulkMinHoursAhead);
     }
 
     public int getBulkDepositPercent() {
-        return bulkDepositPercent;
+        return editable(SettingService.DEPOSIT_PERCENT, bulkDepositPercent);
     }
 
     /** Online orders with at most this many items are paid in full; larger ones pay a deposit. */
     public int getFullPrepayMaxItems() {
-        return fullPrepayMaxItems;
+        return editable(SettingService.FULL_PREPAY_MAX_ITEMS, fullPrepayMaxItems);
     }
 
     /** True when an order of this size pays a deposit instead of the full amount. */
     public boolean needsDeposit(int totalQuantity) {
-        return totalQuantity > fullPrepayMaxItems;
+        return totalQuantity > getFullPrepayMaxItems();
     }
 
     public int getPaymentHoldMinutes() {
-        return paymentHoldMinutes;
+        return editable(SettingService.PAYMENT_HOLD_MINUTES, paymentHoldMinutes);
     }
 
     public BigDecimal getNewCustomerCashLimit() {
@@ -139,7 +169,7 @@ public class AppSettings {
     }
 
     public int getPreOrderDiscountPercent() {
-        return preOrderDiscountPercent;
+        return editable(SettingService.PRE_ORDER_DISCOUNT_PERCENT, preOrderDiscountPercent);
     }
 
     public int getLateGraceMinutes() {
@@ -147,7 +177,7 @@ public class AppSettings {
     }
 
     public int getFreeCancelHours() {
-        return freeCancelHours;
+        return editable(SettingService.FREE_CANCEL_HOURS, freeCancelHours);
     }
 
     public int getRecurringGenerateDaysAhead() {

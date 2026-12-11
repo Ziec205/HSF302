@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Business Settings</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div>
+            <h1 class="page-title">Business Settings</h1>
+            <p class="page-subtitle">Adjust payment and order rules to fit the business. Changes apply to orders placed from now on; existing orders keep their amounts.</p>
+        </div>
+        <p class="cell-muted" th:if="${updatedAt != null}"
+           th:text="'Last changed ' + ${#temporals.format(updatedAt, 'dd/MM/yyyy HH:mm')} + (${updatedBy != null} ? ' by ' + ${updatedBy} : '')">Last changed 11/12/2026 09:00 by Admin</p>
+    </header>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+
+    <form th:action="@{/admin/settings}" th:object="${form}" method="post" novalidate class="flex flex-col gap-gutter-lg max-w-5xl">
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">payments</span> Payment & deposit
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="fullPrepayMaxItems" class="form-label">Full payment up to</label>
+                    <div class="flex items-center gap-2">
+                        <input id="fullPrepayMaxItems" type="number" step="1" th:field="*{fullPrepayMaxItems}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="fullPrepayMaxItems-hint">
+                        <span class="cell-muted whitespace-nowrap">items</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('fullPrepayMaxItems')}" th:errors="*{fullPrepayMaxItems}" class="field-error">Required</span>
+                    <span id="fullPrepayMaxItems-hint" class="form-hint">Orders with this many items or fewer are paid 100% by QR when placed.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="depositPercent" class="form-label">Deposit for larger orders</label>
+                    <div class="flex items-center gap-2">
+                        <input id="depositPercent" type="number" step="1" th:field="*{depositPercent}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="depositPercent-hint">
+                        <span class="cell-muted whitespace-nowrap">%</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('depositPercent')}" th:errors="*{depositPercent}" class="field-error">Required</span>
+                    <span id="depositPercent-hint" class="form-hint">Orders above the full-payment limit pay this share now and the rest at pickup.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="paymentHoldMinutes" class="form-label">Time to pay</label>
+                    <div class="flex items-center gap-2">
+                        <input id="paymentHoldMinutes" type="number" step="1" th:field="*{paymentHoldMinutes}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="paymentHoldMinutes-hint">
+                        <span class="cell-muted whitespace-nowrap">minutes</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('paymentHoldMinutes')}" th:errors="*{paymentHoldMinutes}" class="field-error">Required</span>
+                    <span id="paymentHoldMinutes-hint" class="form-hint">Unpaid QR orders are cancelled after this time and the slot is released.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">inventory_2</span> Bulk orders
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="bulkMinItems" class="form-label">Bulk order above</label>
+                    <div class="flex items-center gap-2">
+                        <input id="bulkMinItems" type="number" step="1" th:field="*{bulkMinItems}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="bulkMinItems-hint">
+                        <span class="cell-muted whitespace-nowrap">items</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('bulkMinItems')}" th:errors="*{bulkMinItems}" class="field-error">Required</span>
+                    <span id="bulkMinItems-hint" class="form-hint">Orders above this size become BULK and need Manager approval.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="bulkMinHoursAhead" class="form-label">Bulk notice</label>
+                    <div class="flex items-center gap-2">
+                        <input id="bulkMinHoursAhead" type="number" step="1" th:field="*{bulkMinHoursAhead}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="bulkMinHoursAhead-hint">
+                        <span class="cell-muted whitespace-nowrap">hours</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('bulkMinHoursAhead')}" th:errors="*{bulkMinHoursAhead}" class="field-error">Required</span>
+                    <span id="bulkMinHoursAhead-hint" class="form-hint">Bulk orders must be placed at least this long before pickup.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">tune</span> Customer limits &amp; rewards
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="maxActiveOrders" class="form-label">Open orders per customer</label>
+                    <div class="flex items-center gap-2">
+                        <input id="maxActiveOrders" type="number" step="1" th:field="*{maxActiveOrders}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="maxActiveOrders-hint">
+                        <span class="cell-muted whitespace-nowrap">orders</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('maxActiveOrders')}" th:errors="*{maxActiveOrders}" class="field-error">Required</span>
+                    <span id="maxActiveOrders-hint" class="form-hint">How many unfinished orders one customer may have at the same time.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="freeCancelHours" class="form-label">Free cancellation until</label>
+                    <div class="flex items-center gap-2">
+                        <input id="freeCancelHours" type="number" step="1" th:field="*{freeCancelHours}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="freeCancelHours-hint">
+                        <span class="cell-muted whitespace-nowrap">hours before pickup</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('freeCancelHours')}" th:errors="*{freeCancelHours}" class="field-error">Required</span>
+                    <span id="freeCancelHours-hint" class="form-hint">Later cancellations keep the deposit.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="preOrderDiscountPercent" class="form-label">Pre-order discount</label>
+                    <div class="flex items-center gap-2">
+                        <input id="preOrderDiscountPercent" type="number" step="1" th:field="*{preOrderDiscountPercent}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="preOrderDiscountPercent-hint">
+                        <span class="cell-muted whitespace-nowrap">%</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('preOrderDiscountPercent')}" th:errors="*{preOrderDiscountPercent}" class="field-error">Required</span>
+                    <span id="preOrderDiscountPercent-hint" class="form-hint">Discount for orders placed at least 24 hours before pickup (0 = none).</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <a th:href="@{/admin/settings}" class="btn btn-secondary">Reset</a>
+            <button type="submit" class="btn btn-primary">Save Settings</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>
