@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.service.impl.voucher;
 
+import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
 import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
@@ -27,9 +28,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
@@ -266,6 +269,93 @@ public class VoucherServiceImpl implements VoucherService {
             }
         }
         return wallet;
+    }
+
+    @Override
+    public List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal) {
+        if (customer == null) {
+            return List.of();
+        }
+        LocalDateTime now = LocalDateTime.now();
+        BigDecimal safeSubTotal = subTotal == null ? BigDecimal.ZERO : subTotal;
+
+        // Collect eligible/near-eligible vouchers deduplicated by voucherId (personal wallet + public promos).
+        Map<Integer, CheckoutVoucherDTO> byVoucherId = new LinkedHashMap<>();
+
+        // 1) Personal vouchers currently AVAILABLE in customer's wallet
+        for (CustomerVoucher cv : findWallet(customer)) {
+            Voucher v = cv.getVoucher();
+            if (v == null || byVoucherId.containsKey(v.getVoucherId())) {
+                continue;
+            }
+            if (!isUsableForCustomerAndBranch(v, customer, branch, now)) {
+                continue;
+            }
+            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, cv.getExpiresAt(), safeSubTotal));
+        }
+
+        // 2) Active PUBLIC vouchers applicable to this branch & customer
+        for (Voucher v : voucherRepository.findAllByOrderByCreatedAtDesc()) {
+            if (v.getVoucherType() != VoucherType.PUBLIC || byVoucherId.containsKey(v.getVoucherId())) {
+                continue;
+            }
+            if (!isUsableForCustomerAndBranch(v, customer, branch, now)) {
+                continue;
+            }
+            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, v.getEndAt(), safeSubTotal));
+        }
+
+        return byVoucherId.values().stream()
+                .sorted((a, b) -> {
+                    int eligCmp = Boolean.compare(b.isEligible(), a.isEligible());
+                    if (eligCmp != 0) {
+                        return eligCmp;
+                    }
+                    int discCmp = b.getEstimatedDiscount().compareTo(a.getEstimatedDiscount());
+                    if (discCmp != 0) {
+                        return discCmp;
+                    }
+                    if (a.getExpiresAt() == null && b.getExpiresAt() == null) {
+                        return 0;
+                    }
+                    if (a.getExpiresAt() == null) {
+                        return 1;
+                    }
+                    if (b.getExpiresAt() == null) {
+                        return -1;
+                    }
+                    return a.getExpiresAt().compareTo(b.getExpiresAt());
+                })
+                .toList();
+    }
+
+    private boolean isUsableForCustomerAndBranch(Voucher v, Account customer, Branch branch, LocalDateTime now) {
+        if (!v.isActive()) {
+            return false;
+        }
+        if (v.getStartAt() != null && now.isBefore(v.getStartAt())) {
+            return false;
+        }
+        if (v.getEndAt() != null && now.isAfter(v.getEndAt())) {
+            return false;
+        }
+        if (v.getBranch() != null
+                && (branch == null || !Objects.equals(branch.getBranchId(), v.getBranch().getBranchId()))) {
+            return false;
+        }
+        if (v.getUsageLimit() != null && v.getUsedCount() >= v.getUsageLimit()) {
+            return false;
+        }
+        long customerUses = voucherRepository.countUsesByCustomer(v, customer);
+        return customerUses < v.getPerCustomerLimit();
+    }
+
+    private CheckoutVoucherDTO buildCheckoutVoucher(Voucher v, LocalDateTime expiresAt, BigDecimal subTotal) {
+        BigDecimal minOrder = v.getMinOrderAmount() == null ? BigDecimal.ZERO : v.getMinOrderAmount();
+        boolean eligible = subTotal.compareTo(minOrder) >= 0;
+        BigDecimal amountShort = eligible ? BigDecimal.ZERO : minOrder.subtract(subTotal);
+        BigDecimal estimated = eligible ? discountFor(v, subTotal) : BigDecimal.ZERO;
+        return CheckoutVoucherDTO.of(v, expiresAt, estimated, eligible, amountShort);
     }
 
     @Override

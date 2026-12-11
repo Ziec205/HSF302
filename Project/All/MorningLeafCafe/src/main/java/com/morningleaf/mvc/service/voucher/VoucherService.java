@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.service.voucher;
 
+import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
 import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
@@ -36,6 +37,9 @@ public interface VoucherService {
 
     /** P10: every voucher in the customer's wallet (available, used, expired), newest first. */
     List<WalletVoucherDTO> findWalletHistory(Account customer);
+
+    /** Vouchers (personal wallet + active public promos) the customer can see and pick at checkout. */
+    List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal);
 
     /** Validates code for this customer, branch and sub total; throws BusinessException with the reason. */
     Voucher validate(Account customer, String code, Branch branch, BigDecimal subTotal);
