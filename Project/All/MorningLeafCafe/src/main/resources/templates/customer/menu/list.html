@@ -1,168 +1,184 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/customer}">
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+    layout:decorate="~{layouts/customer}">
+
 <head>
     <meta charset="UTF-8">
     <title>Menu</title>
 </head>
+
 <body>
-<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
-    <div th:if="${noBranch}" class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
-        <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">storefront</span>
-        <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface mt-2">No branch is open right now</h1>
-        <p class="font-body text-body-md text-on-surface-variant mt-1">Please come back a little later.</p>
-    </div>
-
-    <th:block th:unless="${noBranch}">
-        <!-- Title, pickup day and branch pills -->
-        <section class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-8">
-            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
-                <div class="flex flex-col gap-2">
-                    <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface"
-                        th:text="${branch.branchName}">Branch name</h1>
-                    <p class="font-body text-body-md text-on-surface-variant">
-                        <span th:text="${branch.address}">Address</span>
-                        <span aria-hidden="true"> • </span>
-                        <span th:text="${branchHours}">07:00 AM - 05:00 PM</span>
-                    </p>
-                </div>
-
-                <!-- Pickup day: GET form, keeps the branch and the tab -->
-                <form th:action="@{/menu}" method="get" class="flex items-end gap-gutter-sm">
-                    <input type="hidden" name="branchId" th:value="${branch.branchId}">
-                    <input type="hidden" name="tab" th:value="${tab}">
-                    <div class="flex flex-col gap-1">
-                        <label for="pickup-day" class="font-label text-label-md text-on-surface-variant">Pickup day</label>
-                        <select id="pickup-day" name="day" onchange="this.form.submit()"
-                                class="rounded-full bg-surface border border-outline-variant px-4 py-2.5 font-label text-label-lg text-on-surface focus:border-primary focus:ring-primary">
-                            <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
-                                    th:text="${d == today} ? 'Today' : ${#temporals.format(d, 'EEE dd/MM')}">Today</option>
-                        </select>
-                    </div>
-                    <button type="submit"
-                            class="inline-flex items-center px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
-                        View
-                    </button>
-                </form>
-            </div>
-
-            <!-- Branch pills (open branches only) -->
-            <div class="mt-gutter-lg pt-gutter-md border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm"
-                 role="group" aria-label="Branch switcher">
-                <span class="font-label text-label-md text-on-surface-variant mr-2">Branch:</span>
-                <a th:each="b : ${branches}"
-                   th:href="@{/menu(branchId=${b.branchId}, tab=${tab}, day=${day})}"
-                   th:classappend="${b.branchId == branch.branchId} ? 'bg-primary text-on-primary' : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-sage-mint hover:text-on-surface'"
-                   th:attr="aria-current=${b.branchId == branch.branchId} ? 'page' : null"
-                   class="inline-flex items-center gap-2 px-4 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change">
-                    <span class="w-2 h-2 rounded-full"
-                          th:classappend="${b.branchId == branch.branchId} ? 'bg-lime-yellow' : 'bg-primary'" aria-hidden="true"></span>
-                    <span th:text="${b.branchName}">Branch</span>
-                </a>
-            </div>
-        </section>
-
-        <!-- Branch not taking orders (paused or closed): no menu to order from -->
-        <div th:unless="${branchOpen}" role="status"
-             class="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-5">
-            <span class="material-symbols-outlined text-warning" aria-hidden="true">schedule</span>
-            <p class="font-body text-body-md text-on-surface">
-                <strong th:text="${branchClosedForGood} ? 'This branch is closed.' : 'Temporarily closed.'">Temporarily closed.</strong>
-                <span>It is not taking new orders. Please choose another branch above.</span>
-            </p>
+    <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+        <div th:if="${noBranch}"
+            class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
+            <span class="material-symbols-outlined text-headline-lg text-on-surface-variant"
+                aria-hidden="true">storefront</span>
+            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface mt-2">No branch is open right
+                now</h1>
+            <p class="font-body text-body-md text-on-surface-variant mt-1">Please come back a little later.</p>
         </div>
 
-        <!-- Tabs -->
-        <section th:if="${branchOpen}" class="flex flex-col gap-gutter-lg">
-            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
-                <nav aria-label="Menu categories"
-                     class="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-full bg-surface-container-low border border-outline-variant">
-                    <a th:each="t : ${tabs}"
-                       th:href="@{/menu(branchId=${branch.branchId}, tab=${t}, day=${day})}"
-                       th:text="${t == 'ALL'} ? 'All Menu' : (${t == 'FOOD'} ? 'Food' : (${t == 'DRINK'} ? 'Drinks' : 'Combos'))"
-                       th:classappend="${t == tab} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
-                       th:attr="aria-current=${t == tab} ? 'page' : null"
-                       class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change">All Menu</a>
-                </nav>
-                <p class="font-body text-body-md text-on-surface-variant">
-                    Showing <span th:text="${#lists.size(entries)}">0</span> items for
-                    <strong class="text-on-surface font-semibold"
-                            th:text="${day == today} ? 'today' : ${#temporals.format(day, 'EEEE dd/MM')}">today</strong>
+        <th:block th:unless="${noBranch}">
+            <!-- Title, pickup day and branch pills -->
+            <section class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-8">
+                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-gutter-lg">
+                    <div class="flex flex-col gap-2">
+                        <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface"
+                            th:text="${branch.branchName}">Branch name</h1>
+                        <p class="font-body text-body-md text-on-surface-variant">
+                            <span th:text="${branch.address}">Address</span>
+                            <span aria-hidden="true"> • </span>
+                            <span th:text="${branchHours}">07:00 AM - 05:00 PM</span>
+                        </p>
+                    </div>
+
+                    <!-- Pickup day: GET form, keeps the branch and the tab -->
+                    <form th:action="@{/menu}" method="get" class="flex items-end gap-gutter-sm">
+                        <input type="hidden" name="branchId" th:value="${branch.branchId}">
+                        <input type="hidden" name="tab" th:value="${tab}">
+                        <div class="flex flex-col gap-1">
+                            <label for="pickup-day" class="font-label text-label-md text-on-surface-variant">Pickup
+                                day</label>
+                            <select id="pickup-day" name="day" onchange="this.form.submit()"
+                                class="rounded-full bg-surface border border-outline-variant px-4 py-2.5 font-label text-label-lg text-on-surface focus:border-primary focus:ring-primary">
+                                <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
+                                    th:text="${d == today} ? 'Today' : ${#temporals.format(d, 'EEE dd/MM')}">Today
+                                </option>
+                            </select>
+                        </div>
+                        <button type="submit"
+                            class="inline-flex items-center px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
+                            View
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Branch pills (open branches only) -->
+                <div class="mt-gutter-lg pt-gutter-md border-t border-outline-variant flex flex-wrap items-center gap-gutter-sm"
+                    role="group" aria-label="Branch switcher">
+                    <span class="font-label text-label-md text-on-surface-variant mr-2">Branch:</span>
+                    <a th:each="b : ${branches}" th:href="@{/menu(branchId=${b.branchId}, tab=${tab}, day=${day})}"
+                        th:classappend="${b.branchId == branch.branchId} ? 'bg-primary text-on-primary' : 'bg-surface border border-outline-variant text-on-surface-variant hover:border-sage-mint hover:text-on-surface'"
+                        th:attr="aria-current=${b.branchId == branch.branchId} ? 'page' : null"
+                        class="inline-flex items-center gap-2 px-4 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change">
+                        <span class="w-2 h-2 rounded-full"
+                            th:classappend="${b.branchId == branch.branchId} ? 'bg-lime-yellow' : 'bg-primary'"
+                            aria-hidden="true"></span>
+                        <span th:text="${b.branchName}">Branch</span>
+                    </a>
+                </div>
+            </section>
+
+            <!-- Branch not taking orders (paused or closed): no menu to order from -->
+            <div th:unless="${branchOpen}" role="status"
+                class="flex items-center gap-3 rounded-xl border border-outline-variant bg-surface-container-low p-5">
+                <span class="material-symbols-outlined text-warning" aria-hidden="true">schedule</span>
+                <p class="font-body text-body-md text-on-surface">
+                    <strong
+                        th:text="${branchClosedForGood} ? 'This branch is closed.' : 'Temporarily closed.'">Temporarily
+                        closed.</strong>
+                    <span>It is not taking new orders. Please choose another branch above.</span>
                 </p>
             </div>
 
-            <!-- Empty tab -->
-            <p th:if="${#lists.isEmpty(entries)}"
-               class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
-                Nothing in this category at this branch yet.
-            </p>
+            <!-- Tabs -->
+            <section th:if="${branchOpen}" class="flex flex-col gap-gutter-lg">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-gutter-md">
+                    <nav aria-label="Menu categories"
+                        class="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-full bg-surface-container-low border border-outline-variant">
+                        <a th:each="t : ${tabs}" th:href="@{/menu(branchId=${branch.branchId}, tab=${t}, day=${day})}"
+                            th:text="${t == 'ALL'} ? 'All Menu' : (${t == 'FOOD'} ? 'Food' : (${t == 'DRINK'} ? 'Drinks' : 'Combos'))"
+                            th:classappend="${t == tab} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:text-on-surface'"
+                            th:attr="aria-current=${t == tab} ? 'page' : null"
+                            class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change">All
+                            Menu</a>
+                    </nav>
+                    <p class="font-body text-body-md text-on-surface-variant">
+                        Showing <span th:text="${#lists.size(entries)}">0</span> items for
+                        <strong class="text-on-surface font-semibold"
+                            th:text="${day == today} ? 'today' : ${#temporals.format(day, 'EEEE dd/MM')}">today</strong>
+                    </p>
+                </div>
 
-            <!-- Cards -->
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
-                <article th:each="e : ${entries}"
-                         th:classappend="${e.available} ? 'hover:border-sage-mint' : ''"
-                         class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md transition-colors duration-state-change h-full">
-                    <div class="flex flex-col gap-gutter-md">
-                        <div class="rounded-md overflow-hidden bg-surface-container-low h-48 flex items-center justify-center">
-                            <img th:if="${e.imageUrl != null}" th:src="@{${e.imageUrl}}" th:alt="${e.name}"
-                                 class="w-full h-48 object-cover">
-                            <span th:unless="${e.imageUrl != null}" class="material-symbols-outlined text-headline-lg text-on-surface-variant"
-                                  th:text="${e.combo} ? 'lunch_dining' : 'local_cafe'" aria-hidden="true">local_cafe</span>
-                        </div>
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <span th:if="${e.combo}"
-                                      class="inline-block px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-1.5"
-                                      th:text="'Combo • Save ' + ${@fmt.vnd(e.saving)}">Combo • Save 10.000 ₫</span>
-                                <h2 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Name</h2>
-                                <p class="font-body text-body-md text-on-surface-variant mt-1" th:text="${e.description}">Description</p>
-                                <p th:if="${e.combo}" class="font-body text-label-sm text-on-surface-variant mt-1"
-                                   th:text="${#strings.listJoin(e.includes, ', ')}">2 x Banh mi, 1 x Coffee</p>
+                <!-- Empty tab -->
+                <p th:if="${#lists.isEmpty(entries)}"
+                    class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
+                    Nothing in this category at this branch yet.
+                </p>
+
+                <!-- Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-gutter-lg items-stretch">
+                    <article th:each="e : ${entries}" th:classappend="${e.available} ? 'hover:border-sage-mint' : ''"
+                        class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md transition-colors duration-state-change h-full">
+                        <div class="flex flex-col gap-gutter-md">
+                            <div
+                                class="rounded-md overflow-hidden bg-surface-container-low h-48 flex items-center justify-center">
+                                <img th:if="${e.imageUrl != null}" th:src="@{${e.imageUrl}}" th:alt="${e.name}"
+                                    class="w-full h-48 object-cover">
+                                <span th:unless="${e.imageUrl != null}"
+                                    class="material-symbols-outlined text-headline-lg text-on-surface-variant"
+                                    th:text="${e.combo} ? 'lunch_dining' : 'local_cafe'"
+                                    aria-hidden="true">local_cafe</span>
                             </div>
-                            <div class="flex flex-col items-end shrink-0">
-                                <span class="font-mono text-mono-md tabular-nums"
-                                      th:classappend="${e.available} ? 'text-primary' : 'text-on-surface-variant'"
-                                      th:text="${@fmt.vnd(e.price)}">45.000 ₫</span>
-                                <span th:if="${e.combo}" class="font-mono text-label-sm text-on-surface-variant line-through tabular-nums"
-                                      th:text="${@fmt.vnd(e.originalPrice)}">55.000 ₫</span>
+                            <div class="flex items-start justify-between gap-3">
+                                <div>
+                                    <span th:if="${e.combo}"
+                                        class="inline-block px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-1.5"
+                                        th:text="'Combo • Save ' + ${@fmt.vnd(e.saving)}">Combo • Save 10.000 ₫</span>
+                                    <h2 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Name</h2>
+                                    <p class="font-body text-body-md text-on-surface-variant mt-1"
+                                        th:text="${e.description}">Description</p>
+                                    <p th:if="${e.combo}" class="font-body text-label-sm text-on-surface-variant mt-1"
+                                        th:text="${#strings.listJoin(e.includes, ', ')}">2 x Banh mi, 1 x Coffee</p>
+                                </div>
+                                <div class="flex flex-col items-end shrink-0">
+                                    <span class="font-mono text-mono-md tabular-nums"
+                                        th:classappend="${e.available} ? 'text-primary' : 'text-on-surface-variant'"
+                                        th:text="${@fmt.vnd(e.price)}">45.000 ₫</span>
+                                    <span th:if="${e.combo}"
+                                        class="font-mono text-label-sm text-on-surface-variant line-through tabular-nums"
+                                        th:text="${@fmt.vnd(e.originalPrice)}">55.000 ₫</span>
+                                </div>
                             </div>
                         </div>
-                    </div>
 
-                    <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
-                        <span th:if="${e.available}" role="status"
-                              class="inline-flex items-center px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md"
-                              th:text="${e.remaining} + ' left'">12 left</span>
-                        <span th:unless="${e.available}" role="status"
-                              class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">Sold out</span>
+                        <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+                            <span th:if="${e.available}" role="status"
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md"
+                                th:text="${e.remaining} + ' left'">12 left</span>
+                            <span th:unless="${e.available}" role="status"
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">Sold
+                                out</span>
 
-                        <div class="flex items-center gap-2">
-                            <a th:href="${e.combo} ? @{/combos/{id}(id=${e.id}, branchId=${branch.branchId})} : @{/items/{id}(id=${e.id}, branchId=${branch.branchId})}"
-                               class="inline-flex items-center justify-center px-3.5 py-2 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
-                                Details
-                            </a>
-                            <!-- Order Now: the cart (P7) checks everything again on the server -->
-                            <form th:if="${e.available}" th:action="@{/cart/add}" method="post">
-                                <input type="hidden" name="branchId" th:value="${branch.branchId}">
-                                <input type="hidden" name="type" th:value="${e.type}">
-                                <input type="hidden" name="refId" th:value="${e.id}">
-                                <input type="hidden" name="quantity" value="1">
-                                <input type="hidden" name="tab" th:value="${tab}">
-                                <input type="hidden" name="day" th:value="${day}">
-                                <button type="submit"
+                            <div class="flex items-center gap-2">
+                                <a th:href="${e.combo} ? @{/combos/{id}(id=${e.id}, branchId=${branch.branchId})} : @{/items/{id}(id=${e.id}, branchId=${branch.branchId})}"
+                                    class="inline-flex items-center justify-center px-3.5 py-2 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
+                                    Details
+                                </a>
+                                <!-- Add to cart: the cart (P7) checks everything again on the server -->
+                                <form th:if="${e.available}" th:action="@{/cart/add}" method="post">
+                                    <input type="hidden" name="branchId" th:value="${branch.branchId}">
+                                    <input type="hidden" name="type" th:value="${e.type}">
+                                    <input type="hidden" name="refId" th:value="${e.id}">
+                                    <input type="hidden" name="quantity" value="1">
+                                    <input type="hidden" name="tab" th:value="${tab}">
+                                    <input type="hidden" name="day" th:value="${day}">
+                                    <button type="submit"
                                         class="inline-flex items-center justify-center px-5 py-2 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
-                                    Order Now
-                                </button>
-                            </form>
-                            <button th:unless="${e.available}" type="button" disabled
+                                        Add to cart
+                                    </button>
+                                </form>
+                                <button th:unless="${e.available}" type="button" disabled
                                     class="inline-flex items-center justify-center px-5 py-2 rounded-full bg-surface-container text-on-surface-variant font-label text-label-lg cursor-not-allowed">
-                                Unavailable
-                            </button>
-                        </div>
-                    </footer>
-                </article>
-            </div>
-        </section>
-    </th:block>
-</section>
+                                    Unavailable
+                                </button>
+                            </div>
+                        </footer>
+                    </article>
+                </div>
+            </section>
+        </th:block>
+    </section>
 </body>
+
 </html>

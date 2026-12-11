@@ -1,161 +1,193 @@
 <!DOCTYPE html>
 <html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-      layout:decorate="~{layouts/customer}">
+    layout:decorate="~{layouts/customer}">
+
 <head>
     <title>Homepage</title>
 </head>
+
 <body>
-<section layout:fragment="content" class="flex flex-col gap-section">
-    <!-- Hero Section -->
-    <section>
-        <div class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-            <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
-                <div class="flex items-center gap-gutter-sm">
-                    <span role="status" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label">
-                        <span class="material-symbols-outlined text-label-md" aria-hidden="true">wb_sunny</span>
-                        <span th:if="${openCount == 0}" class="text-label-md">No branch is taking orders right now</span>
-                        <span th:if="${openCount == 1}" class="text-label-md">Open at 1 Morning Branch</span>
-                        <span th:if="${openCount > 1}" class="text-label-md"
-                              th:text="'Open Across ' + ${openCount} + ' Morning Branches'">Open Across 3 Morning Branches</span>
-                    </span>
-                </div>
-
-                <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-                    Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
-                </h1>
-
-                <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
-                    Pick your nearest Morning Leaf Branch, choose your Pickup Slot for fresh-baked combos or signature drinks, and pay in seconds with instant QR Payment.
-                </p>
-
-                <div class="flex flex-wrap items-center gap-gutter-md pt-1">
-                    <a th:href="@{/menu}" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
-                        <span class="text-label-lg">Browse Menu</span>
-                    </a>
-
-                    <a th:href="@{/cart}" class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
-                        <span class="text-label-lg">View Cart</span>
-                    </a>
-
-                    <a th:href="@{/orders}" class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-full text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change">
-                        <span class="text-label-lg">Check Orders</span>
-                    </a>
-                </div>
-            </div>
-
-            <div class="lg:col-span-6">
-                <!-- P3: scroll-scene.js swaps the photo for a 3D scene on wide screens (photo stays otherwise) -->
-                <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface h-72 md:h-96">
-                    <canvas id="scroll-scene" class="hidden w-full h-full" aria-hidden="true"></canvas>
-                    <img id="scroll-scene-fallback" src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
-                         alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
-                         class="w-full h-72 md:h-96 object-cover">
-                </div>
-            </div>
-        </div>
-    </section>
-
-    <!-- Quick Branch Selector: real branches, a click opens that branch's menu -->
-    <section>
-        <div class="mb-gutter-lg">
-            <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Quick Branch Selector</h2>
-            <p class="font-body text-body-md text-on-surface-variant">Pick a branch to see its menu, today's portions and pickup slots.</p>
-        </div>
-
-        <p th:if="${#lists.isEmpty(branches)}"
-           class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
-            No branches yet. Please check back soon.
-        </p>
-
-        <div th:unless="${#lists.isEmpty(branches)}" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-            <th:block th:each="b : ${branches}">
-                <!-- Open: the whole card is a link -->
-                <a th:if="${b.open}" th:href="@{/menu(branchId=${b.branchId})}"
-                   class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md hover:border-sage-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
-                    <div class="flex items-start justify-between gap-2">
-                        <div>
-                            <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
-                                <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
-                                Open for orders
-                            </span>
-                            <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning Leaf - District 1</h3>
-                        </div>
-                        <span class="material-symbols-outlined text-on-surface-variant text-title-lg" aria-hidden="true">arrow_forward</span>
+    <section layout:fragment="content" class="flex flex-col gap-section">
+        <!-- Hero Section -->
+        <section>
+            <div
+                class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
+                <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
+                    <div class="flex items-center gap-gutter-sm">
+                        <span role="status"
+                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label">
+                            <span class="material-symbols-outlined text-label-md" aria-hidden="true">wb_sunny</span>
+                            <span th:if="${openCount == 0}" class="text-label-md">No branch is taking orders right
+                                now</span>
+                            <span th:if="${openCount == 1}" class="text-label-md">Open at 1 Morning Branch</span>
+                            <span th:if="${openCount > 1}" class="text-label-md"
+                                th:text="'Open Across ' + ${openCount} + ' Morning Branches'">Open Across 3 Morning
+                                Branches</span>
+                        </span>
                     </div>
-                    <p class="font-body text-body-md text-on-surface-variant text-balance"
-                       th:text="${b.address} + ' • ' + ${b.hoursLabel}">120 Le Loi • 06:30 AM – 02:00 PM</p>
+
+                    <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
+                        Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
+                    </h1>
+
+                    <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
+                        Pick your nearest Morning Leaf Branch, choose your Pickup Slot for fresh-baked combos or
+                        signature drinks, and pay in seconds with instant QR Payment.
+                    </p>
+
+                    <div class="flex flex-wrap items-center gap-gutter-md pt-1">
+                        <a th:href="@{/menu}"
+                            class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
+                            <span class="text-label-lg">Browse Menu</span>
+                        </a>
+
+                        <a th:href="@{/cart}"
+                            class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                            <span class="text-label-lg">View Cart</span>
+                        </a>
+
+                        <a th:href="@{/orders}"
+                            class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-full text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change">
+                            <span class="text-label-lg">Check Orders</span>
+                        </a>
+                    </div>
+                </div>
+
+                <div class="lg:col-span-6">
+                    <!-- P3: scroll-scene.js swaps the photo for a 3D scene on wide screens (photo stays otherwise) -->
+                    <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface h-72 md:h-96">
+                        <canvas id="scroll-scene" class="hidden w-full h-full" aria-hidden="true"></canvas>
+                        <img id="scroll-scene-fallback"
+                            src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
+                            alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
+                            class="w-full h-72 md:h-96 object-cover">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Quick Branch Selector: real branches, a click opens that branch's menu -->
+        <section>
+            <div class="mb-gutter-lg">
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Quick Branch
+                    Selector</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Pick a branch to see its menu, today's
+                    portions and pickup slots.</p>
+            </div>
+
+            <p th:if="${#lists.isEmpty(branches)}"
+                class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
+                No branches yet. Please check back soon.
+            </p>
+
+            <div th:unless="${#lists.isEmpty(branches)}"
+                class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                <th:block th:each="b : ${branches}">
+                    <!-- Open: the whole card is a link -->
+                    <a th:if="${b.open}" th:href="@{/menu(branchId=${b.branchId})}"
+                        class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md hover:border-sage-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
+                        <div class="flex items-start justify-between gap-2">
+                            <div>
+                                <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
+                                    <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
+                                    Open for orders
+                                </span>
+                                <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning
+                                    Leaf - District 1</h3>
+                            </div>
+                            <span class="material-symbols-outlined text-on-surface-variant text-title-lg"
+                                aria-hidden="true">arrow_forward</span>
+                        </div>
+                        <p class="font-body text-body-md text-on-surface-variant text-balance"
+                            th:text="${b.address} + ' • ' + ${b.hoursLabel}">120 Le Loi • 06:30 AM – 02:00 PM</p>
+                    </a>
+                    <!-- Temporarily closed: shown with a label, not clickable -->
+                    <div th:unless="${b.open}"
+                        class="bg-surface-container rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md h-full opacity-75">
+                        <div>
+                            <span
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-1">Temporarily
+                                closed</span>
+                            <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning Leaf
+                                - District 3</h3>
+                        </div>
+                        <p class="font-body text-body-md text-on-surface-variant text-balance"
+                            th:text="${b.address} + ' • ' + ${b.hoursLabel}">45 Vo Van Tan • 07:00 AM – 03:00 PM</p>
+                    </div>
+                </th:block>
+            </div>
+        </section>
+
+        <!-- Featured: hidden when no open branch has anything left today -->
+        <section th:unless="${#lists.isEmpty(featured)}">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
+                <div>
+                    <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Featured
+                        Morning Combos &amp; Drinks</h2>
+                    <p class="font-body text-body-md text-on-surface-variant"
+                        th:text="'Available today at ' + ${featuredBranch.branchName} + '.'">Available today at Morning
+                        Leaf - District 1.</p>
+                </div>
+                <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
+                    class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:text-forest-green">
+                    <span>View full branch menu</span>
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
                 </a>
-                <!-- Temporarily closed: shown with a label, not clickable -->
-                <div th:unless="${b.open}"
-                     class="bg-surface-container rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md h-full opacity-75">
-                    <div>
-                        <span class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-1">Temporarily closed</span>
-                        <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning Leaf - District 3</h3>
-                    </div>
-                    <p class="font-body text-body-md text-on-surface-variant text-balance"
-                       th:text="${b.address} + ' • ' + ${b.hoursLabel}">45 Vo Van Tan • 07:00 AM – 03:00 PM</p>
-                </div>
-            </th:block>
-        </div>
-    </section>
-
-    <!-- Featured: hidden when no open branch has anything left today -->
-    <section th:unless="${#lists.isEmpty(featured)}">
-        <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
-            <div>
-                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Featured Morning Combos &amp; Drinks</h2>
-                <p class="font-body text-body-md text-on-surface-variant"
-                   th:text="'Available today at ' + ${featuredBranch.branchName} + '.'">Available today at Morning Leaf - District 1.</p>
             </div>
-            <a th:href="@{/menu(branchId=${featuredBranch.branchId})}" class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:text-forest-green">
-                <span>View full branch menu</span>
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-            </a>
-        </div>
 
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-            <article th:each="e : ${featured}"
-                     class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
-                <div class="flex flex-col gap-gutter-md">
-                    <div class="rounded-md overflow-hidden bg-surface-container-low h-52 flex items-center justify-center">
-                        <img th:if="${e.imageUrl != null}" th:src="@{${e.imageUrl}}" th:alt="${e.name}" class="w-full h-52 object-cover">
-                        <span th:unless="${e.imageUrl != null}" class="material-symbols-outlined text-headline-lg text-on-surface-variant"
-                              th:text="${e.combo} ? 'lunch_dining' : 'local_cafe'" aria-hidden="true">local_cafe</span>
-                    </div>
-                    <div class="flex items-start justify-between gap-3">
-                        <div>
-                            <span class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2"
-                                  th:text="${e.combo} ? 'Morning Combo' : ${e.categoryName}">Coffee</span>
-                            <h3 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Sunrise Combo</h3>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
+                <article th:each="e : ${featured}"
+                    class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
+                    <div class="flex flex-col gap-gutter-md">
+                        <div
+                            class="rounded-md overflow-hidden bg-surface-container-low h-52 flex items-center justify-center">
+                            <img th:if="${e.imageUrl != null}" th:src="@{${e.imageUrl}}" th:alt="${e.name}"
+                                class="w-full h-52 object-cover">
+                            <span th:unless="${e.imageUrl != null}"
+                                class="material-symbols-outlined text-headline-lg text-on-surface-variant"
+                                th:text="${e.combo} ? 'lunch_dining' : 'local_cafe'"
+                                aria-hidden="true">local_cafe</span>
                         </div>
-                        <span class="font-mono text-mono-md text-primary tabular-nums shrink-0" th:text="${@fmt.vnd(e.price)}">85.000 ₫</span>
+                        <div class="flex items-start justify-between gap-3">
+                            <div>
+                                <span
+                                    class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2"
+                                    th:text="${e.combo} ? 'Morning Combo' : ${e.categoryName}">Coffee</span>
+                                <h3 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Sunrise Combo
+                                </h3>
+                            </div>
+                            <span class="font-mono text-mono-md text-primary tabular-nums shrink-0"
+                                th:text="${@fmt.vnd(e.price)}">85.000 ₫</span>
+                        </div>
+                        <p class="font-body text-body-md text-on-surface-variant text-pretty"
+                            th:text="${e.description}">Description</p>
                     </div>
-                    <p class="font-body text-body-md text-on-surface-variant text-pretty" th:text="${e.description}">Description</p>
-                </div>
-                <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
-                    <span class="font-label text-label-md text-primary" th:text="${e.remaining} + ' left today'">60 left today</span>
-                    <!-- Same POST as the menu's Order Now; the cart checks everything again -->
-                    <form th:action="@{/cart/add}" method="post">
-                        <input type="hidden" name="branchId" th:value="${featuredBranch.branchId}">
-                        <input type="hidden" name="type" th:value="${e.type}">
-                        <input type="hidden" name="refId" th:value="${e.id}">
-                        <input type="hidden" name="quantity" value="1">
-                        <button type="submit"
+                    <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
+                        <span class="font-label text-label-md text-primary" th:text="${e.remaining} + ' left today'">60
+                            left today</span>
+                        <!-- Same POST as the menu's Add to cart; the cart checks everything again -->
+                        <form th:action="@{/cart/add}" method="post">
+                            <input type="hidden" name="branchId" th:value="${featuredBranch.branchId}">
+                            <input type="hidden" name="type" th:value="${e.type}">
+                            <input type="hidden" name="refId" th:value="${e.id}">
+                            <input type="hidden" name="quantity" value="1">
+                            <button type="submit"
                                 class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
-                            <span class="text-label-lg">Order Now</span>
-                        </button>
-                    </form>
-                </footer>
-            </article>
-        </div>
+                                <span class="text-label-lg">Add to cart</span>
+                            </button>
+                        </form>
+                    </footer>
+                </article>
+            </div>
+        </section>
+
     </section>
 
-</section>
-
-<th:block layout:fragment="scripts">
-    <script type="module" th:src="@{/js/scroll-scene.js}"></script>
-</th:block>
+    <th:block layout:fragment="scripts">
+        <script type="module" th:src="@{/js/scroll-scene.js}"></script>
+    </th:block>
 </body>
+
 </html>
