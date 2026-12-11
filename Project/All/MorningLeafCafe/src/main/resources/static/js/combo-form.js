@@ -1,7 +1,7 @@
 (() => {
     const price = document.getElementById('comboPrice');
     const quantities = document.querySelectorAll('.combo-quantity');
-    const format = value => new Intl.NumberFormat('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(value);
+    const format = value => new Intl.NumberFormat('vi-VN', { maximumFractionDigits: 0 }).format(Math.round(value));
     function update() {
         const original = Array.from(quantities).reduce((sum, input) => sum + (Number(input.value) || 0) * Number(input.dataset.price), 0);
         document.getElementById('original-total').textContent = format(original);
