@@ -1,11 +1,13 @@
 package com.morningleaf.mvc.dto.voucher;
 
 import com.morningleaf.mvc.entity.voucher.DiscountType;
+import com.morningleaf.mvc.entity.voucher.Voucher;
 import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.voucher.VoucherType;
 import jakarta.validation.constraints.*;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+import java.util.Locale;
 import org.springframework.format.annotation.DateTimeFormat;
 
 /** Create / edit a voucher (Admin, F-AD09). */
@@ -198,5 +200,57 @@ public class VoucherDTO {
 
     public void setActive(boolean active) {
         this.active = active;
+    }
+
+    public static VoucherDTO toDto(Voucher voucher) {
+        VoucherDTO dto = new VoucherDTO();
+        if (voucher == null) {
+            return dto;
+        }
+        dto.setVoucherId(voucher.getVoucherId());
+        dto.setCode(voucher.getCode());
+        dto.setVoucherName(voucher.getVoucherName());
+        dto.setDescription(voucher.getDescription());
+        dto.setVoucherType(voucher.getVoucherType());
+        dto.setPurpose(voucher.getPurpose());
+        dto.setDiscountType(voucher.getDiscountType());
+        dto.setDiscountValue(voucher.getDiscountValue());
+        dto.setMaxDiscount(voucher.getMaxDiscount());
+        dto.setMinOrderAmount(voucher.getMinOrderAmount());
+        dto.setStartAt(voucher.getStartAt());
+        dto.setEndAt(voucher.getEndAt());
+        dto.setValidDays(voucher.getValidDays());
+        dto.setUsageLimit(voucher.getUsageLimit());
+        dto.setPerCustomerLimit(voucher.getPerCustomerLimit());
+        dto.setBranchId(voucher.getBranch() != null ? voucher.getBranch().getBranchId() : null);
+        dto.setActive(voucher.isActive());
+        return dto;
+    }
+
+    public Voucher toEntity() {
+        Voucher voucher = new Voucher();
+        applyToEntity(voucher);
+        return voucher;
+    }
+
+    public void applyToEntity(Voucher voucher) {
+        if (voucher == null) {
+            return;
+        }
+        voucher.setCode(code == null ? null : code.trim().toUpperCase(Locale.ROOT));
+        voucher.setVoucherName(voucherName);
+        voucher.setDescription(description);
+        voucher.setVoucherType(voucherType);
+        voucher.setPurpose(purpose != null ? purpose : VoucherPurpose.GENERAL);
+        voucher.setDiscountType(discountType);
+        voucher.setDiscountValue(discountValue);
+        voucher.setMaxDiscount(discountType == DiscountType.PERCENT ? maxDiscount : null);
+        voucher.setMinOrderAmount(minOrderAmount != null ? minOrderAmount : BigDecimal.ZERO);
+        voucher.setStartAt(startAt);
+        voucher.setEndAt(endAt);
+        voucher.setValidDays(voucherType == VoucherType.PERSONAL ? validDays : null);
+        voucher.setUsageLimit(usageLimit);
+        voucher.setPerCustomerLimit(perCustomerLimit);
+        voucher.setActive(active);
     }
 }

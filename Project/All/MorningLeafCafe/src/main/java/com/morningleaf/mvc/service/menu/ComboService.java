@@ -4,6 +4,7 @@ import com.morningleaf.mvc.dto.menu.ComboDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.menu.Combo;
+import com.morningleaf.mvc.entity.menu.BranchDish;
 import java.util.List;
 
 /** Combos are per branch: a Manager only manages combos of the branch he runs (BR08, F-BM05). */
@@ -27,4 +28,7 @@ public interface ComboService {
 
     /** Empty form with one line per dish the branch sells. */
     ComboDTO newForm(Branch branch);
+
+    /** Available dishes for a branch, used to render the manager's combo form. */
+    List<BranchDish> findAvailableDishes(Branch branch);
 }

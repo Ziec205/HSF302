@@ -73,4 +73,10 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             + "and oc.order.branch = :branch and oc.order.pickupDate = :day and oc.order.status in :statuses")
     long sumDishOrderedViaCombos(@Param("dish") Dish dish, @Param("branch") Branch branch, @Param("day") LocalDate day,
                                  @Param("statuses") Collection<OrderStatus> statuses);
+
+    /** Admin dashboard: per branch on a day -> [branchId, order count, revenue of COMPLETED orders]. EXPIRED orders are ignored. */
+    @Query("select o.branch.branchId, count(o), coalesce(sum(case when o.status = com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED "
+            + "then o.totalAmount else 0 end), 0) from Order o where o.pickupDate = :day "
+            + "and o.status <> com.morningleaf.mvc.entity.order.OrderStatus.EXPIRED group by o.branch.branchId")
+    List<Object[]> summaryByBranch(@Param("day") LocalDate day);
 }

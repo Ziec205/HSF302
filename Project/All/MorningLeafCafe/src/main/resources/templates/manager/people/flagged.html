@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Flagged Customers</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <!-- Explanation banner -->
+    <div class="card-cream px-5 py-4 flex items-start gap-3">
+        <span class="material-symbols-outlined text-warning mt-0.5" aria-hidden="true">info</span>
+        <div>
+            <p class="font-title text-title-md text-on-surface">Flagged Customers Policy</p>
+            <p class="page-subtitle">Customers listed here have recorded multiple pickup no-shows or cancellations.
+                Accounts with 2 or more no-shows must prepay and are highlighted for review; 3 no-shows lock the account automatically.</p>
+        </div>
+    </div>
+
+    <header>
+        <h1 class="page-title">Flagged Customers</h1>
+        <p class="page-subtitle">Review no-show and cancellation history before locking or unlocking ordering privileges.</p>
+    </header>
+
+    <section class="card overflow-hidden">
+        <table class="data-table">
+            <thead>
+            <tr>
+                <th>Customer</th>
+                <th>Phone</th>
+                <th>No-Show Count</th>
+                <th>Cancel Count</th>
+                <th>Completed Orders</th>
+                <th>Status</th>
+                <th class="text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(customers)}">
+                <td colspan="7" class="table-empty">No flagged customers right now.</td>
+            </tr>
+            <tr th:each="c : ${customers}">
+                <td class="cell-strong whitespace-nowrap" th:text="${c.fullName}">Anh Vo</td>
+                <td class="cell-mono whitespace-nowrap" th:text="${c.phone}">0933789204</td>
+                <td>
+                    <span th:if="${c.noShowCount >= 2}" class="badge badge-danger font-mono" th:text="${c.noShowCount}">4</span>
+                    <span th:unless="${c.noShowCount >= 2}" class="money" th:text="${c.noShowCount}">1</span>
+                </td>
+                <td class="money" th:text="${c.cancelCount}">3</td>
+                <td class="money" th:text="${c.completedOrders}">2</td>
+                <td>
+                    <span th:if="${!c.locked}" class="badge badge-success">Active</span>
+                    <span th:if="${c.locked}" class="badge badge-danger">Locked</span>
+                </td>
+                <td class="cell-actions">
+                    <form th:action="@{/manager/flagged/{id}/{op}(id=${c.accountId}, op=(${c.locked} ? 'unlock' : 'lock'))}" method="post">
+                        <button type="submit" class="btn btn-sm" th:classappend="${c.locked} ? 'btn-secondary' : 'btn-danger'"
+                                th:text="${c.locked} ? 'Unlock' : 'Lock'">Lock</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+</section>
+</body>
+</html>

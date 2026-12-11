@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Staff – Sold Out</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <h1 class="page-title" th:text="${noBranch} ? 'Sold Out' : ${branchName}">Morning Leaf - District 1</h1>
+        <p class="page-subtitle">Mark a dish sold out when the kitchen runs out. Customers see it right away.</p>
+    </header>
+
+    <div th:if="${noBranch}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+
+    <th:block th:unless="${noBranch}">
+        <div th:if="${branchClosed}" class="alert alert-info">This branch is closed. Its menu can no longer be changed.</div>
+
+        <section class="card overflow-hidden mt-gutter-md">
+            <div class="card-header">
+                <h2 class="card-title" th:text="'Branch Menu (' + ${#lists.size(rows)} + ')'">Branch Menu (8)</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Dish</th>
+                    <th scope="col">Category</th>
+                    <th scope="col">Left today</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-right">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(rows)}">
+                    <td colspan="5" class="table-empty">Your branch sells nothing yet. The manager adds dishes on the Menu page.</td>
+                </tr>
+                <tr th:each="r : ${rows}">
+                    <td class="cell-strong">
+                        <span th:text="${r.dishName}">Avocado Toast</span>
+                        <span th:if="${r.hiddenByAdmin}" class="badge badge-neutral ml-1">Hidden by Admin</span>
+                    </td>
+                    <td th:text="${r.categoryName}">Breakfast Plates</td>
+                    <td class="cell-mono" th:text="${r.remainingToday} + ' / ' + ${r.dailyQuota}">60 / 60</td>
+                    <td>
+                        <span th:unless="${r.available}" class="badge badge-danger">Sold out</span>
+                        <th:block th:if="${r.available}">
+                            <span th:if="${r.remainingToday > 0}" class="badge badge-success">Available</span>
+                            <!-- Switched on, but today's quota is used up: customers already see Sold out -->
+                            <span th:unless="${r.remainingToday > 0}" class="badge badge-warning">Quota used up</span>
+                        </th:block>
+                    </td>
+                    <td class="cell-actions">
+                        <form th:unless="${branchClosed}" th:action="@{/staff/menu/{id}/toggle(id=${r.branchDishId})}"
+                              method="post" class="flex justify-end">
+                            <button type="submit" th:class="${r.available} ? 'btn btn-danger btn-sm' : 'btn btn-secondary btn-sm'"
+                                    th:text="${r.available} ? 'Mark sold out' : 'Mark available'">Mark sold out</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </th:block>
+</section>
+</body>
+</html>

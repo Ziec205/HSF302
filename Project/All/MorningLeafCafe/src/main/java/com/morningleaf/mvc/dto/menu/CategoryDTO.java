@@ -15,6 +15,9 @@ public class CategoryDTO {
     @NotNull(message = "Type is required")
     private CategoryType type;
 
+    @Size(max = 255, message = "Description must not exceed 255 characters")
+    private String description;
+
     private boolean active = true;
 
     public Integer getCategoryId() {
@@ -39,6 +42,14 @@ public class CategoryDTO {
 
     public void setType(CategoryType type) {
         this.type = type;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public void setDescription(String description) {
+        this.description = description == null ? null : description.trim();
     }
 
     public boolean isActive() {

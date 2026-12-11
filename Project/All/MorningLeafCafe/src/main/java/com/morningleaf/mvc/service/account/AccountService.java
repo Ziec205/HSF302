@@ -1,10 +1,12 @@
 package com.morningleaf.mvc.service.account;
 
 import com.morningleaf.mvc.dto.account.AccountFormDTO;
+import com.morningleaf.mvc.dto.account.CustomerLookupDTO;
 import com.morningleaf.mvc.dto.account.PasswordDTO;
 import com.morningleaf.mvc.dto.account.ProfileDTO;
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
 import java.util.List;
 
@@ -15,7 +17,7 @@ public interface AccountService {
 
     Account getById(Integer id);
 
-    Account register(RegisterDTO dto);
+    ProfileViewDTO getProfileView(String username);
 
     Account updateProfile(Account account, ProfileDTO dto);
 
@@ -38,9 +40,24 @@ public interface AccountService {
 
     List<Account> findManagersWithoutBranch();
 
+    /** Branches that can still get a manager (no manager yet, not closed) - for the Create Manager form. */
+    List<Branch> findBranchesWithoutManager();
+
+    /** Admin account list: optional role filter and keyword on name / username / email / phone. */
+    List<Account> search(Role role, String keyword);
+
+    /** Branches a staff can be moved to (status not CLOSED). */
+    List<Branch> findActiveBranches();
+
     List<Account> findStaffOfBranch(Branch branch);
 
     List<Account> findFlaggedCustomers();
 
     void checkAvailable(String username, String email, String phone, Integer exceptId);
+
+    /** Staff counter order: search active registered customers by phone number. */
+    List<CustomerLookupDTO> searchActiveCustomersByPhone(String phone);
+
+    /** Staff counter order: returns (or lazily creates) the shared walk-in guest customer account. */
+    Account getOrCreateWalkInCustomer();
 }

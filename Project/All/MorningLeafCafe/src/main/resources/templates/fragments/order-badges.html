@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<!--/* Order badges shared by customer/order/list.html and customer/order/detail.html (A7). */-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<th:block th:fragment="statusBadge(o)">
+    <span class="badge"
+          th:classappend="${o.status.name() == 'COMPLETED' or o.status.name() == 'READY'} ? 'badge-success'
+                        : (${o.status.name() == 'CONFIRMED' or o.status.name() == 'PREPARING'} ? 'badge-primary'
+                        : (${o.status.name() == 'PENDING' or o.status.name() == 'AWAITING_APPROVAL'} ? 'badge-warning' : 'badge-danger'))"
+          th:text="${o.status.label}">Pending</span>
+</th:block>
+
+<th:block th:fragment="paymentBadge(o)">
+    <span class="badge"
+          th:classappend="${o.paymentStatus.name() == 'PAID'} ? 'badge-success'
+                        : (${o.paymentStatus.name() == 'DEPOSIT_PAID'} ? 'badge-lime'
+                        : (${o.paymentStatus.name() == 'REFUND_PENDING'} ? 'badge-warning'
+                        : (${o.paymentStatus.name() == 'REFUNDED'} ? 'badge-neutral' : 'badge-outline')))"
+          th:text="${o.paymentStatus.name() == 'PAID'} ? 'Paid'
+                 : (${o.paymentStatus.name() == 'DEPOSIT_PAID'} ? 'Deposit paid'
+                 : (${o.paymentStatus.name() == 'REFUND_PENDING'} ? 'Refund pending'
+                 : (${o.paymentStatus.name() == 'REFUNDED'} ? 'Refunded' : 'Unpaid')))">Unpaid</span>
+</th:block>
+</body>
+</html>

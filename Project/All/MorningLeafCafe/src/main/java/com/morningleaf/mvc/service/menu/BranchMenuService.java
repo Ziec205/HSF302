@@ -14,12 +14,18 @@ public interface BranchMenuService {
 
     List<BranchDish> findByBranch(Branch branch);
 
+    List<Dish> findAddableDishes(Branch branch);
+
     /** Menu cards for customers: items and combos orderable at the branch on a day. */
     List<MenuEntryView> buildMenu(Branch branch, LocalDate day);
 
     MenuEntryView buildDishEntry(Branch branch, Dish dish, LocalDate day);
 
     MenuEntryView buildComboEntry(Branch branch, Combo combo, LocalDate day);
+
+    Dish getCatalogueDish(Integer dishId);
+
+    Combo getActiveCombo(Integer comboId);
 
     void saveEntry(Branch branch, BranchMenuDTO dto);
 

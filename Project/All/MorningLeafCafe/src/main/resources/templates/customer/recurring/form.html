@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title>New Recurring Order</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg max-w-3xl mx-auto w-full">
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-headline text-headline-lg text-on-surface">Create Recurring Order</h1>
+            <p class="font-body text-body-md text-on-surface-variant">
+                Turn your current cart into a weekly recurring morning schedule.
+            </p>
+        </div>
+        <a th:href="@{/recurring}"
+           class="inline-flex items-center gap-1 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
+            &larr; My Plans
+        </a>
+    </header>
+
+    <!-- Empty Cart Guard -->
+    <div th:if="${!hasCart}"
+         class="bg-surface-container-low rounded-lg border border-outline-variant p-8 text-center flex flex-col items-center gap-3">
+        <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-lime-yellow text-primary">
+            <span class="material-symbols-outlined text-[28px]" aria-hidden="true">shopping_bag</span>
+        </span>
+        <h2 class="font-headline text-headline-sm text-on-surface">Your cart is empty</h2>
+        <p class="font-body text-body-md text-on-surface-variant max-w-md">
+            Please add dishes or combos from a Branch menu to your cart first, then return here to schedule your weekly pickup.
+        </p>
+        <a th:href="@{/menu}"
+           class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary px-6 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+            <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
+            <span>Browse Menu</span>
+        </a>
+    </div>
+
+    <!-- Recurring Form -->
+    <div th:if="${hasCart}" class="bg-surface rounded-lg border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
+        <!-- Branch & Cart Summary -->
+        <div class="rounded bg-surface-container-low border border-outline-variant p-4">
+            <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Selected Branch</p>
+            <p class="font-title text-title-lg text-on-surface mt-0.5" th:text="${branchName}">Branch Name</p>
+            <p class="font-body text-body-md text-on-surface-variant mt-1">
+                <span class="font-mono text-primary" th:text="${cartItemCount}">2</span> item(s) in your cart will be scheduled on each selected weekday.
+            </p>
+        </div>
+
+        <form th:action="@{/recurring/new}" th:object="${recurringForm}" method="post" class="space-y-5">
+            <!-- Weekdays -->
+            <div>
+                <label class="block font-label text-label-lg text-on-surface mb-2">
+                    Repeat on Weekdays <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                    <label th:each="day : ${weekdays}"
+                           class="flex items-center gap-2 rounded border border-outline-variant bg-surface-container-low px-3.5 py-2.5 cursor-pointer hover:border-sage-mint">
+                        <input type="checkbox" th:field="*{days}" th:value="${day}"
+                               class="rounded border-outline text-primary focus:ring-primary"/>
+                        <span class="font-label text-label-md text-on-surface" th:text="${day}">MONDAY</span>
+                    </label>
+                </div>
+                <p th:if="${#fields.hasErrors('days')}" th:errors="*{days}"
+                   class="mt-1.5 text-label-md text-error"></p>
+            </div>
+
+            <!-- Pickup Slot -->
+            <div>
+                <label for="slotId" class="block font-label text-label-lg text-on-surface mb-1.5">
+                    Pickup Slot <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <select id="slotId" th:field="*{slotId}" required
+                        th:classappend="${#fields.hasErrors('slotId')} ? 'border-error' : 'border-outline-variant'"
+                        class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <option value="">-- Choose a Pickup Slot --</option>
+                    <option th:each="s : ${slots}" th:value="${s.slotId}" th:text="${s.timeRange}">
+                        07:30 – 08:00
+                    </option>
+                </select>
+                <p th:if="${#fields.hasErrors('slotId')}" th:errors="*{slotId}"
+                   class="mt-1 text-label-md text-error"></p>
+            </div>
+
+            <!-- Start & End Date -->
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label for="startDate" class="block font-label text-label-lg text-on-surface mb-1.5">
+                        Start Date <span class="text-error" aria-hidden="true">*</span>
+                    </label>
+                    <input id="startDate" type="date" th:field="*{startDate}" required th:attr="min=${minStartDate}"
+                           th:classappend="${#fields.hasErrors('startDate')} ? 'border-error' : 'border-outline-variant'"
+                           class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                    <p th:if="${#fields.hasErrors('startDate')}" th:errors="*{startDate}"
+                       class="mt-1 text-label-md text-error"></p>
+                </div>
+
+                <div>
+                    <label for="endDate" class="block font-label text-label-lg text-on-surface mb-1.5">
+                        End Date <span class="font-body text-label-md text-on-surface-variant">(optional)</span>
+                    </label>
+                    <input id="endDate" type="date" th:field="*{endDate}" th:attr="min=${minStartDate}"
+                           th:classappend="${#fields.hasErrors('endDate')} ? 'border-error' : 'border-outline-variant'"
+                           class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
+                    <p th:if="${#fields.hasErrors('endDate')}" th:errors="*{endDate}"
+                       class="mt-1 text-label-md text-error"></p>
+                </div>
+            </div>
+
+            <!-- Payment Method -->
+            <div>
+                <label for="paymentMethod" class="block font-label text-label-lg text-on-surface mb-1.5">
+                    Payment Method <span class="text-error" aria-hidden="true">*</span>
+                </label>
+                <select id="paymentMethod" th:field="*{paymentMethod}" required
+                        th:classappend="${#fields.hasErrors('paymentMethod')} ? 'border-error' : 'border-outline-variant'"
+                        class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
+                    <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}">CASH</option>
+                </select>
+                <p th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"
+                   class="mt-1 text-label-md text-error"></p>
+            </div>
+
+            <!-- Note -->
+            <div>
+                <label for="note" class="block font-label text-label-lg text-on-surface mb-1.5">
+                    Note <span class="font-body text-label-md text-on-surface-variant">(optional)</span>
+                </label>
+                <textarea id="note" th:field="*{note}" rows="2" maxlength="500"
+                          placeholder="e.g. Less ice, no sugar..."
+                          class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"></textarea>
+                <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}"
+                   class="mt-1 text-label-md text-error"></p>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-3 pt-2">
+                <button type="submit"
+                        class="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_repeat</span>
+                    <span>Create Recurring Plan</span>
+                </button>
+                <a th:href="@{/recurring}"
+                   class="rounded-full px-5 py-3 font-label text-label-lg text-on-surface-variant hover:text-on-surface">
+                    Cancel
+                </a>
+            </div>
+        </form>
+    </div>
+</section>
+</body>
+</html>

@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Accounts</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
+</head>
+<body>
+<section layout:fragment="content" class="admin-list-page">
+
+    <header class="admin-list-header">
+        <div>
+            <h1 class="page-title">Accounts Directory</h1>
+            <p class="page-subtitle">Filter by role, search users, lock or unlock access, and transfer staff between branches.</p>
+        </div>
+        <a th:href="@{/admin/accounts/new}" class="btn btn-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">person_add</span> Create Manager
+        </a>
+    </header>
+
+    <!-- Role filter tabs + search -->
+    <div class="admin-list-filters">
+        <nav aria-label="Filter by role" class="tab-group">
+            <a th:href="@{/admin/accounts(q=${q})}" th:classappend="${selectedRole == null} ? 'active'" th:attr="aria-current=${selectedRole == null ? 'page' : null}" class="tab">All</a>
+            <a th:each="r : ${roles}" th:href="@{/admin/accounts(role=${r}, q=${q})}" th:attr="aria-current=${selectedRole == r ? 'page' : null}"
+               th:classappend="${selectedRole == r} ? 'active'" class="tab"
+               th:text="${#strings.capitalize(#strings.toLowerCase(r.name()))}">Admin</a>
+        </nav>
+        <form th:action="@{/admin/accounts}" method="get" class="search-box w-80">
+            <input type="hidden" name="role" th:if="${selectedRole != null}" th:value="${selectedRole}">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input type="search" name="q" th:value="${q}" placeholder="Search name, email, or phone…" aria-label="Search accounts" class="form-input">
+        </form>
+    </div>
+
+    <!-- Accounts table -->
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Accounts" tabindex="0">
+        <table class="data-table admin-list-table accounts-table">
+            <thead>
+            <tr>
+                <th scope="col">No.</th><th scope="col">Full Name</th>
+                <th>Username</th>
+                <th>Role</th>
+                <th>Branch</th>
+                <th>Manager</th>
+                <th>Status</th>
+                <th>Created At</th>
+                <th class="text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(accounts)}">
+                <td colspan="9" class="table-empty">No accounts match your filter.</td>
+            </tr>
+            <tr th:each="a, row : ${accounts}">
+                <td class="admin-row-number" th:text="${row.count}">1</td>
+                <td class="cell-strong" th:text="${a.fullName}">Linh Tran</td>
+                <td class="cell-mono" th:text="${a.username}">linh.admin</td>
+                <td th:switch="${a.role.name()}">
+                    <span th:case="'ADMIN'" class="badge badge-primary">Admin</span>
+                    <span th:case="'MANAGER'" class="badge badge-lime">Manager</span>
+                    <span th:case="'STAFF'" class="badge badge-neutral">Staff</span>
+                    <span th:case="*" class="badge badge-outline">Customer</span>
+                </td>
+                <td th:classappend="${a.branch == null} ? 'cell-muted'"
+                    th:text="${a.branch != null} ? ${a.branch.branchName} : (${a.role.name() == 'ADMIN'} ? 'All Branches' : '—')">Morning Leaf - District 1</td>
+                <td class="cell-muted" th:text="${a.manager != null} ? ${a.manager.fullName} : '—'">—</td>
+                <td>
+                    <span th:if="${!a.locked}" class="badge badge-success">Active</span>
+                    <span th:if="${a.locked}" class="badge badge-danger">Locked</span>
+                </td>
+                <td class="cell-mono whitespace-nowrap" th:text="${#temporals.format(a.createdAt, 'yyyy-MM-dd')}">2025-04-12</td>
+                <td class="cell-actions">
+                    <span th:if="${a.role.name() == 'ADMIN'}" class="cell-muted">—</span>
+                    <div th:unless="${a.role.name() == 'ADMIN'}" class="inline-flex items-center justify-end gap-2">
+                        <button th:if="${a.role.name() == 'STAFF'}" type="button" class="btn btn-secondary btn-sm"
+                                th:attr="data-id=${a.accountId}, data-name=${a.fullName}" onclick="openTransferModal(this)">Transfer staff</button>
+                        <form th:action="@{/admin/accounts/{id}/{op}(id=${a.accountId}, op=(${a.locked} ? 'unlock' : 'lock'))}" method="post">
+                            <button type="submit" class="btn btn-sm" th:classappend="${a.locked} ? 'btn-secondary' : 'btn-danger'"
+                                    th:text="${a.locked} ? 'Unlock' : 'Lock'">Lock</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div></section>
+
+    <!-- Transfer staff modal -->
+    <div id="transfer-modal" class="modal-backdrop">
+        <form id="transfer-form" method="post" th:action="@{/admin/accounts/0/transfer}" class="modal">
+            <div class="flex items-center justify-between">
+                <h2 class="card-title">Transfer Staff</h2>
+                <button type="button" class="icon-button" onclick="closeTransferModal()" aria-label="Close">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+            <p class="page-subtitle">Moving <strong id="transfer-staff-name" class="text-on-surface">Staff</strong> to a new branch.</p>
+            <div>
+                <label for="transfer-branch-select" class="form-label">New Branch</label>
+                <select id="transfer-branch-select" name="branchId" required class="form-select">
+                    <option th:each="b : ${branches}" th:value="${b.branchId}"
+                            th:text="${b.branchName} + (${b.manager != null} ? ' — ' + ${b.manager.fullName} : ' — no manager')">Morning Leaf - Thu Duc</option>
+                </select>
+            </div>
+            <p class="alert alert-info">Note: The staff member will automatically report to that branch's manager once transferred.</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" class="btn btn-secondary" onclick="closeTransferModal()">Cancel</button>
+                <button type="submit" class="btn btn-primary">Confirm Transfer</button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        const transferUrl = /*[[@{/admin/accounts/}]]*/ '/admin/accounts/';
+
+        function openTransferModal(btn) {
+            document.getElementById('transfer-staff-name').textContent = btn.dataset.name;
+            document.getElementById('transfer-form').action = transferUrl + btn.dataset.id + '/transfer';
+            document.getElementById('transfer-modal').classList.add('open');
+        }
+
+        function closeTransferModal() {
+            document.getElementById('transfer-modal').classList.remove('open');
+        }
+    </script>
+</th:block>
+</body>
+</html>

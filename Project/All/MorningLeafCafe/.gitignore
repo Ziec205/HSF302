@@ -34,3 +34,10 @@ build/
 
 ### Uploaded dish images / videos
 uploads/
+
+### Local secrets (copy .env.example to .env, never commit it)
+.env.local
+.env
+.env.*
+!.env.example
+*.local.properties

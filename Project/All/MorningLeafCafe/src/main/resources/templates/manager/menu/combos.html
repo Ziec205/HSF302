@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Branch Combos</title><link rel="stylesheet" th:href="@{/css/combos.css}"></head>
+<body><section layout:fragment="content" class="combos-page">
+    <header class="combos-header"><div><h1 class="page-title">Branch Combos</h1><p class="page-subtitle" th:text="${branch != null ? branch.branchName : 'Manage combos for your branch.'}"></p></div>
+        <a th:if="${branch != null}" th:href="@{/manager/combos/new}" class="btn btn-primary">+ New Combo</a></header>
+    <div th:if="${success}" class="alert alert-success" role="status" th:text="${success}"></div>
+    <div th:if="${branch == null}" class="alert alert-info">You are not assigned to a branch. Ask an Admin to assign one.</div>
+    <section th:if="${branch != null}" class="card combo-card"><div class="combo-section-heading"><h2 class="card-title">All Combos</h2><span th:text="${#lists.size(combos)} + ' total'"></span></div>
+        <div class="combo-table-wrap" tabindex="0" role="region" aria-label="Branch combos"><table class="data-table combo-table">
+            <thead><tr><th scope="col">No.</th><th scope="col">Combo Name</th><th scope="col">Original Price</th><th scope="col">Combo Price</th><th scope="col">Saving</th><th scope="col">Status</th><th scope="col">Actions</th></tr></thead>
+            <tbody><tr th:if="${#lists.isEmpty(combos)}"><td colspan="7" class="combo-empty">No combos yet. Select New Combo to create one.</td></tr>
+            <tr th:each="combo, row : ${combos}"><td th:text="${row.count}"></td><td class="cell-strong" th:text="${combo.comboName}"></td>
+                <td th:text="${#numbers.formatDecimal(combo.originalPrice, 1, 'POINT', 0, 'COMMA')}"></td><td th:text="${#numbers.formatDecimal(combo.comboPrice, 1, 'POINT', 0, 'COMMA')}"></td><td th:text="${#numbers.formatDecimal(combo.saving, 1, 'POINT', 0, 'COMMA')}"></td>
+                <td><span class="badge" th:classappend="${combo.active ? 'badge-success' : 'badge-outline'}" th:text="${combo.active ? 'Visible' : 'Hidden'}"></span></td>
+                <td><div class="combo-actions"><a class="btn btn-secondary btn-sm" th:href="@{/manager/combos/{id}/edit(id=${combo.comboId})}" th:attr="aria-label=${'Edit ' + combo.comboName}">Edit</a>
+                    <form method="post" class="confirm-form" th:action="@{/manager/combos/{id}/toggle(id=${combo.comboId})}" th:attr="data-message=${(combo.active ? 'Hide ' : 'Show ') + combo.comboName + '?'}"><button class="btn btn-secondary btn-sm" th:text="${combo.active ? 'Hide' : 'Show'}" th:attr="aria-label=${(combo.active ? 'Hide ' : 'Show ') + combo.comboName}"></button></form></div></td></tr></tbody>
+        </table></div></section>
+    <dialog id="combo-confirm" class="combo-confirm"><h2>Confirm change</h2><p id="confirm-message"></p><div class="combo-actions"><button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button><button type="button" class="btn btn-primary" id="confirm-accept">Confirm</button></div></dialog>
+    <script th:src="@{/js/combo-confirm.js}" defer></script>
+</section></body></html>

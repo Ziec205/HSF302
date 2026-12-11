@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Branches</title><link rel="stylesheet" th:href="@{/css/admin-tables.css}"></head>
+<body><section layout:fragment="content" class="admin-list-page">
+    <header class="admin-list-header">
+        <div><h1 class="page-title">Branches</h1><p class="page-subtitle">Manage branch details and availability.</p></div>
+        <a th:href="@{/admin/branches/new}" class="btn btn-primary">Add branch</a>
+    </header>
+    <div class="card admin-table-card">
+      <div class="admin-table-scroll" role="region" aria-label="Branches" tabindex="0">
+        <table class="data-table admin-list-table branches-table">
+            <thead><tr><th scope="col">No.</th><th scope="col">Branch</th><th scope="col">Address</th><th scope="col">Hours</th><th scope="col">Manager</th><th scope="col">Status</th><th scope="col">Active orders</th><th scope="col" class="cell-actions">Actions</th></tr></thead>
+            <tbody><tr th:if="${#lists.isEmpty(branches)}"><td colspan="8" class="table-empty">No branches found.</td></tr><tr th:each="branch, row : ${branches}">
+                <td class="admin-row-number" th:text="${row.count}">1</td><td class="cell-strong" th:text="${branch.branchName}">Branch</td><td th:text="${branch.address}">Address</td>
+                <td th:text="${branch.hoursLabel}">Hours</td>
+                <td th:text="${branch.manager != null ? branch.manager.fullName : 'Unassigned'}">Manager</td>
+                <td><span class="badge" th:classappend="${branch.status.name() == 'OPEN' ? 'badge-success' : 'badge-outline'}" th:text="${branch.status.name() == 'OPEN' ? 'Open' : (branch.status.name() == 'TEMPORARILY_CLOSED' ? 'Temporarily closed' : 'Closed')}">Open</span></td><td class="admin-row-number" th:text="${activeOrderCounts[branch.branchId]}">0</td>
+                <td class="cell-actions"><div class="admin-row-actions" th:if="${branch.status.name() != 'CLOSED'}">
+                    <a class="btn btn-secondary btn-sm" th:href="@{/admin/branches/{id}/edit(id=${branch.branchId})}" th:attr="aria-label=${'Edit ' + branch.branchName}">Edit</a>
+                    <form th:if="${branch.status.name() == 'OPEN'}" method="post" th:action="@{/admin/branches/{id}/pause(id=${branch.branchId})}"><button class="btn btn-secondary btn-sm" type="submit" th:attr="aria-label=${'Pause ' + branch.branchName}">Pause</button></form>
+                    <form th:if="${branch.status.name() == 'TEMPORARILY_CLOSED'}" method="post" th:action="@{/admin/branches/{id}/resume(id=${branch.branchId})}"><button class="btn btn-secondary btn-sm" type="submit" th:attr="aria-label=${'Resume ' + branch.branchName}">Resume</button></form>
+                    <a class="btn btn-danger btn-sm" th:href="@{/admin/branches/{id}/close(id=${branch.branchId})}" th:attr="aria-label=${'Close ' + branch.branchName + ' permanently'}">Close permanently</a>
+                </div></td>
+            </tr></tbody>
+        </table>
+      </div>
+    </div>
+</section></body></html>

@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Combo Details</title><link rel="stylesheet" th:href="@{/css/combos.css}"></head>
+<body><section layout:fragment="content" class="combos-page">
+    <header class="combos-header"><div><h1 class="page-title" th:text="${form.comboId == null ? 'New Combo' : 'Edit Combo'}"></h1><p class="page-subtitle" th:text="${branch.branchName}"></p></div><a th:href="@{/manager/combos}" class="btn btn-secondary">Back to Combos</a></header>
+    <div th:if="${error}" class="alert alert-danger" role="alert" th:text="${error}"></div>
+    <div th:if="${unavailableWarning}" class="alert alert-info" role="status" th:text="${unavailableWarning}"></div>
+    <form class="combo-editor confirm-form" method="post" th:object="${form}" th:action="${form.comboId == null ? '/manager/combos/new' : '/manager/combos/' + form.comboId + '/edit'}" data-message="Save changes to this combo?">
+        <section class="card combo-panel"><h2 class="card-title">Combo Details</h2>
+            <div><label class="form-label" for="comboName">Combo Name</label><input class="form-input" id="comboName" th:field="*{comboName}" maxlength="100" required><span class="field-error" th:errors="*{comboName}"></span></div>
+            <div><label class="form-label" for="description">Description <span class="combo-muted">(optional)</span></label><textarea class="form-input" id="description" th:field="*{description}" maxlength="500" rows="3"></textarea><span class="field-error" th:errors="*{description}"></span></div>
+            <div><label class="form-label" for="comboPrice">Combo Price</label><input class="form-input" id="comboPrice" th:field="*{comboPrice}" type="number" min="0.01" max="99999999.99" step="0.01" required><span class="field-error" th:errors="*{comboPrice}"></span></div>
+            <div class="combo-dates"><div><label class="form-label" for="startDate">Start Date</label><input class="form-input" id="startDate" type="date" th:field="*{startDate}"><span class="field-error" th:errors="*{startDate}"></span></div><div><label class="form-label" for="endDate">End Date</label><input class="form-input" id="endDate" type="date" th:field="*{endDate}"><span class="field-error" th:errors="*{endDate}"></span></div></div>
+            <span class="field-error" th:errors="*{dateRangeValid}"></span><input type="hidden" th:field="*{imageUrl}">
+        </section>
+        <section class="card combo-panel"><div><h2 class="card-title">Choose Dishes</h2><p class="page-subtitle">Select at least two portions. Only dishes available at your branch are shown.</p></div>
+            <div th:if="${#lists.isEmpty(dishes)}" class="alert alert-info">No dishes are currently available at this branch. Add or enable dishes before creating a combo.</div>
+            <div class="combo-dish-list"><div class="combo-dish" th:each="item, row : ${dishes}"><div><strong th:text="${item.dish.dishName}"></strong><p class="combo-muted" th:text="${#numbers.formatDecimal(item.dish.price, 1, 'POINT', 0, 'COMMA')}"></p></div><input type="hidden" th:field="*{lines[__${row.index}__].dishId}"><div><label class="form-label" th:for="${'quantity-' + row.index}">Quantity</label><input class="form-input combo-quantity" type="number" min="0" max="10" th:id="${'quantity-' + row.index}" th:field="*{lines[__${row.index}__].quantity}" th:attr="data-price=${item.dish.price}"></div></div></div>
+            <div class="combo-totals" aria-live="polite"><div><span>Original Price</span><strong id="original-total">0</strong></div><div><span>Saving</span><strong id="saving-total">0</strong></div><small>Final totals are verified when you save.</small></div>
+        </section>
+        <div class="combo-footer"><a class="btn btn-secondary" th:href="@{/manager/combos}">Cancel</a><button type="submit" class="btn btn-primary" th:disabled="${#lists.isEmpty(dishes)}">Save Combo</button></div>
+    </form>
+    <dialog id="combo-confirm" class="combo-confirm"><h2>Confirm change</h2><p id="confirm-message"></p><div class="combo-actions"><button type="button" class="btn btn-secondary" id="confirm-cancel">Cancel</button><button type="button" class="btn btn-primary" id="confirm-accept">Confirm</button></div></dialog>
+    <script th:src="@{/js/combo-confirm.js}" defer></script><script th:src="@{/js/combo-form.js}" defer></script>
+</section></body></html>

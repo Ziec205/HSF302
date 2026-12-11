@@ -1,0 +1,17 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Branch details</title></head>
+<body><section layout:fragment="content">
+    <header><a th:href="@{/admin/branches}" class="back-link">Back to branches</a><h1 class="page-title" th:text="${form.branchId == null ? 'Add branch' : 'Edit branch'}">Branch</h1></header>
+    <p class="field-error" th:if="${error}" th:text="${error}"></p>
+    <form th:action="${form.branchId == null} ? @{/admin/branches/new} : @{/admin/branches/{id}/edit(id=${form.branchId})}" th:object="${form}" method="post" class="card card-body max-w-2xl flex flex-col gap-gutter-lg">
+        <div><label class="form-label" for="branchName">Branch name</label><input id="branchName" class="form-input" th:field="*{branchName}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{branchName}"></span></div>
+        <div><label class="form-label" for="address">Address</label><input id="address" class="form-input" th:field="*{address}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{address}"></span></div>
+        <div><label class="form-label" for="phone">Phone</label><input id="phone" class="form-input" th:field="*{phone}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{phone}"></span></div>
+        <div class="grid grid-cols-2 gap-gutter-md"><div><label class="form-label" for="openTime">Open time</label><input id="openTime" type="time" class="form-input" th:field="*{openTime}"><span class="field-error" th:errors="*{openTime}"></span></div><div><label class="form-label" for="closeTime">Close time</label><input id="closeTime" type="time" class="form-input" th:field="*{closeTime}"><span class="field-error" th:errors="*{closeTime}"></span></div></div>
+        <span class="field-error" th:errors="*{timeRangeValid}"></span>
+        <div><label class="form-label" for="imageUrl">Image URL</label><input id="imageUrl" class="form-input" th:field="*{imageUrl}"><span class="field-error" th:errors="*{imageUrl}"></span></div>
+        <div><label class="form-label" for="managerId">Manager</label><select id="managerId" class="form-select" th:field="*{managerId}"><option value="">Unassigned</option><option th:each="manager : ${managers}" th:value="${manager.accountId}" th:text="${manager.fullName}"></option></select></div>
+        <div class="form-actions"><a class="btn btn-secondary" th:href="@{/admin/branches}">Cancel</a><button class="btn btn-primary" type="submit">Save</button></div>
+    </form>
+</section></body></html>

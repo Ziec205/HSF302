@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/customer}">
+<head>
+    <meta charset="UTF-8">
+    <title>Cart</title>
+</head>
+<body>
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
+
+    <!-- Title -->
+    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
+        <div>
+            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Your Morning Cart</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Check your items and pickup day before you checkout.</p>
+        </div>
+        <a th:href="${cart.branchId != null} ? @{/menu(branchId=${cart.branchId}, day=${day})} : @{/menu}"
+           class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change self-start md:self-auto">
+            <span class="material-symbols-outlined" aria-hidden="true">add</span>
+            Add More Items
+        </a>
+    </div>
+
+    <!-- BR28: the customer tried to add an item of another branch -->
+    <div th:if="${switchBranchId != null}" role="alertdialog" aria-labelledby="switch-title"
+         class="rounded-xl border border-warning bg-surface-container-low p-5 flex flex-col gap-gutter-md">
+        <div class="flex items-start gap-3">
+            <span class="material-symbols-outlined text-warning" aria-hidden="true">storefront</span>
+            <div>
+                <h2 id="switch-title" class="font-title text-title-lg text-on-surface">One cart, one branch</h2>
+                <p class="font-body text-body-md text-on-surface-variant">
+                    Your cart has items from <strong th:text="${cart.branchName}">District 1</strong>.
+                    To order from <strong th:text="${switchBranchName}">Thu Duc</strong>, checkout this cart first or start a new cart.
+                </p>
+            </div>
+        </div>
+        <div class="flex flex-wrap gap-gutter-sm">
+            <a th:href="@{/checkout(pickupDate=${day})}"
+               class="inline-flex items-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
+                Checkout current cart
+            </a>
+            <form th:action="@{/cart/switch-branch}" method="post">
+                <input type="hidden" name="branchId" th:value="${switchBranchId}">
+                <input type="hidden" name="type" th:value="${pendingType}">
+                <input type="hidden" name="refId" th:value="${pendingRefId}">
+                <input type="hidden" name="quantity" th:value="${pendingQuantity}">
+                <button type="submit" th:text="'Clear cart and switch to ' + ${switchBranchName}"
+                        class="inline-flex items-center px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change">
+                    Clear cart and switch
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Empty cart -->
+    <div th:if="${cart.isEmpty()}" class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
+        <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">shopping_bag</span>
+        <p class="font-title text-title-lg text-on-surface mt-2">Your cart is empty</p>
+        <a th:href="@{/menu}" class="inline-flex mt-gutter-md px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green">
+            Browse the menu
+        </a>
+    </div>
+
+    <div th:unless="${cart.isEmpty()}" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+
+        <!-- Left: branch, pickup day, items -->
+        <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
+            <div class="bg-surface-container-low rounded-xl border border-outline-variant p-5 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <span class="font-label text-label-md text-on-surface-variant">Branch</span>
+                    <span class="font-title text-title-md text-on-surface" th:text="${cart.branchName}">District 1</span>
+                </div>
+                <form th:action="@{/cart}" method="get" class="flex flex-col gap-1">
+                    <label for="pickup-day" class="font-label text-label-md text-on-surface-variant">Pickup day</label>
+                    <select id="pickup-day" name="day" onchange="this.form.submit()"
+                            class="rounded-full bg-surface border border-outline-variant px-4 py-2.5 font-label text-label-lg text-on-surface focus:border-primary focus:ring-primary">
+                        <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
+                                th:text="${d == today} ? 'Today' : ${#temporals.format(d, 'EEE dd/MM')}">Today</option>
+                    </select>
+                    <noscript><button type="submit" class="font-label text-label-md text-primary">View</button></noscript>
+                </form>
+            </div>
+
+            <article th:each="line : ${cart.lines}"
+                     class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col sm:flex-row gap-gutter-md items-start sm:items-center justify-between">
+                <div class="flex items-start gap-gutter-md">
+                    <img th:if="${line.imageUrl != null}" th:src="@{${line.imageUrl}}" th:alt="${line.name}"
+                         class="w-20 h-20 rounded-md object-cover shrink-0 bg-surface-container-low">
+                    <span th:unless="${line.imageUrl != null}" aria-hidden="true"
+                          class="w-20 h-20 rounded-md shrink-0 bg-surface-container-low flex items-center justify-center material-symbols-outlined text-on-surface-variant"
+                          th:text="${line.type.name() == 'COMBO'} ? 'lunch_dining' : 'local_cafe'">local_cafe</span>
+                    <div class="flex flex-col gap-1">
+                        <span th:if="${line.type.name() == 'COMBO'}"
+                              class="self-start px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">Combo</span>
+                        <h2 class="font-title text-title-lg text-on-surface" th:text="${line.name}">Sunrise Combo</h2>
+                        <p class="font-body text-body-md"
+                           th:classappend="${line.available} ? 'text-on-surface-variant' : 'text-error'"
+                           th:text="${line.detail}">Avocado toast, latte</p>
+                        <p class="font-mono text-mono-md tabular-nums">
+                            <span class="text-primary" th:text="${@fmt.vnd(line.unitPrice)} + ' each'">95.000 ₫ each</span>
+                            <span th:if="${line.type.name() == 'COMBO'}" class="text-label-sm text-on-surface-variant line-through"
+                                  th:text="${@fmt.vnd(line.originalUnitPrice)}">110.000 ₫</span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="flex items-center gap-gutter-md self-end sm:self-center">
+                    <div class="inline-flex items-center gap-2 p-1 rounded-full bg-surface-container-low border border-outline-variant">
+                        <form th:action="@{/cart/update}" method="post">
+                            <input type="hidden" name="type" th:value="${line.type}">
+                            <input type="hidden" name="refId" th:value="${line.id}">
+                            <input type="hidden" name="quantity" th:value="${line.quantity - 1}">
+                            <input type="hidden" name="day" th:value="${day}">
+                            <button type="submit" th:attr="aria-label='Decrease ' + ${line.name}"
+                                    class="w-8 h-8 rounded-full bg-surface text-on-surface hover:bg-lime-yellow flex items-center justify-center">
+                                <span class="material-symbols-outlined" aria-hidden="true">remove</span>
+                            </button>
+                        </form>
+                        <span class="font-mono text-mono-md text-on-surface w-6 text-center tabular-nums" th:text="${line.quantity}">1</span>
+                        <form th:action="@{/cart/update}" method="post">
+                            <input type="hidden" name="type" th:value="${line.type}">
+                            <input type="hidden" name="refId" th:value="${line.id}">
+                            <input type="hidden" name="quantity" th:value="${line.quantity + 1}">
+                            <input type="hidden" name="day" th:value="${day}">
+                            <button type="submit" th:attr="aria-label='Increase ' + ${line.name}"
+                                    class="w-8 h-8 rounded-full bg-surface text-on-surface hover:bg-lime-yellow flex items-center justify-center">
+                                <span class="material-symbols-outlined" aria-hidden="true">add</span>
+                            </button>
+                        </form>
+                    </div>
+                    <form th:action="@{/cart/remove}" method="post">
+                        <input type="hidden" name="type" th:value="${line.type}">
+                        <input type="hidden" name="refId" th:value="${line.id}">
+                        <input type="hidden" name="day" th:value="${day}">
+                        <button type="submit" th:attr="aria-label='Remove ' + ${line.name}"
+                                class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container">
+                            <span class="material-symbols-outlined" aria-hidden="true">delete</span>
+                        </button>
+                    </form>
+                </div>
+            </article>
+        </section>
+
+        <!-- Right: summary and actions -->
+        <section class="lg:col-span-5">
+            <article class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col gap-gutter-md">
+                <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+                    <h2 class="font-headline text-headline-sm text-on-surface">Order Summary</h2>
+                    <!-- Business Plan 9.2: NORMAL or BULK -->
+                    <span th:if="${bulk}" class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">BULK</span>
+                    <span th:unless="${bulk}" class="px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">NORMAL</span>
+                </div>
+
+                <div class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-md text-on-surface-variant"
+                          th:text="'Items (' + ${cart.totalQuantity} + ')'">Items (2)</span>
+                    <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                </div>
+                <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
+                    <span class="font-body text-body-md text-on-surface-variant">Combo savings</span>
+                    <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
+                </div>
+                <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
+                    <span class="font-title text-title-lg text-on-surface">Total</span>
+                    <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(cart.total)}">95.000 ₫</span>
+                </div>
+
+                <p th:if="${bulk}" role="note" class="rounded-md bg-surface p-3 font-body text-label-sm text-on-surface border border-outline-variant">
+                    Large order: more than <span th:text="${normalMaxItems}">20</span> items, or more than
+                    <span th:text="${normalMaxPerItem}">10</span> of one item. A manager must approve it and you pay a
+                    <span th:text="${bulkDepositPercent}">30</span>% deposit.
+                </p>
+                <p th:if="${cart.hasUnavailable}" role="alert" class="rounded-md bg-error-container p-3 font-body text-label-sm text-on-error-container">
+                    Some items cannot be ordered for this day. Change the pickup day or remove them.
+                </p>
+
+                <a th:unless="${cart.hasUnavailable}" th:href="@{/checkout(pickupDate=${day})}"
+                   class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
+                    <span class="material-symbols-outlined" aria-hidden="true">shopping_cart_checkout</span>
+                    Proceed to Checkout
+                </a>
+                <button th:if="${cart.hasUnavailable}" type="button" disabled
+                        class="w-full px-6 py-3.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-lg cursor-not-allowed">
+                    Proceed to Checkout
+                </button>
+
+                <a th:if="${currentUser != null}" th:href="@{/recurring/new}"
+                   class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
+                    <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
+                    Save as weekly order
+                </a>
+
+                <form th:action="@{/cart/clear}" method="post" class="text-center">
+                    <button type="submit" class="font-label text-label-md text-on-surface-variant hover:text-error underline">Clear cart</button>
+                </form>
+            </article>
+        </section>
+    </div>
+</section>
+</body>
+</html>

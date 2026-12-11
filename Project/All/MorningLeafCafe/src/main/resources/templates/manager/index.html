@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Dashboard</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <div class="flex items-center gap-2.5">
+                <h1 class="page-title"
+                    th:text="${dash.branchAssigned ? dash.branchName + ' Dashboard' : 'Branch Manager Dashboard'}">
+                    Branch Manager Dashboard
+                </h1>
+                <span th:if="${dash.branchAssigned}"
+                      th:classappend="${dash.branchStatus == 'OPEN'} ? 'badge-primary' : (${dash.branchStatus == 'TEMPORARILY_CLOSED'} ? 'badge-warning' : 'badge-danger')"
+                      class="badge"
+                      th:text="${dash.branchStatus}">OPEN</span>
+            </div>
+            <p class="page-subtitle"
+               th:text="${dash.branchAssigned} ? (${dash.branchAddress} + ' • Snapshot for ' + ${#temporals.format(today, 'dd/MM/yyyy')}) : 'You have not been assigned to a branch yet.'">
+                Branch snapshot for today.
+            </p>
+        </div>
+        <a th:href="@{/staff}" class="btn btn-primary">
+            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> Today's Order Queue
+        </a>
+    </header>
+
+    <!-- Unassigned branch notice -->
+    <div th:if="${!dash.branchAssigned}" class="card-cream p-6 text-body-md text-on-surface-variant">
+        Your manager account is not assigned to a branch yet. Please contact an Admin to assign your branch.
+    </div>
+
+    <!-- 6 branch KPI cards -->
+    <section th:if="${dash.branchAssigned}" aria-label="Branch metrics" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Orders Today</span>
+            <span class="stat-value" th:text="${dash.ordersToday}">0</span>
+        </article>
+
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Revenue Today</span>
+            <span class="stat-value text-primary" th:text="${@fmt.vnd(dash.revenueToday)}">0 ₫</span>
+        </article>
+
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Slots Almost Full</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value" th:text="${#lists.size(dash.almostFullSlots)}">0</span>
+                <span th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-warning">≥ 80% Full</span>
+            </div>
+        </article>
+
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Bulk Orders Waiting</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value text-primary" th:text="${dash.pendingBulkOrders}">0</span>
+                <span th:if="${dash.pendingBulkOrders > 0}" class="badge badge-lime">Needs Approval</span>
+            </div>
+        </article>
+
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Late Orders Today</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value text-error" th:text="${dash.lateOrdersToday}">0</span>
+                <span th:if="${dash.lateOrdersToday > 0}" class="badge badge-danger">Attention</span>
+            </div>
+        </article>
+
+        <article class="card p-5 flex flex-col justify-between gap-2">
+            <span class="stat-label">Pending Refunds</span>
+            <div class="flex items-center justify-between gap-2">
+                <span class="stat-value text-warning" th:text="${dash.pendingRefunds}">0</span>
+                <span th:if="${dash.pendingRefunds > 0}" class="badge badge-warning">Pending</span>
+            </div>
+        </article>
+    </section>
+
+    <!-- Slots almost full today -->
+    <section th:if="${dash.branchAssigned}" class="card p-6 flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <h2 class="font-headline text-headline-md text-on-surface">Pickup Slots Filling Up Today</h2>
+                <p class="page-subtitle">Slots at 80% capacity or higher for orders or items.</p>
+            </div>
+            <a th:href="@{/manager/slots}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span> Manage Slots
+            </a>
+        </div>
+
+        <p th:if="${#lists.isEmpty(dash.almostFullSlots)}" class="text-body-md text-on-surface-variant">
+            All pickup slots currently have comfortable capacity available today.
+        </p>
+
+        <div th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Pickup Slot</th>
+                    <th>Orders Used</th>
+                    <th>Items Used</th>
+                    <th>Status</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="slot : ${dash.almostFullSlots}">
+                    <td class="font-mono" th:text="${slot.timeRange}">07:30 – 08:00</td>
+                    <td class="font-mono" th:text="${slot.usedOrders} + ' / ' + ${slot.maxOrders}">8 / 10</td>
+                    <td class="font-mono" th:text="${slot.usedItems} + ' / ' + ${slot.maxItems}">40 / 50</td>
+                    <td>
+                        <span th:if="${slot.full}" class="badge badge-danger">Full</span>
+                        <span th:unless="${slot.full}" class="badge badge-warning">Almost Full</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Quick links -->
+    <section th:if="${dash.branchAssigned}" class="flex flex-col gap-gutter-md">
+        <h2 class="font-headline text-headline-md text-on-surface">Branch Quick Links</h2>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+            <a th:href="@{/manager/staff}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface" th:text="'Branch Staff (' + ${dash.staffCount} + ')'">Branch Staff</p>
+                        <p class="page-subtitle">Add or lock staff accounts</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a th:href="@{/manager/flagged}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Flagged Customers</p>
+                        <p class="page-subtitle">Review no-shows &amp; cancels</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+
+            <a th:href="@{/manager/bulk}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                <div class="flex items-center gap-3">
+                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+                    </span>
+                    <div>
+                        <p class="font-title text-title-md text-on-surface">Bulk Orders</p>
+                        <p class="page-subtitle">Approve or reject large orders</p>
+                    </div>
+                </div>
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+            </a>
+        </div>
+    </section>
+
+</section>
+</body>
+</html>

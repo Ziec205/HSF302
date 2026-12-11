@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header th:fragment="header" class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
+    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-3 flex flex-wrap items-center justify-between gap-gutter-md">
+        <!-- Left: Brand + Homepage & Menu & Branch -->
+        <div class="flex items-center gap-3 md:gap-5 flex-wrap">
+            <a th:href="@{/}" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full pr-2">
+                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary">
+                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
+                </span>
+                <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+            </a>
+
+            <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2">
+                <a th:href="@{/}"
+                   th:classappend="${currentPath == '/'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    <span>Homepage</span>
+                </a>
+                <a th:href="@{/menu}"
+                   th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/menu')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    <span>Menu &amp; Branch</span>
+                </a>
+            </nav>
+        </div>
+
+        <!-- Right: Cart + Guest Auth / Profile Dropdown -->
+        <div class="flex items-center gap-1.5 md:gap-2">
+            <a th:href="@{/cart}"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/cart')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
+                <span>Cart</span>
+                <span th:if="${cartCount != null and cartCount > 0}"
+                      th:text="${cartCount}"
+                      class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-lime-yellow text-on-secondary-container font-mono text-label-sm">0</span>
+            </a>
+
+            <!-- Guest actions -->
+            <th:block th:if="${currentUser == null}">
+                <a th:href="@{/login}"
+                   th:classappend="${currentPath == '/login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
+                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Sign In
+                </a>
+                <a th:href="@{/register}"
+                   class="px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-forest-green font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
+                    Register
+                </a>
+            </th:block>
+
+            <!-- Logged-in Profile Dropdown (Right) -->
+            <details th:if="${currentUser != null}" class="relative" id="profileMenu">
+                <summary th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/profile')} ? 'bg-lime-yellow text-on-secondary-container border-primary' : 'bg-surface-container-low text-on-surface border-outline-variant hover:border-sage-mint'"
+                         class="list-none cursor-pointer inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full border font-label text-label-lg whitespace-nowrap transition-colors duration-state-change select-none">
+                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary">
+                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">person</span>
+                    </span>
+                    <span>Profile</span>
+                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">expand_more</span>
+                </summary>
+
+                <div class="absolute right-0 mt-2 w-56 rounded-lg bg-surface border border-outline-variant shadow-lg py-2 z-40">
+                    <div class="px-4 py-2.5 border-b border-outline-variant">
+                        <p class="font-title text-title-md text-on-surface truncate" th:text="${currentUser.fullName}">Customer Name</p>
+                        <div class="mt-0.5 flex items-center gap-2">
+                            <span class="font-mono text-label-sm text-on-surface-variant truncate" th:text="'@' + ${currentUser.username}">@username</span>
+                            <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
+                                  th:text="${currentUser.role}">CUSTOMER</span>
+                        </div>
+                    </div>
+
+                    <div class="py-1">
+                        <a th:href="@{/profile}"
+                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
+                            <span>Profile</span>
+                        </a>
+                        <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/orders}"
+                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
+                            <span>My Orders</span>
+                        </a>
+                        <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/vouchers}"
+                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
+                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
+                            <span>My Vouchers</span>
+                        </a>
+                        <form th:action="@{/logout}" method="post">
+                            <button type="submit"
+                                    class="w-full flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-error hover:bg-error-container/60 transition-colors duration-state-change text-left">
+                                <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
+                                <span>Sign Out</span>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </details>
+        </div>
+    </div>
+
+    <script>
+        document.addEventListener('click', function (e) {
+            var menu = document.getElementById('profileMenu');
+            if (menu && menu.open && !menu.contains(e.target)) {
+                menu.open = false;
+            }
+        });
+    </script>
+</header>
+</body>
+</html>

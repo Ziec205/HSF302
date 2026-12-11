@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<!--/*
+  MASTER PAGE - every view is decorated by this page (directly or through backoffice.html / customer.html).
+  A page only declares:
+      <html xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+            layout:decorate="~{layouts/backoffice}">
+      <head><title>Accounts</title></head>
+      <body><section layout:fragment="content"> ... </section></body>
+  The master page owns: <head> (meta, fonts, Tailwind + design tokens, global style.css), flash messages and scripts.
+*/-->
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title layout:title-pattern="$CONTENT_TITLE — Morning Leaf Cafe">Morning Leaf Cafe</title>
+    <!-- Tailwind (layout utilities) + Morning Leaf design tokens -->
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script th:src="@{/js/tailwind.config.js}"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Alata&family=Instrument+Sans:wght@400;500;600;700&family=Spline+Sans+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
+    <!-- Global stylesheet used by all pages -->
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="bg-surface text-on-surface font-body min-h-screen antialiased">
+
+<!-- Child layouts (backoffice / customer) replace this whole block -->
+<div layout:fragment="shell">
+    <main class="page-content">
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
+        <section layout:fragment="content"></section>
+    </main>
+</div>
+
+<!-- Extra scripts of a page go here -->
+<th:block layout:fragment="scripts"></th:block>
+</body>
+</html>

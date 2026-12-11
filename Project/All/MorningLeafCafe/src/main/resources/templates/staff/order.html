@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title th:text="'Order ' + ${order.code}">Staff – Order Detail</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <div class="flex flex-wrap items-center gap-2">
+                <h1 class="page-title font-mono" th:text="${order.code}">#ML-0001</h1>
+                <span class="badge"
+                      th:classappend="${order.status.name() == 'COMPLETED'} ? 'badge-primary' : (${order.terminal} ? 'badge-danger' : 'badge-lime')"
+                      th:text="${order.status}">CONFIRMED</span>
+                <span class="badge"
+                      th:classappend="${order.fullyPaid} ? 'badge-primary' : 'badge-warning'"
+                      th:text="${order.paymentStatus}">UNPAID</span>
+                <span th:if="${order.late}" class="badge badge-danger">LATE</span>
+                <span th:if="${order.preOrder}" class="badge badge-lime">Pre-order</span>
+                <span th:if="${order.recurring}" class="badge badge-primary">Recurring</span>
+                <span th:if="${order.bulk}" class="badge badge-warning">Bulk</span>
+            </div>
+            <p class="page-subtitle">
+                Pickup <span class="font-mono" th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}">date</span>
+                &bull; Slot <span class="font-mono" th:text="${order.slotTimeRange}">07:30 – 08:00</span>
+                &bull; <span th:text="${order.branchName}">Branch</span>
+            </p>
+        </div>
+        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Back to Queue</a>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Left: Items & Payment Breakdown -->
+        <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
+            <!-- Customer & Note -->
+            <article class="card p-5 flex flex-col gap-3">
+                <h2 class="font-headline text-headline-sm text-on-surface">Customer &amp; Notes</h2>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-md">
+                    <div>
+                        <span class="text-on-surface-variant">Customer:</span>
+                        <strong class="ml-1 text-on-surface" th:text="${order.customerName}">Name</strong>
+                    </div>
+                    <div>
+                        <span class="text-on-surface-variant">Phone:</span>
+                        <strong class="ml-1 font-mono text-on-surface" th:text="${order.customerPhone}">090...</strong>
+                    </div>
+                </div>
+                <div th:if="${order.note != null and !#strings.isEmpty(order.note)}"
+                     class="rounded bg-surface-container-low border border-outline-variant p-3 text-body-md text-on-surface">
+                    <span class="font-label text-label-md text-on-surface-variant">Customer Note: </span>
+                    <span th:text="${order.note}">Less ice</span>
+                </div>
+                <div th:if="${order.statusReason != null and !#strings.isEmpty(order.statusReason)}"
+                     class="rounded bg-error-container/50 border border-error/30 p-3 text-body-md text-on-error-container">
+                    <span class="font-label text-label-md">Reason: </span>
+                    <span th:text="${order.statusReason}">Reason</span>
+                </div>
+            </article>
+
+            <!-- Items -->
+            <article class="card p-5 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-sm text-on-surface" th:text="'Order Items (' + ${order.totalQuantity} + ')'">Order Items</h2>
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Item</th>
+                        <th class="text-right">Qty</th>
+                        <th class="text-right">Unit Price</th>
+                        <th class="text-right">Total</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="item : ${order.items}">
+                        <td>
+                            <span class="badge badge-lime mr-1.5" th:text="${item.type}">DISH</span>
+                            <span th:text="${item.name}">Latte</span>
+                        </td>
+                        <td class="text-right font-mono" th:text="${item.quantity}">1</td>
+                        <td class="text-right font-mono" th:text="${@fmt.vnd(item.unitPrice)}">0 ₫</td>
+                        <td class="text-right font-mono font-semibold" th:text="${@fmt.vnd(item.lineTotal)}">0 ₫</td>
+                    </tr>
+                    </tbody>
+                </table>
+
+                <div class="pt-3 border-t border-outline-variant flex flex-col gap-1.5 text-body-md">
+                    <div class="flex justify-between">
+                        <span class="text-on-surface-variant">Subtotal</span>
+                        <span class="font-mono" th:text="${@fmt.vnd(order.subTotal)}">0 ₫</span>
+                    </div>
+                    <div th:if="${order.preOrderDiscount != null and order.preOrderDiscount.signum() > 0}" class="flex justify-between text-primary">
+                        <span>Pre-order Discount</span>
+                        <span class="font-mono" th:text="'-' + ${@fmt.vnd(order.preOrderDiscount)}">0 ₫</span>
+                    </div>
+                    <div th:if="${order.voucherDiscount != null and order.voucherDiscount.signum() > 0}" class="flex justify-between text-primary">
+                        <span th:text="'Voucher (' + ${order.voucherCode} + ')'">Voucher</span>
+                        <span class="font-mono" th:text="'-' + ${@fmt.vnd(order.voucherDiscount)}">0 ₫</span>
+                    </div>
+                    <div class="flex justify-between font-title text-title-md text-on-surface pt-2 border-t border-outline-variant">
+                        <span>Total</span>
+                        <span class="font-mono text-primary" th:text="${@fmt.vnd(order.totalAmount)}">0 ₫</span>
+                    </div>
+                    <div class="flex justify-between text-body-md">
+                        <span class="text-on-surface-variant">Paid</span>
+                        <span class="font-mono text-primary" th:text="${@fmt.vnd(order.paidAmount)}">0 ₫</span>
+                    </div>
+                    <div class="flex justify-between text-body-md font-semibold">
+                        <span class="text-on-surface-variant">Remaining</span>
+                        <span class="font-mono" th:classappend="${order.remainingAmount.signum() > 0} ? 'text-warning' : 'text-primary'"
+                              th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>
+                    </div>
+                </div>
+            </article>
+
+            <!-- Payment History & Transfer Verification -->
+            <article class="card p-5 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-sm text-on-surface">Payments</h2>
+                <p th:if="${#lists.isEmpty(order.payments)}" class="text-body-md text-on-surface-variant">
+                    No payments recorded yet.
+                </p>
+                <div th:each="p : ${order.payments}"
+                     class="rounded bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-2">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div class="flex items-center gap-2">
+                            <span class="badge badge-lime" th:text="${p.paymentType}">FULL</span>
+                            <span class="font-label text-label-md text-on-surface" th:text="${p.paymentMethod}">BANK_TRANSFER</span>
+                            <span class="badge"
+                                  th:classappend="${p.status.name() == 'PAID'} ? 'badge-primary' : (${p.status.name() == 'PENDING'} ? 'badge-warning' : 'badge-danger')"
+                                  th:text="${p.status}">PENDING</span>
+                        </div>
+                        <span class="font-mono font-semibold text-on-surface" th:text="${@fmt.vnd(p.amount)}">0 ₫</span>
+                    </div>
+                    <div class="text-label-md text-on-surface-variant flex flex-wrap gap-3">
+                        <span th:if="${p.transactionCode != null and !#strings.isEmpty(p.transactionCode)}">
+                            Ref: <strong class="font-mono text-on-surface" th:text="${p.transactionCode}">TX123</strong>
+                        </span>
+                        <span th:if="${p.note != null and !#strings.isEmpty(p.note)}" th:text="${p.note}">Note</span>
+                    </div>
+
+                    <!-- Verify / Reject pending bank transfer -->
+                    <div th:if="${p.pendingTransfer}" class="pt-2 border-t border-outline-variant flex flex-wrap items-center gap-2">
+                        <form th:action="@{/staff/payments/{pid}/confirm(pid=${p.paymentId})}" method="post">
+                            <input type="hidden" name="orderId" th:value="${order.orderId}"/>
+                            <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md">Verify Transfer</button>
+                        </form>
+                        <form th:action="@{/staff/payments/{pid}/reject(pid=${p.paymentId})}" method="post"
+                              data-reason-form class="flex items-center gap-2 flex-1">
+                            <input type="hidden" name="orderId" th:value="${order.orderId}"/>
+                            <input type="text" name="reason" required placeholder="Reject transfer reason..."
+                                   data-reason-input
+                                   class="flex-1 rounded border border-outline-variant bg-surface px-3 py-1.5 text-label-md"/>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error py-1.5 px-3 text-label-md disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
+                        </form>
+                    </div>
+                </div>
+            </article>
+        </div>
+
+        <!-- Right: Order Actions & Collect at Counter -->
+        <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
+            <!-- Status Workflow -->
+            <article class="card p-5 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-sm text-on-surface">Order Status Actions</h2>
+
+                <div th:if="${order.terminal}" class="text-body-md text-on-surface-variant">
+                    This order is in final status (<strong th:text="${order.status}">COMPLETED</strong>).
+                </div>
+
+                <div th:if="${!order.terminal}" class="flex flex-col gap-3">
+                    <!-- Forward status buttons -->
+                    <div class="flex flex-wrap gap-2">
+                        <form th:if="${order.status.name() == 'PENDING'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="CONFIRMED"/>
+                            <button type="submit" class="btn btn-primary">Confirm Order</button>
+                        </form>
+                        <form th:if="${order.status.name() == 'CONFIRMED'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="PREPARING"/>
+                            <button type="submit" class="btn btn-primary">Start Preparing</button>
+                        </form>
+                        <form th:if="${order.status.name() == 'PREPARING'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="READY"/>
+                            <button type="submit" class="btn btn-primary">Mark Ready</button>
+                        </form>
+                        <form th:if="${order.status.name() == 'READY'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="COMPLETED"/>
+                            <button type="submit" th:disabled="${!order.fullyPaid}"
+                                    th:title="${order.fullyPaid ? 'Complete order' : 'Collect full payment before completing'}"
+                                    class="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
+                                Mark Completed
+                            </button>
+                        </form>
+                        <form th:if="${order.status.name() == 'READY'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="NO_SHOW"/>
+                            <button type="submit" class="btn btn-secondary text-error">Mark No-Show</button>
+                        </form>
+                    </div>
+
+                    <p th:if="${order.status.name() == 'READY' and !order.fullyPaid}"
+                       class="text-label-md text-warning">
+                        Collect the remaining balance (<span class="font-mono" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>) before marking this order as Completed.
+                    </p>
+
+                    <!-- Reject (for PENDING) -->
+                    <form th:if="${order.status.name() == 'PENDING'}"
+                          th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post"
+                          data-reason-form
+                          class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+                        <input type="hidden" name="target" value="REJECTED"/>
+                        <label class="font-label text-label-md text-on-surface">Reject Order (with reason)</label>
+                        <div class="flex gap-2">
+                            <input type="text" name="reason" required placeholder="Reason for rejection..."
+                                   data-reason-input
+                                   class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
+                        </div>
+                    </form>
+
+                    <!-- Cancel by Store -->
+                    <form th:action="@{/staff/orders/{id}/cancel-store(id=${order.orderId})}" method="post"
+                          data-reason-form
+                          class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+                        <label class="font-label text-label-md text-error">Cancel by Store (Full Refund + Voucher)</label>
+                        <div class="flex gap-2">
+                            <input type="text" name="reason" required placeholder="e.g. Ingredient out of stock..."
+                                   data-reason-input
+                                   class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Cancel Store</button>
+                        </div>
+                    </form>
+                </div>
+            </article>
+
+            <!-- Collect Payment at Counter -->
+            <article th:if="${!order.terminal and !order.fullyPaid and order.remainingAmount.signum() > 0}"
+                     class="card p-5 flex flex-col gap-4">
+                <h2 class="font-headline text-headline-sm text-on-surface">Collect Payment at Counter</h2>
+                <p class="text-body-md text-on-surface-variant">
+                    Remaining due: <strong class="font-mono text-primary" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</strong>
+                </p>
+                <form th:action="@{/staff/orders/{id}/collect(id=${order.orderId})}" method="post" class="flex flex-col gap-3">
+                    <div>
+                        <label for="collectMethod" class="block font-label text-label-md text-on-surface mb-1">Method</label>
+                        <select id="collectMethod" name="method"
+                                class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                            <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${m}">CASH</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="txCode" class="block font-label text-label-md text-on-surface mb-1">Transfer Code (optional for CASH)</label>
+                        <input id="txCode" name="transactionCode" type="text" maxlength="50" placeholder="e.g. VCB123456"
+                               class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full justify-center">
+                        <span class="material-symbols-outlined" aria-hidden="true">payments</span> Collect Remaining Balance
+                    </button>
+                </form>
+            </article>
+        </div>
+    </div>
+
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            document.querySelectorAll('form[data-reason-form]').forEach(function (form) {
+                var input = form.querySelector('[data-reason-input]');
+                var submitBtn = form.querySelector('[data-reason-submit]');
+                if (!input || !submitBtn) {
+                    return;
+                }
+
+                function syncState() {
+                    submitBtn.disabled = input.value.trim().length === 0;
+                }
+
+                syncState();
+                input.addEventListener('input', syncState);
+                input.addEventListener('change', syncState);
+                form.addEventListener('submit', function (e) {
+                    if (input.value.trim().length === 0) {
+                        e.preventDefault();
+                        submitBtn.disabled = true;
+                        input.focus();
+                    }
+                });
+            });
+        })();
+    </script>
+</th:block>
+</body>
+</html>

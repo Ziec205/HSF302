@@ -1,0 +1,232 @@
+package com.morningleaf.mvc.service.impl.branch;
+
+import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
+import com.morningleaf.mvc.dto.branch.BranchDTO;
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.branch.BranchStatus;
+import com.morningleaf.mvc.entity.account.AccountStatus;
+import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.Order;
+import com.morningleaf.mvc.entity.account.Role;
+import com.morningleaf.mvc.exception.BusinessException;
+import com.morningleaf.mvc.exception.NotFoundException;
+import com.morningleaf.mvc.repository.account.AccountRepository;
+import com.morningleaf.mvc.repository.branch.BranchRepository;
+import com.morningleaf.mvc.repository.order.OrderRepository;
+import com.morningleaf.mvc.repository.order.RecurringOrderRepository;
+import com.morningleaf.mvc.repository.branch.PickupSlotRepository;
+import com.morningleaf.mvc.repository.menu.ComboRepository;
+import com.morningleaf.mvc.service.account.AccountService;
+import com.morningleaf.mvc.service.branch.BranchService;
+import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.voucher.VoucherService;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.stream.Collectors;
+import java.time.LocalDateTime;
+
+@Service
+@Transactional(readOnly = true)
+public class BranchServiceImpl implements BranchService {
+
+    private final BranchRepository branchRepository;
+    private final AccountRepository accountRepository;
+    private final OrderRepository orderRepository;
+    private final RecurringOrderRepository recurringOrderRepository;
+    private final PickupSlotRepository pickupSlotRepository;
+    private final ComboRepository comboRepository;
+    private final AccountService accountService;
+    private final ObjectProvider<OrderService> orderServiceProvider;
+    private final ObjectProvider<VoucherService> voucherServiceProvider;
+
+    public BranchServiceImpl(BranchRepository branchRepository, AccountRepository accountRepository,
+                             OrderRepository orderRepository, RecurringOrderRepository recurringOrderRepository,
+                             PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
+                             AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
+                             ObjectProvider<VoucherService> voucherServiceProvider) {
+        this.branchRepository = branchRepository;
+        this.accountRepository = accountRepository;
+        this.orderRepository = orderRepository;
+        this.recurringOrderRepository = recurringOrderRepository;
+        this.pickupSlotRepository = pickupSlotRepository;
+        this.comboRepository = comboRepository;
+        this.accountService = accountService;
+        this.orderServiceProvider = orderServiceProvider;
+        this.voucherServiceProvider = voucherServiceProvider;
+    }
+    @Override
+    public List<Branch> findAll() {
+        return branchRepository.findAllByOrderByBranchNameAsc();
+    }
+
+    @Override
+    public List<Branch> findOpen() {
+        return branchRepository.findByStatusOrderByBranchNameAsc(BranchStatus.OPEN);
+    }
+
+    @Override
+    public Branch getById(Integer id) {
+        if (id == null) {
+            throw new NotFoundException("Branch not found");
+        }
+        return branchRepository.findById(id).orElseThrow(() -> new NotFoundException("Branch not found"));
+    }
+
+    @Override
+    @Transactional
+    public Branch save(Account admin, BranchDTO dto) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Only an active admin can manage branches");
+        }
+        if (dto == null || dto.getBranchName() == null || dto.getBranchName().isBlank()
+                || dto.getAddress() == null || dto.getAddress().isBlank()
+                || dto.getOpenTime() == null || dto.getCloseTime() == null
+                || !dto.getCloseTime().isAfter(dto.getOpenTime())) {
+            throw new BusinessException("Branch name, address and valid opening hours are required");
+        }
+
+        Integer id = dto.getBranchId();
+        Branch branch = id == null ? new Branch() : getById(id);
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("A permanently closed branch cannot be edited");
+        }
+        boolean duplicate = id == null ? branchRepository.existsByBranchName(dto.getBranchName())
+                : branchRepository.existsByBranchNameAndBranchIdNot(dto.getBranchName(), id);
+        if (duplicate) {
+            throw new BusinessException("Branch name already exists");
+        }
+
+        Account manager = null;
+        if (dto.getManagerId() != null) {
+            manager = accountRepository.findById(dto.getManagerId())
+                    .orElseThrow(() -> new NotFoundException("Manager not found"));
+            if (manager.getRole() != Role.MANAGER || manager.getStatus() != AccountStatus.ACTIVE) {
+                throw new BusinessException("The selected account must be an active manager");
+            }
+            Branch assigned = branchRepository.findByManager(manager).orElse(null);
+            if ((assigned != null && !Objects.equals(assigned.getBranchId(), id))
+                    || (manager.getBranch() != null && !Objects.equals(manager.getBranch().getBranchId(), id))) {
+                throw new BusinessException("Manager is already assigned to another branch");
+            }
+        }
+
+        Account oldManager = branch.getManager();
+        if (oldManager != null && (manager == null || !Objects.equals(oldManager.getAccountId(), manager.getAccountId()))) {
+            oldManager.setBranch(null);
+        }
+        branch.setBranchName(dto.getBranchName());
+        branch.setAddress(dto.getAddress());
+        branch.setPhone(dto.getPhone());
+        branch.setOpenTime(dto.getOpenTime());
+        branch.setCloseTime(dto.getCloseTime());
+        branch.setImageUrl(dto.getImageUrl());
+        branch.setManager(manager);
+        if (id == null) {
+            branch.setCreatedBy(admin);
+        }
+        Branch saved = branchRepository.save(branch);
+        if (manager != null) {
+            manager.setBranch(saved);
+        }
+        return saved;
+    }
+
+    @Override
+    @Transactional
+    public void setTemporarilyClosed(Integer branchId, boolean closed) {
+        Branch branch = getById(branchId);
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("A permanently closed branch cannot be reopened");
+        }
+        branch.setStatus(closed ? BranchStatus.TEMPORARILY_CLOSED : BranchStatus.OPEN);
+    }
+
+    @Override
+    @Transactional
+    public void closeBranch(Account admin, BranchCloseDTO dto) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Only an active admin can close a branch");
+        }
+        if (dto == null || dto.getBranchId() == null || dto.getReason() == null
+                || dto.getReason().isBlank() || dto.getReason().length() > 500) {
+            throw new BusinessException("Branch and a reason of up to 500 characters are required");
+        }
+        Branch branch = getById(dto.getBranchId());
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("Branch is already permanently closed");
+        }
+
+        List<Account> staff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
+        Map<Integer, Integer> transfers = dto.getStaffTargetBranch();
+        if (transfers == null) {
+            throw new BusinessException("Staff transfer choices are required");
+        }
+        Set<Integer> staffIds = staff.stream().map(Account::getAccountId).collect(Collectors.toSet());
+        if (!staffIds.containsAll(transfers.keySet()) || transfers.containsValue(null)) {
+            throw new BusinessException("Staff transfer choices must refer to staff of this branch");
+        }
+        for (Integer targetId : transfers.values()) {
+            Branch target = getById(targetId);
+            if (Objects.equals(target.getBranchId(), branch.getBranchId()) || target.getStatus() == BranchStatus.CLOSED) {
+                throw new BusinessException("Staff must be transferred to another available branch");
+            }
+        }
+
+        List<Order> orders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        OrderService orderService = null;
+        if (!orders.isEmpty()) {
+            orderService = orderServiceProvider.getIfAvailable();
+            if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
+                throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
+            }
+        }
+        for (Order order : orders) {
+            orderService.cancelByStore(admin, order.getOrderId(), dto.getReason());
+        }
+        recurringOrderRepository.findByBranchAndActiveTrue(branch).forEach(plan -> plan.setActive(false));
+        comboRepository.findByBranchAndActiveTrueOrderByComboNameAsc(branch).forEach(combo -> combo.setActive(false));
+        pickupSlotRepository.findByBranchAndActiveTrueOrderByStartTimeAsc(branch).forEach(slot -> slot.setActive(false));
+
+        for (Account member : staff) {
+            Integer targetId = transfers.get(member.getAccountId());
+            if (targetId == null) {
+                accountService.setLocked(admin, member.getAccountId(), true);
+            } else {
+                accountService.transferStaff(admin, member.getAccountId(), targetId);
+            }
+        }
+        if (branch.getManager() != null) {
+            branch.getManager().setBranch(null);
+            branch.setManager(null);
+        }
+        branch.setStatus(BranchStatus.CLOSED);
+        branch.setClosedAt(LocalDateTime.now());
+        branch.setClosedReason(dto.getReason());
+    }
+
+    @Override
+    public BranchDTO toDto(Branch branch) {
+        BranchDTO dto = new BranchDTO();
+        dto.setBranchId(branch.getBranchId());
+        dto.setBranchName(branch.getBranchName());
+        dto.setAddress(branch.getAddress());
+        dto.setPhone(branch.getPhone());
+        dto.setOpenTime(branch.getOpenTime());
+        dto.setCloseTime(branch.getCloseTime());
+        dto.setImageUrl(branch.getImageUrl());
+        dto.setManagerId(branch.getManager() == null ? null : branch.getManager().getAccountId());
+        return dto;
+    }
+
+    @Override
+    public long countActiveOrders(Branch branch) {
+        return orderRepository.countByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+    }
+}

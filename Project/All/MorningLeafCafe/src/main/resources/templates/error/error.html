@@ -1,0 +1,41 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/customer}">
+<head>
+    <title th:text="${title != null ? title : 'Something Went Wrong'}">Something Went Wrong</title>
+</head>
+<body>
+<section layout:fragment="content" class="py-12 flex items-center justify-center">
+    <div class="w-full max-w-lg mx-auto">
+        <div class="bg-surface rounded-lg border border-outline-variant p-8 sm:p-10 text-center hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
+            <div class="mx-auto mb-5 inline-flex items-center justify-center w-16 h-16 rounded-full bg-lime-yellow text-on-secondary-container">
+                <span class="material-symbols-outlined text-[32px]" aria-hidden="true">error_outline</span>
+            </div>
+
+            <h1 class="font-headline text-headline-md text-on-surface"
+                th:text="${title != null ? title : 'Something went wrong'}">
+                Something went wrong
+            </h1>
+
+            <p class="mt-3 font-body text-body-lg text-on-surface-variant text-pretty"
+               th:text="${message != null ? message : 'We could not complete your request right now. Please try again or return to the homepage.'}">
+                We could not complete your request right now. Please try again or return to the homepage.
+            </p>
+
+            <div class="mt-8 flex flex-wrap items-center justify-center gap-gutter-md">
+                <a th:href="@{/}"
+                   class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">home</span>
+                    <span>Back to Homepage</span>
+                </a>
+                <button type="button" onclick="window.history.back()"
+                        class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change ease-state-change">
+                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_back</span>
+                    <span>Go Back</span>
+                </button>
+            </div>
+        </div>
+    </div>
+</section>
+</body>
+</html>

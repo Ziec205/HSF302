@@ -1,6 +1,11 @@
 package com.morningleaf.mvc.dto.account;
 
+import com.morningleaf.mvc.entity.account.Account;
+import com.morningleaf.mvc.entity.account.AccountStatus;
+import com.morningleaf.mvc.entity.account.Role;
 import jakarta.validation.constraints.*;
+import java.time.LocalDateTime;
+import java.util.Locale;
 
 /** Customer self-registration (F-CU01). */
 public class RegisterDTO {
@@ -22,6 +27,8 @@ public class RegisterDTO {
 
     @NotBlank(message = "Email is required")
     @Email(message = "Email is not valid")
+    @Pattern(regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
+            message = "Please enter a valid email address (e.g. you@example.com)")
     @Size(max = 100, message = "Email is too long")
     private String email;
 
@@ -80,5 +87,30 @@ public class RegisterDTO {
     @AssertTrue(message = "Passwords do not match")
     public boolean isPasswordConfirmed() {
         return password == null || password.equals(confirmPassword);
+    }
+
+    public static RegisterDTO toDto(Account account) {
+        RegisterDTO dto = new RegisterDTO();
+        if (account != null) {
+            dto.setUsername(account.getUsername());
+            dto.setFullName(account.getFullName());
+            dto.setEmail(account.getEmail());
+            dto.setPhone(account.getPhone());
+        }
+        return dto;
+    }
+
+    public Account toEntity() {
+        Account account = new Account();
+        account.setUsername(username);
+        account.setFullName(fullName);
+        account.setEmail(email == null ? null : email.toLowerCase(Locale.ROOT));
+        account.setPhone(phone);
+        account.setRole(Role.CUSTOMER);
+        account.setStatus(AccountStatus.ACTIVE);
+        account.setAuthProvider("LOCAL");
+        account.setEmailVerified(false);
+        account.setCreatedAt(LocalDateTime.now());
+        return account;
     }
 }

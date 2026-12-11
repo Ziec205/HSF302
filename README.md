@@ -50,16 +50,16 @@ com.morningleaf.mvc
 ├── service       # Interface service (account / branch / menu / order / payment / voucher / report)
 │   └── impl      # Cài đặt service, cùng các thư mục con như trên
 ├── controller    # @Controller (admin / manager / staff / customer)
-├── config        # SecurityConfig, AppSettings
+├── config        # SecurityConfig, AppSettings, PayOSConfig, ScheduledJobs (job định kỳ)
 └── exception     # BusinessException, @ControllerAdvice
 
 src/main/resources
-├── db/migration  # Flyway: V1__create_schema.sql, V2__seed_data.sql
+├── db/migration  # Flyway: V1 schema, V2 dữ liệu mẫu, V3–V10 thay đổi sau đó
 ├── templates     # View (Thymeleaf)
 └── static        # css, js, images
 ```
 
-Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới `V3__mo_ta.sql`, **không sửa** V1/V2 đã chạy.
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V10`, file kế tiếp là `V11__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
@@ -72,32 +72,90 @@ Luồng gọi: `Controller → Service → Repository → SQL Server`.
 | Staff | Xử lý đơn của chi nhánh, xác nhận thanh toán, báo hết món |
 | Customer | Chọn chi nhánh, đặt món / combo, đặt trước theo ngày giờ, đặt định kỳ theo tuần, dùng voucher, thanh toán QR |
 
-## Nhóm và nhánh làm việc
+## Nhóm và cách làm việc với Git
 
-| Thành viên | Nhánh Git | Phạm vi |
-|---|---|---|
-| Việt (trưởng nhóm) | `Viet` (nhánh tích hợp) | Bảo mật, tài khoản, layout chung, dữ liệu mẫu, tích hợp |
-| Gia Long | `GiaLong` | Admin: chi nhánh, danh mục, món, combo |
-| Phúc | `Phuc` | Trang chủ Three.js, menu chi nhánh, chi tiết món, giỏ hàng |
-| Gia Anh | `GiaAnh` | Khung giờ, checkout, luồng trạng thái đơn, đơn của khách |
-| Tiến Phát | `TienPhat` | Thanh toán, màn hình nhân viên, duyệt đơn lớn, báo cáo |
+| Thành viên | Phạm vi |
+|---|---|
+| Việt (trưởng nhóm) | Tài khoản, layout chung, Flyway, thanh toán PayOS, Admin (tài khoản, voucher, tổng quan), job định kỳ, tích hợp |
+| Gia Long | Admin: chi nhánh, danh mục, món, ảnh/video món; Manager: combo |
+| Phúc | Trang chủ Three.js, menu chi nhánh, chi tiết món, giỏ hàng, món của chi nhánh, báo hết món, ví voucher |
+| Gia Anh | Khung giờ, checkout, luồng trạng thái đơn, đơn của khách, đặt định kỳ |
+| Tiến Phát | Đăng nhập/đăng ký, hồ sơ, màn hình Staff, duyệt đơn lớn, báo cáo, VoucherServiceImpl |
 
-Chi tiết từng nhiệm vụ (file cần tạo, cách làm, quy tắc nghiệp vụ, tiêu chí hoàn thành) nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](Project/Phan_Cong_Nhiem_Vu.xlsx). Mỗi thành viên làm trên nhánh của mình rồi tạo Pull Request vào nhánh `Viet`.
+Chi tiết từng nhiệm vụ nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](Project/Phan_Cong_Nhiem_Vu.xlsx).
+
+- `Dev` là nhánh tích hợp, `main` được bảo vệ.
+- Mỗi tính năng làm trên một nhánh riêng tách từ `Dev` (ví dụ `feature/p7-cart-page`), xong thì tạo Pull Request vào `Dev`.
+- Trước khi tạo PR: kéo `Dev` mới nhất về, build được (`mvnw compile`) và **không commit file `.env`**.
 
 ## Chạy project
 
-1. Tạo database **trống** trong SQL Server (Flyway tự tạo bảng và dữ liệu mẫu khi chạy lần đầu):
-   ```sql
-   CREATE DATABASE MorningLeafCafeDB;
-   ```
-   Tài khoản mẫu: `admin`, `manager1`, `manager2`, `staff1`–`staff3`, `customer1`, `customer2`, mật khẩu `123456`.
-2. Sửa `spring.datasource.username` / `password` trong `Project/All/MorningLeafCafe/src/main/resources/application.properties` cho đúng máy của bạn.
-3. Mở thư mục `Project/All/MorningLeafCafe` bằng IntelliJ và chạy `MorningLeafCafeApplication`, hoặc:
-   ```
-   cd Project/All/MorningLeafCafe
-   mvnw spring-boot:run
-   ```
-4. Mở http://localhost:8080/
+### 1. Cần cài
+
+- JDK 21, IntelliJ IDEA (Maven đi kèm qua `mvnw`, không cần cài riêng)
+- SQL Server 2019 trở lên, bật đăng nhập bằng tài khoản SQL (ví dụ `sa`)
+
+### 2. Tạo database trống
+
+```sql
+CREATE DATABASE MorningLeafCafeDB;
+```
+
+Không cần chạy script nào: lần chạy đầu, **Flyway** tự tạo bảng và dữ liệu mẫu (V1 → V10).
+
+### 3. Tạo file `.env`
+
+Trong thư mục `Project/All/MorningLeafCafe`, copy `.env.example` thành `.env` rồi điền giá trị của máy mình:
+
+| Biến | Bắt buộc? | Ý nghĩa |
+|---|---|---|
+| `DB_URL`, `DB_USERNAME`, `DB_PASSWORD` | Có (nếu khác mặc định) | Kết nối SQL Server. Mặc định: `localhost:1433`, DB `MorningLeafCafeDB`, user `sa` |
+| `APP_BASE_URL` | Không | Mặc định `http://localhost:8080`. Dùng cho link xác thực email và link trả về của PayOS |
+| `MAIL_*` | Không | SMTP gửi email xác thực khi đăng ký (Gmail cần App Password) |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Không | Đăng nhập bằng Google |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Không | Thanh toán QR qua PayOS. Để trống thì vẫn đặt được đơn trả tiền mặt tại quầy |
+| `CLOUDINARY_*` | Khi cần upload ảnh/video | Admin upload ảnh/video món lên Cloudinary. Ảnh mẫu đã có sẵn nên để trống vẫn xem menu bình thường, chỉ không upload được ảnh mới |
+
+`.env` chứa mật khẩu và khóa thật nên **chỉ để trên máy mình**. File này đã nằm trong `.gitignore`, không được commit hay gửi lên GitHub.
+
+### 4. Chạy
+
+Mở thư mục `Project/All/MorningLeafCafe` bằng IntelliJ rồi chạy `MorningLeafCafeApplication`, hoặc dùng terminal:
+
+```
+cd Project/All/MorningLeafCafe
+mvnw spring-boot:run
+```
+
+Mở http://localhost:8080/
+
+### 5. Tài khoản mẫu (mật khẩu đều là `123456`)
+
+| Tài khoản | Vai trò | Trang đầu tiên |
+|---|---|---|
+| `admin` | Admin | `/admin` |
+| `manager1`, `manager2` | Branch Manager (chi nhánh 1, 2) | `/manager` |
+| `staff1`, `staff2` (chi nhánh 1), `staff3` (chi nhánh 2) | Staff | `/staff` |
+| `customer1`, `customer2` | Customer | `/` |
+
+### 6. Luồng chạy thử nhanh
+
+1. **Customer** (`customer1`): chọn chi nhánh ở `/menu` → thêm món vào giỏ → Checkout, chọn ngày và khung giờ lấy hàng, nhập voucher `WELCOME10`, trả tiền mặt → xem đơn ở `/orders`.
+2. **Staff** (`staff1`): ở `/staff` mở đơn vừa đặt → Confirm → Preparing → Ready → thu tiền tại quầy → Completed. Staff cũng tạo được đơn tại quầy (`/staff/orders/new`) cho khách có tài khoản hoặc khách vãng lai.
+3. **Manager** (`manager1`): quản lý món và quota, combo, khung giờ, duyệt đơn lớn, xem báo cáo của chi nhánh.
+4. **Admin** (`admin`): quản lý chi nhánh, tài khoản, danh mục, món, voucher (tạo mã Public, cấp voucher Personal cho khách), xem báo cáo toàn chuỗi.
+
+Các job định kỳ tự chạy khi app đang mở: hủy đơn quá hạn thanh toán và tặng voucher cho đơn trễ (mỗi phút), cho voucher cá nhân hết hạn (mỗi giờ), tạo đơn đặt định kỳ (00:05 mỗi ngày).
+
+### 7. Lỗi thường gặp
+
+| Lỗi | Cách xử lý |
+|---|---|
+| `Login failed for user 'sa'` | Sai `DB_USERNAME` / `DB_PASSWORD` trong `.env` |
+| Flyway báo `checksum mismatch` hoặc `Detected applied migration not resolved` | Một file migration đã chạy bị sửa, hoặc DB cũ chạy migration từ nhánh khác. Với DB dùng thử: xóa database, tạo lại DB trống rồi chạy lại |
+| Flyway báo `Found more than one migration with version` | Hai file migration trùng số version. Đổi tên file của mình sang số kế tiếp |
+| Port 8080 đang bị dùng | Tắt app đang chạy, hoặc thêm `--server.port=8081` khi chạy |
+| Trang thanh toán QR báo chưa có PayOS | Chưa điền `PAYOS_*` trong `.env`. Chọn trả tiền mặt để thử |
 
 ## Lộ trình nội dung môn học
 

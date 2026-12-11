@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Vouchers</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
+</head>
+<body>
+<section layout:fragment="content" class="admin-list-page">
+
+    <header class="admin-list-header">
+        <div>
+            <h1 class="page-title">Vouchers</h1>
+            <p class="page-subtitle">Public codes anyone can enter at checkout, and personal vouchers given to chosen customers.</p>
+        </div>
+        <div class="inline-flex gap-2">
+            <a th:href="@{/admin/vouchers/issue}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">redeem</span> Issue Personal Voucher
+            </a>
+            <a th:href="@{/admin/vouchers/new}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> New Voucher
+            </a>
+        </div>
+    </header>
+
+    <!-- Type filter tabs + search -->
+    <div class="admin-list-filters">
+        <nav aria-label="Filter by type" class="tab-group">
+            <a th:href="@{/admin/vouchers(q=${q})}" th:classappend="${selectedType == null} ? 'active'" class="tab">All</a>
+            <a th:each="t : ${types}" th:href="@{/admin/vouchers(type=${t}, q=${q})}"
+               th:classappend="${selectedType == t} ? 'active'" class="tab"
+               th:text="${#strings.capitalize(#strings.toLowerCase(t.name()))}">Public</a>
+        </nav>
+        <form th:action="@{/admin/vouchers}" method="get" class="search-box w-80">
+            <input type="hidden" name="type" th:if="${selectedType != null}" th:value="${selectedType}">
+            <span class="material-symbols-outlined" aria-hidden="true">search</span>
+            <input type="search" name="q" th:value="${q}" placeholder="Search code or name…" aria-label="Search vouchers" class="form-input">
+        </form>
+    </div>
+
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Vouchers" tabindex="0">
+        <table class="data-table admin-list-table">
+            <thead>
+            <tr>
+                <th scope="col">No.</th>
+                <th scope="col">Code</th>
+                <th scope="col">Name</th>
+                <th scope="col">Type</th>
+                <th scope="col">Purpose</th>
+                <th scope="col">Discount</th>
+                <th scope="col">Min Order</th>
+                <th scope="col">Used / Limit</th>
+                <th scope="col">Validity</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="text-right">Actions</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(vouchers)}">
+                <td colspan="11" class="table-empty">No vouchers match your filter. Select New Voucher to add one.</td>
+            </tr>
+            <tr th:each="v, row : ${vouchers}">
+                <td class="admin-row-number" th:text="${row.count}">1</td>
+                <td class="cell-mono cell-strong" th:text="${v.code}">WELCOME10</td>
+                <td>
+                    <span th:text="${v.voucherName}">Welcome 10%</span>
+                    <span class="block cell-muted text-label-sm" th:text="${v.branch != null} ? ${v.branch.branchName} : 'All branches'">All branches</span>
+                </td>
+                <td>
+                    <span class="badge" th:classappend="${v.voucherType.name() == 'PUBLIC'} ? 'badge-primary' : 'badge-lime'"
+                          th:text="${#strings.capitalize(#strings.toLowerCase(v.voucherType.name()))}">Public</span>
+                </td>
+                <td th:switch="${v.purpose.name()}">
+                    <span th:case="'GENERAL'" class="badge badge-neutral">General</span>
+                    <span th:case="'PRE_ORDER'" class="badge badge-neutral">Pre-order</span>
+                    <span th:case="'LATE_COMPENSATION'" class="badge badge-neutral">Late order</span>
+                    <span th:case="*" class="badge badge-neutral">Store cancel</span>
+                </td>
+                <td class="money whitespace-nowrap">
+                    <span th:if="${v.discountType.name() == 'PERCENT'}" th:text="${#numbers.formatDecimal(v.discountValue, 1, 0)} + '%'">10%</span>
+                    <span th:unless="${v.discountType.name() == 'PERCENT'}" th:text="${@fmt.vnd(v.discountValue)}">20.000 ₫</span>
+                    <span th:if="${v.maxDiscount != null}" class="block cell-muted text-label-sm"
+                          th:text="'max ' + ${@fmt.vnd(v.maxDiscount)}">max 30.000 ₫</span>
+                </td>
+                <td class="money whitespace-nowrap" th:text="${@fmt.vnd(v.minOrderAmount)}">0 ₫</td>
+                <td class="cell-mono" th:text="${v.usedCount} + ' / ' + (${v.usageLimit != null} ? ${v.usageLimit} : '∞')">3 / 100</td>
+                <td class="cell-mono whitespace-nowrap">
+                    <th:block th:if="${v.voucherType.name() == 'PERSONAL'}">
+                        <span th:text="${v.validDays} + ' days after issue'">30 days after issue</span>
+                    </th:block>
+                    <th:block th:unless="${v.voucherType.name() == 'PERSONAL'}">
+                        <span th:text="${v.startAt != null} ? ${#temporals.format(v.startAt, 'yyyy-MM-dd')} : '—'">2026-12-01</span>
+                        <span class="cell-muted">→</span>
+                        <span th:text="${v.endAt != null} ? ${#temporals.format(v.endAt, 'yyyy-MM-dd')} : '—'">2026-12-31</span>
+                    </th:block>
+                </td>
+                <td>
+                    <span th:if="${v.active}" class="badge badge-success">Active</span>
+                    <span th:unless="${v.active}" class="badge badge-outline">Off</span>
+                </td>
+                <td class="cell-actions">
+                    <div class="inline-flex items-center justify-end gap-2">
+                        <a th:href="@{/admin/vouchers/{id}/edit(id=${v.voucherId})}" class="btn btn-secondary btn-sm">Edit</a>
+                        <form th:action="@{/admin/vouchers/{id}/toggle(id=${v.voucherId})}" method="post">
+                            <button type="submit" class="btn btn-sm" th:classappend="${v.active} ? 'btn-danger' : 'btn-secondary'"
+                                    th:text="${v.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                        </form>
+                    </div>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div></section>
+</section>
+</body>
+</html>

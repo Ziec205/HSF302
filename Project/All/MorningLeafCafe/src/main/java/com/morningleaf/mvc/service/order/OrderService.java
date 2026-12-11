@@ -2,10 +2,12 @@ package com.morningleaf.mvc.service.order;
 
 import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.CheckoutDTO;
+import com.morningleaf.mvc.dto.order.StaffCreateOrderDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 
@@ -14,6 +16,9 @@ public interface OrderService {
 
     /** One order = one branch (BR28). Applies pre-order discount and voucher. */
     Order checkout(Account customer, Cart cart, CheckoutDTO dto);
+
+    /** Staff/Manager creates an order at the counter for a registered or walk-in customer. */
+    Order createByStaff(Account staff, StaffCreateOrderDTO dto);
 
     Order getById(Integer id);
 
@@ -32,6 +37,9 @@ public interface OrderService {
     List<Order> findByBranch(Branch branch);
 
     List<Order> findAll();
+
+    /** Amount the customer would get back if the order were cancelled now (shown before cancelling, BR31). */
+    BigDecimal refundIfCancelledNow(Order order);
 
     /** Customer cancels; refund rule depends on how close to pickup time (BR31). */
     void cancelByCustomer(Account customer, Integer orderId);
