@@ -170,7 +170,7 @@
                 </div>
 
                 <!-- Voucher (BR33, registered customers only) -->
-                <div th:if="${!guest}" class="flex flex-col gap-1 pt-3 border-t border-outline-variant">
+                <div th:if="${!guest}" class="flex flex-col gap-2 pt-3 border-t border-outline-variant">
                     <label for="voucherCode" class="font-label text-label-md text-on-surface-variant">Voucher code</label>
                     <div class="flex gap-2">
                         <input id="voucherCode" name="voucherCode" type="text" maxlength="50" th:value="${voucherCode}"
@@ -182,8 +182,55 @@
                         </button>
                     </div>
                     <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher expired</p>
-                    <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary"
-                       th:text="'Voucher applied: −' + ${@fmt.vnd(voucherDiscount)}">Voucher applied</p>
+                    <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary flex items-center justify-between gap-2">
+                        <span th:text="'Voucher applied: −' + ${@fmt.vnd(voucherDiscount)}">Voucher applied</span>
+                        <button type="button" id="remove-voucher" class="text-label-sm underline text-on-surface-variant hover:text-error">Remove</button>
+                    </p>
+
+                    <!-- Available Vouchers Picker -->
+                    <div th:if="${!#lists.isEmpty(availableVouchers)}" class="mt-1 flex flex-col gap-2">
+                        <p class="font-label text-label-sm text-on-surface-variant flex items-center justify-between">
+                            <span>Available vouchers (<span th:text="${#lists.size(availableVouchers)}">0</span>)</span>
+                            <a th:href="@{/vouchers}" class="text-primary hover:underline">My Wallet</a>
+                        </p>
+                        <div class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+                            <div th:each="v : ${availableVouchers}"
+                                 th:with="applied=${voucherCode != null and voucherError == null and #strings.equalsIgnoreCase(voucherCode, v.code)}"
+                                 th:classappend="${applied} ? ' border-primary bg-lime-yellow/25' : (${v.eligible} ? ' border-outline-variant bg-surface hover:border-primary' : ' border-outline-variant/60 bg-surface/60 opacity-70')"
+                                 class="rounded-lg border p-3 flex items-center justify-between gap-3 transition-colors">
+                                <div class="min-w-0 flex-1">
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <span class="font-mono text-label-md font-semibold text-on-surface" th:text="${v.code}">MORNING10</span>
+                                        <span th:if="${v.personal}" class="badge badge-primary text-[10px]">Personal</span>
+                                        <span th:unless="${v.personal}" class="badge badge-lime text-[10px]">Public</span>
+                                    </div>
+                                    <p class="font-body text-label-md text-on-surface truncate" th:text="${v.voucherName}">Morning 10% Off</p>
+                                    <p class="font-body text-label-sm text-on-surface-variant">
+                                        <span th:if="${v.percent}" th:text="${v.discountValue.stripTrailingZeros().toPlainString()} + '% off'">10% off</span>
+                                        <span th:if="${v.percent and v.maxDiscount != null}" th:text="' (max ' + ${@fmt.vnd(v.maxDiscount)} + ')'"></span>
+                                        <span th:unless="${v.percent}" th:text="${@fmt.vnd(v.discountValue)} + ' off'">15.000 ₫ off</span>
+                                        <span th:if="${v.minOrderAmount.signum() > 0}" th:text="' · Min ' + ${@fmt.vnd(v.minOrderAmount)}"></span>
+                                        <span th:if="${v.expiresAt != null}" th:text="' · Exp ' + ${#temporals.format(v.expiresAt, 'dd/MM')}"></span>
+                                    </p>
+                                </div>
+                                <div class="shrink-0 text-right">
+                                    <button th:if="${applied}" type="button" data-code=""
+                                            class="js-pick-voucher px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                                        Applied ×
+                                    </button>
+                                    <button th:if="${!applied and v.eligible}" type="button" th:attr="data-code=${v.code}"
+                                            class="js-pick-voucher px-3 py-1.5 rounded-full border border-primary text-primary font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors">
+                                        <span th:text="'Use (−' + ${@fmt.vnd(v.estimatedDiscount)} + ')'">Use</span>
+                                    </button>
+                                    <span th:if="${!v.eligible}" class="block font-body text-[11px] text-on-surface-variant max-w-[110px]"
+                                          th:text="'Add ' + ${@fmt.vnd(v.amountShort)} + ' more'">Add more</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <p th:if="${#lists.isEmpty(availableVouchers)}" class="font-body text-label-sm text-on-surface-variant">
+                        No available vouchers for this branch right now.
+                    </p>
                 </div>
                 <div th:if="${guest}" class="pt-3 border-t border-outline-variant font-body text-label-sm text-on-surface-variant">
                     <a th:href="@{/login}" class="text-primary font-label hover:underline">Sign in</a> to apply vouchers or pay with cash.
@@ -305,6 +352,20 @@
                     if (e.key === 'Enter') { e.preventDefault(); reload(null); }
                 });
             }
+            var removeVoucherBtn = document.getElementById('remove-voucher');
+            if (removeVoucherBtn && voucherCodeEl) {
+                removeVoucherBtn.addEventListener('click', function () {
+                    voucherCodeEl.value = '';
+                    reload(null);
+                });
+            }
+            document.querySelectorAll('.js-pick-voucher').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    if (!voucherCodeEl) return;
+                    voucherCodeEl.value = btn.getAttribute('data-code') || '';
+                    reload(null);
+                });
+            });
             form.querySelectorAll('.js-slot, .js-method').forEach(function (el) {
                 el.addEventListener('change', refresh);
             });

@@ -5,6 +5,7 @@ import com.morningleaf.mvc.dto.branch.SlotView;
 import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.CartView;
 import com.morningleaf.mvc.dto.order.CheckoutDTO;
+import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
@@ -141,11 +142,15 @@ public class CheckoutController {
         }
 
         // Voucher preview (BR33): registered customers only; checkout validates it again on the server.
+        VoucherService voucherService = voucherServiceProvider.getIfAvailable();
+        List<CheckoutVoucherDTO> availableVouchers = (!guest && voucherService != null)
+                ? voucherService.findAvailableForCheckout(customer, branch, view.getTotal())
+                : List.of();
+
         String voucherCode = guest || voucher == null || voucher.isBlank() ? null : voucher.trim();
         BigDecimal voucherDiscount = BigDecimal.ZERO;
         String voucherError = null;
         if (voucherCode != null) {
-            VoucherService voucherService = voucherServiceProvider.getIfAvailable();
             if (voucherService == null) {
                 voucherError = "Vouchers are not available yet";
             } else {
@@ -183,6 +188,7 @@ public class CheckoutController {
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("voucherDiscount", voucherDiscount);
         model.addAttribute("voucherError", voucherError);
+        model.addAttribute("availableVouchers", availableVouchers);
         model.addAttribute("note", note);
         model.addAttribute("checkoutToken", newToken(session));
         return "customer/cart/checkout";
