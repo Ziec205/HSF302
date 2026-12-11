@@ -127,19 +127,9 @@ public class CheckoutController {
             }
         }
 
-        // Payment methods: cash is refused for guests, bulk orders, and customers with many no-shows (S5, 9.2).
-        String cashBlockedReason = null;
-        if (guest) {
-            cashBlockedReason = "Sign in to pay with cash — guests pay via Bank Transfer QR";
-        } else if (bulk) {
-            cashBlockedReason = "Bulk orders need an online deposit";
-        } else if (customer.getNoShowCount() >= settings.getNoShowPrepayThreshold()) {
-            cashBlockedReason = "Please pay online because of previous no-shows";
-        }
-        PaymentMethod method = PaymentMethod.normalize(paymentMethod);
-        if (method == null || (method == PaymentMethod.CASH && cashBlockedReason != null)) {
-            method = cashBlockedReason == null ? PaymentMethod.CASH : PaymentMethod.BANK_TRANSFER;
-        }
+        // Online orders are always paid by QR (cash is only for counter orders placed by staff).
+        PaymentMethod method = PaymentMethod.BANK_TRANSFER;
+        boolean depositOrder = bulk || settings.needsDeposit(view.getTotalQuantity());
 
         // Voucher preview (BR33): registered customers only; checkout validates it again on the server.
         VoucherService voucherService = voucherServiceProvider.getIfAvailable();
@@ -180,11 +170,9 @@ public class CheckoutController {
         model.addAttribute("preOrderHours", settings.getPreOrderMinHours());
         model.addAttribute("preOrderAmount", percentOf(view.getTotal(), settings.getPreOrderDiscountPercent()));
         model.addAttribute("bulkDepositPercent", settings.getBulkDepositPercent());
-        model.addAttribute("methods", PaymentMethod.availableMethods());
         model.addAttribute("method", method);
-        model.addAttribute("cashBlockedReason", cashBlockedReason);
-        model.addAttribute("newCustomer", !guest && customer.getCompletedOrders() == 0);
-        model.addAttribute("cashLimit", settings.getNewCustomerCashLimit());
+        model.addAttribute("depositOrder", depositOrder);
+        model.addAttribute("fullPrepayMaxItems", settings.getFullPrepayMaxItems());
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("voucherDiscount", voucherDiscount);
         model.addAttribute("voucherError", voucherError);
@@ -236,7 +224,7 @@ public class CheckoutController {
         }
         redirect.addFlashAttribute("success", order.isBulk()
                 ? "Bulk order " + order.getCode() + " is placed and waits for manager approval."
-                : "Order " + order.getCode() + " is placed. Pay at the counter when you pick it up.");
+                : "Order " + order.getCode() + " is placed.");
         return "redirect:/orders/" + order.getOrderId();
     }
 

@@ -51,6 +51,9 @@ public class AppSettings {
     @Value("${app.order.bulk-deposit-percent}")
     private int bulkDepositPercent;
 
+    @Value("${app.order.full-prepay-max-items}")
+    private int fullPrepayMaxItems;
+
     @Value("${app.order.payment-hold-minutes}")
     private int paymentHoldMinutes;
 
@@ -95,6 +98,16 @@ public class AppSettings {
 
     public int getBulkDepositPercent() {
         return bulkDepositPercent;
+    }
+
+    /** Online orders with at most this many items are paid in full; larger ones pay a deposit. */
+    public int getFullPrepayMaxItems() {
+        return fullPrepayMaxItems;
+    }
+
+    /** True when an order of this size pays a deposit instead of the full amount. */
+    public boolean needsDeposit(int totalQuantity) {
+        return totalQuantity > fullPrepayMaxItems;
     }
 
     public int getPaymentHoldMinutes() {

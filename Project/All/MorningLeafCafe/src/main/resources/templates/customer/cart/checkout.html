@@ -115,29 +115,21 @@
                 </div>
             </article>
 
-            <!-- 3. Payment method -->
+            <!-- 3. Payment: always VietQR; full amount for small orders, a deposit for larger ones -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <h2 class="font-title text-title-lg text-on-surface">3. Payment method</h2>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Payment method">
-                    <label th:each="m : ${methods}"
-                           th:with="blocked=${m.name() == 'CASH' and cashBlockedReason != null}"
-                           class="flex flex-col gap-1 rounded-xl border px-4 py-3 transition-colors duration-state-change"
-                           th:classappend="${blocked} ? 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70' : 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary'">
-                        <input type="radio" name="paymentMethod" class="sr-only js-method" th:value="${m}"
-                               th:checked="${m == method}" th:disabled="${blocked}" required>
-                        <span class="flex items-center gap-2 font-title text-title-md">
-                            <span class="material-symbols-outlined" aria-hidden="true"
-                                  th:text="${m.name() == 'CASH'} ? 'payments' : 'qr_code_2'">payments</span>
-                            <span th:text="${m.name() == 'CASH'} ? 'Cash' : 'Bank Transfer QR'">Cash</span>
-                        </span>
-                        <span class="font-body text-label-sm"
-                              th:classappend="${blocked} ? 'text-error' : 'text-on-surface-variant'"
-                              th:text="${blocked} ? ${cashBlockedReason} : (${m.name() == 'CASH'} ? 'Pay at the counter' : 'VietQR for banks & e-wallets right after ordering')">Pay at the counter</span>
-                    </label>
+                <h2 class="font-title text-title-lg text-on-surface">3. Payment</h2>
+                <input type="hidden" name="paymentMethod" class="js-method" value="BANK_TRANSFER">
+                <div class="flex flex-col gap-1 rounded-xl border border-primary bg-primary-container px-4 py-3">
+                    <span class="flex items-center gap-2 font-title text-title-md">
+                        <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+                        <span>Bank Transfer QR</span>
+                    </span>
+                    <span class="font-body text-label-sm text-on-surface-variant">VietQR for banks &amp; e-wallets right after ordering</span>
                 </div>
-                <p th:if="${newCustomer and cashBlockedReason == null}" class="font-body text-label-sm text-on-surface-variant">
-                    First order: cash is accepted up to <span class="money" th:text="${@fmt.vnd(cashLimit)}">300.000 ₫</span>.
-                </p>
+                <p th:unless="${depositOrder}" class="font-body text-label-sm text-on-surface-variant"
+                   th:text="'Orders of up to ' + ${fullPrepayMaxItems} + ' items are paid in full now.'">Orders of up to 5 items are paid in full now.</p>
+                <p th:if="${depositOrder}" class="font-body text-label-sm text-on-surface-variant"
+                   th:text="'Orders of more than ' + ${fullPrepayMaxItems} + ' items pay a ' + ${bulkDepositPercent} + '% deposit now and the rest at pickup.'">Orders of more than 5 items pay a 50% deposit now and the rest at pickup.</p>
             </article>
 
             <!-- 4. Note -->
@@ -233,7 +225,7 @@
                     </p>
                 </div>
                 <div th:if="${guest}" class="pt-3 border-t border-outline-variant font-body text-label-sm text-on-surface-variant">
-                    <a th:href="@{/login}" class="text-primary font-label hover:underline">Sign in</a> to apply vouchers or pay with cash.
+                    <a th:href="@{/login}" class="text-primary font-label hover:underline">Sign in</a> to apply vouchers.
                 </div>
 
                 <!-- Totals (recalculated on the server when the order is placed, BR13) -->
@@ -258,7 +250,7 @@
                         <span class="font-title text-title-lg text-on-surface">Total</span>
                         <span id="total" class="font-mono text-mono-lg text-primary tabular-nums">—</span>
                     </div>
-                    <div th:if="${bulk}" class="flex items-center justify-between gap-2">
+                    <div th:if="${depositOrder}" class="flex items-center justify-between gap-2">
                         <span class="font-body text-body-md text-on-surface-variant" th:text="'Deposit now (' + ${bulkDepositPercent} + '%)'">Deposit now (50%)</span>
                         <span id="deposit" class="money text-on-surface">—</span>
                     </div>
@@ -314,9 +306,7 @@
                 if (deposit) {
                     deposit.textContent = vnd(Math.round(total * depositPercent / 100));
                 }
-                var method = selected('paymentMethod');
-                var cash = method && method.value === 'CASH' && !bulk;
-                document.getElementById('place-label').textContent = cash ? 'Place Order' : 'Proceed to Payment';
+                document.getElementById('place-label').textContent = 'Proceed to Payment';
             }
 
             // Reload the page (GET) with the current choices, without the CSRF / checkout token.
