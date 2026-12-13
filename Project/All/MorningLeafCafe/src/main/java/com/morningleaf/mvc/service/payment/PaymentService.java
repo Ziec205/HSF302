@@ -14,6 +14,10 @@ import java.util.List;
  */
 public interface PaymentService {
 
+    /** Finance: records which account (bank / branch cash drawer) received a payment that just succeeded. */
+    void assignReceivingAccount(Payment payment);
+
+
     /** Customer's order with its payments loaded (for the QR Payment page). Throws NotFound for other customers' orders. */
     Order getOrderForPayment(Account customer, Integer orderId);
 

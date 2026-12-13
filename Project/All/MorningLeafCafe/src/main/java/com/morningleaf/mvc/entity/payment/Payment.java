@@ -14,6 +14,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+import com.morningleaf.mvc.entity.finance.ReceivingAccount;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
@@ -61,6 +62,11 @@ public class Payment {
 
     @Column(name = "note", length = 255)
     private String note;
+
+    /** Account that really received (or paid out, for a refund) this money; set when it succeeds. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "receiving_account_id")
+    private ReceivingAccount receivingAccount;
 
     /** PayOS orderCode of the current payment link (unique, used by the webhook). */
     @Column(name = "payos_order_code")
@@ -206,5 +212,13 @@ public class Payment {
         this.checkoutUrl = null;
         this.qrCode = null;
         this.linkExpiresAt = null;
+    }
+
+    public ReceivingAccount getReceivingAccount() {
+        return receivingAccount;
+    }
+
+    public void setReceivingAccount(ReceivingAccount receivingAccount) {
+        this.receivingAccount = receivingAccount;
     }
 }

@@ -5,6 +5,7 @@ import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.payment.Payment;
 import com.morningleaf.mvc.entity.payment.PaymentStatus;
 import com.morningleaf.mvc.entity.payment.PaymentType;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -31,4 +32,10 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
             + "and p.paymentType = com.morningleaf.mvc.entity.payment.PaymentType.REFUND "
             + "and p.status = com.morningleaf.mvc.entity.payment.PaymentStatus.PENDING order by p.createdAt asc")
     List<Payment> findPendingRefunds(@Param("branch") Branch branch);
+
+    /** Finance: money that really moved (incoming and refunds) in [from, to), with order, branch and account. */
+    @Query("select p from Payment p join fetch p.order o join fetch o.branch left join fetch p.receivingAccount "
+            + "where p.status = com.morningleaf.mvc.entity.payment.PaymentStatus.SUCCESS "
+            + "and p.paidAt >= :from and p.paidAt < :to order by p.paidAt desc")
+    List<Payment> findSettledBetween(@Param("from") LocalDateTime from, @Param("to") LocalDateTime to);
 }
