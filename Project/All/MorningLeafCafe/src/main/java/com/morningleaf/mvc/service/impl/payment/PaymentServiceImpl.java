@@ -1,6 +1,7 @@
 package com.morningleaf.mvc.service.impl.payment;
 
 import com.morningleaf.mvc.config.PayOSConfig;
+import com.morningleaf.mvc.service.finance.FinanceService;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
@@ -43,8 +44,11 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final PayOSConfig payOS;
+    private final FinanceService financeService;
 
-    public PaymentServiceImpl(PaymentRepository paymentRepository, OrderRepository orderRepository, PayOSConfig payOS) {
+    public PaymentServiceImpl(PaymentRepository paymentRepository, OrderRepository orderRepository, PayOSConfig payOS,
+                              FinanceService financeService) {
+        this.financeService = financeService;
         this.paymentRepository = paymentRepository;
         this.orderRepository = orderRepository;
         this.payOS = payOS;
@@ -248,6 +252,7 @@ public class PaymentServiceImpl implements PaymentService {
         p.setProcessedBy(user);
         p.setPaidAt(LocalDateTime.now());
         p.setNote("Received at the counter");
+        financeService.assignReceivingAccount(p);
         order.getPayments().add(paymentRepository.save(p));
         recalculate(order);
     }
@@ -281,6 +286,7 @@ public class PaymentServiceImpl implements PaymentService {
         refund.setTransactionCode(transactionCode == null || transactionCode.isBlank() ? null : transactionCode.trim());
         refund.setProcessedBy(user);
         refund.setPaidAt(LocalDateTime.now());
+        financeService.assignReceivingAccount(refund);
         paymentRepository.save(refund);
         recalculate(refund.getOrder());
     }
@@ -356,6 +362,7 @@ public class PaymentServiceImpl implements PaymentService {
             payment.setProcessedBy(by);
         }
         payment.clearLink();
+        financeService.assignReceivingAccount(payment);
         paymentRepository.save(payment);
         recalculate(payment.getOrder());
     }
@@ -387,5 +394,10 @@ public class PaymentServiceImpl implements PaymentService {
     private String description(Order order, Payment payment) {
         String text = "ML" + String.format("%04d", order.getOrderId()) + " " + payment.getPaymentType().name();
         return text.length() > 25 ? text.substring(0, 25) : text;
+    }
+
+    @Override
+    public void assignReceivingAccount(Payment payment) {
+        financeService.assignReceivingAccount(payment);
     }
 }

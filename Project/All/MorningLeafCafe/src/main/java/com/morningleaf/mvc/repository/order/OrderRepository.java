@@ -79,4 +79,9 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
             + "then o.totalAmount else 0 end), 0) from Order o where o.pickupDate = :day "
             + "and o.status <> com.morningleaf.mvc.entity.order.OrderStatus.EXPIRED group by o.branch.branchId")
     List<Object[]> summaryByBranch(@Param("day") LocalDate day);
+
+    /** Finance: orders completed in [from, to) (revenue is recognized on completion). */
+    @Query("select o from Order o join fetch o.branch where o.status = com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED "
+            + "and o.completedAt >= :from and o.completedAt < :to")
+    List<Order> findCompletedBetween(@Param("from") java.time.LocalDateTime from, @Param("to") java.time.LocalDateTime to);
 }

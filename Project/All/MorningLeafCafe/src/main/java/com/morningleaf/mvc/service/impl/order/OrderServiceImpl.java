@@ -600,6 +600,7 @@ public class OrderServiceImpl implements OrderService {
             payment.setProcessedBy(staff);
             payment.setPaidAt(now);
             payment.setCreatedAt(now);
+            paymentService.assignReceivingAccount(payment);
             order.getPayments().add(payment);
             order.setPaymentStatus(bulk ? OrderPaymentStatus.DEPOSIT_PAID : OrderPaymentStatus.PAID);
         } else {

@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Receiving Accounts</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
+</head>
+<body>
+<section layout:fragment="content" class="admin-list-page">
+
+    <header>
+        <a th:href="@{/admin/finance}" class="back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Finance
+        </a>
+        <h1 class="page-title">Receiving Accounts</h1>
+        <p class="page-subtitle">QR payments land in the active bank account behind PayOS; cash paid at a counter goes to that branch's cash drawer. Every payment and refund is recorded against one of these accounts.</p>
+    </header>
+
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Receiving accounts" tabindex="0">
+        <table class="data-table admin-list-table">
+            <thead><tr>
+                <th scope="col">Name</th><th scope="col">Type</th><th scope="col">Bank</th><th scope="col">Account number</th>
+                <th scope="col">Holder / Branch</th><th scope="col">Status</th><th scope="col" class="text-right">Actions</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="a : ${accounts}">
+                <td class="cell-strong" th:text="${a.accountName}">PayOS</td>
+                <td><span class="badge" th:classappend="${a.cash} ? 'badge-lime' : 'badge-primary'" th:text="${a.cash} ? 'Cash drawer' : 'Bank (QR)'">Bank</span></td>
+                <td th:text="${a.bankName != null} ? ${a.bankName} : '—'">—</td>
+                <td class="cell-mono" th:text="${a.accountNumber != null} ? ${a.accountNumber} : '—'">—</td>
+                <td th:text="${a.cash} ? ${a.branch != null ? a.branch.branchName : '—'} : (${a.accountHolder != null} ? ${a.accountHolder} : '—')">—</td>
+                <td>
+                    <span th:if="${a.active}" class="badge badge-success">Active</span>
+                    <span th:unless="${a.active}" class="badge badge-outline">Off</span>
+                </td>
+                <td class="cell-actions"><div class="inline-flex items-center justify-end gap-2">
+                    <a th:href="@{/admin/finance/accounts(edit=${a.accountId})}" class="btn btn-secondary btn-sm">Edit</a>
+                    <form th:action="@{/admin/finance/accounts/{id}/toggle(id=${a.accountId})}" method="post">
+                        <button type="submit" class="btn btn-sm" th:classappend="${a.active} ? 'btn-danger' : 'btn-secondary'" th:text="${a.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                    </form>
+                </div></td>
+            </tr>
+            </tbody>
+        </table>
+    </div></section>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+
+    <form th:action="@{/admin/finance/accounts}" th:object="${form}" method="post" novalidate class="card card-body max-w-3xl flex flex-col gap-gutter-md">
+        <h2 class="card-title" th:text="${form.accountId == null} ? 'Add account' : 'Edit ' + ${form.accountName}">Add account</h2>
+        <input type="hidden" th:field="*{accountId}">
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div><label for="accountType" class="form-label">Type</label>
+                <select id="accountType" th:field="*{accountType}" class="form-select">
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name() == 'CASH'} ? 'Cash drawer (one per branch)' : 'Bank account (PayOS QR)'">Bank</option>
+                </select></div>
+            <div><label for="accountName" class="form-label">Name</label>
+                <input id="accountName" type="text" th:field="*{accountName}" maxlength="100" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('accountName')}" th:errors="*{accountName}" class="field-error"></span></div>
+        </div>
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div><label for="bankName" class="form-label">Bank (bank account)</label>
+                <input id="bankName" type="text" th:field="*{bankName}" maxlength="100" class="form-input" placeholder="e.g. Vietcombank"></div>
+            <div><label for="accountNumber" class="form-label">Account number</label>
+                <input id="accountNumber" type="text" inputmode="numeric" th:field="*{accountNumber}" class="form-input font-mono" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('accountNumber')}" th:errors="*{accountNumber}" class="field-error"></span></div>
+            <div><label for="accountHolder" class="form-label">Account holder</label>
+                <input id="accountHolder" type="text" th:field="*{accountHolder}" maxlength="100" class="form-input"></div>
+        </div>
+        <div><label for="branchId" class="form-label">Branch (cash drawer)</label>
+            <select id="branchId" th:field="*{branchId}" class="form-select">
+                <option value="">—</option>
+                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}">District 1</option>
+            </select></div>
+        <div class="form-actions">
+            <a th:href="@{/admin/finance/accounts}" class="btn btn-secondary">Cancel</a>
+            <button type="submit" class="btn btn-primary">Save Account</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>
