@@ -3,6 +3,7 @@
       layout:decorate="~{layouts/customer}">
 <head>
     <title>Checkout</title>
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 </head>
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
@@ -12,7 +13,7 @@
         <div>
             <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Checkout</h1>
             <p class="font-body text-body-md text-on-surface-variant">
-                Choose your pickup day, Pickup Slot and how you want to pay at
+                Choose pickup or delivery, the day, the time slot and how you want to pay at
                 <strong th:text="${branch.branchName}">Botanical Park</strong>.
             </p>
         </div>
@@ -64,10 +65,80 @@
                 </div>
             </article>
 
+            <!-- 0. Pickup or delivery -->
+            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
+                <h2 class="font-title text-title-lg text-on-surface">How do you want to receive it?</h2>
+                <div class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Pickup or delivery">
+                    <label class="flex items-center gap-2 rounded-xl border px-4 py-3 cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary">
+                        <input type="radio" name="fulfillmentType" value="PICKUP" class="sr-only js-fulfillment" th:checked="${!delivery or !branchDelivers}">
+                        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
+                        <span class="font-title text-title-md">Pickup</span>
+                    </label>
+                    <label class="flex items-center gap-2 rounded-xl border px-4 py-3"
+                           th:classappend="${branchDelivers} ? 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary' : 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70'">
+                        <input type="radio" name="fulfillmentType" value="DELIVERY" class="sr-only js-fulfillment"
+                               th:checked="${delivery and branchDelivers}" th:disabled="${!branchDelivers}">
+                        <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
+                        <span class="flex flex-col">
+                            <span class="font-title text-title-md">Delivery</span>
+                            <span th:if="${branchDelivers}" class="font-body text-label-sm text-on-surface-variant"
+                                  th:text="${@fmt.vnd(branch.deliveryFee)} + ' · within ' + ${branch.deliveryRadiusKm.stripTrailingZeros().toPlainString()} + ' km'">15.000 ₫ · within 5 km</span>
+                            <span th:unless="${branchDelivers}" class="font-body text-label-sm">This branch does not deliver</span>
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Delivery details: the recipient (may be someone else) and the point on the map -->
+                <div id="delivery-box" class="flex flex-col gap-gutter-md" th:classappend="${delivery and branchDelivers} ? '' : 'hidden'">
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
+                        <div>
+                            <label for="recipientName" class="block font-label text-label-md text-on-surface mb-1">
+                                Recipient name <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <input id="recipientName" name="recipientName" type="text" maxlength="100"
+                                   th:value="${recipientName}" placeholder="Who receives the order"
+                                   class="form-input rounded-lg w-full js-delivery-required"/>
+                        </div>
+                        <div>
+                            <label for="recipientPhone" class="block font-label text-label-md text-on-surface mb-1">
+                                Recipient phone <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <input id="recipientPhone" name="recipientPhone" type="tel" maxlength="11"
+                                   pattern="^0\d{9,10}$" title="Phone must start with 0 and have 10-11 digits"
+                                   th:value="${recipientPhone}" placeholder="0901234567"
+                                   class="form-input rounded-lg w-full js-delivery-required"/>
+                        </div>
+                    </div>
+                    <div>
+                        <label for="deliveryAddress" class="block font-label text-label-md text-on-surface mb-1">
+                            Delivery address <span class="text-error" aria-hidden="true">*</span>
+                        </label>
+                        <div class="flex gap-2">
+                            <input id="deliveryAddress" name="deliveryAddress" type="text" maxlength="255"
+                                   th:value="${deliveryAddress}" placeholder="House number, street, ward, district"
+                                   autocomplete="street-address"
+                                   class="form-input rounded-lg flex-1 js-delivery-required"/>
+                            <button type="button" id="find-address"
+                                    class="px-4 py-2 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow">
+                                Find on map
+                            </button>
+                        </div>
+                        <p class="font-body text-label-sm text-on-surface-variant mt-1">Then drag the pin, or click the map, to the exact door.</p>
+                    </div>
+                    <input type="hidden" id="deliveryLat" name="deliveryLat" th:value="${deliveryLat}">
+                    <input type="hidden" id="deliveryLng" name="deliveryLng" th:value="${deliveryLng}">
+                    <div id="delivery-map" class="w-full h-72 rounded-xl border border-outline-variant z-0"></div>
+                    <div id="delivery-status" role="status" class="rounded-md p-3 font-body text-label-md bg-surface-container-low border border-outline-variant">
+                        Pick the delivery point on the map.
+                    </div>
+                    <div id="delivery-alternatives" class="hidden flex-col gap-2"></div>
+                </div>
+            </article>
+
             <!-- 1. Pickup day (next 14 days) -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-title text-title-lg text-on-surface">1. Pickup day</h2>
+                    <h2 class="font-title text-title-lg text-on-surface js-mode-day">1. Pickup day</h2>
                     <span class="font-body text-label-sm text-on-surface-variant"
                           th:text="'Pre-order ' + ${preOrderHours} + 'h+ ahead: −' + ${preOrderPercent} + '%'">Pre-order 24h+ ahead: −5%</span>
                 </div>
@@ -88,7 +159,7 @@
             <!-- 2. Pickup Slot pills: grey with the reason when not bookable -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
                 <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-title text-title-lg text-on-surface">2. Pickup Slot</h2>
+                    <h2 class="font-title text-title-lg text-on-surface js-mode-slot">2. Pickup Slot</h2>
                     <span th:if="${bulk}" class="badge badge-danger">BULK</span>
                 </div>
                 <p th:if="${slots.isEmpty()}" class="font-body text-body-md text-on-surface-variant">
@@ -126,9 +197,10 @@
                     </span>
                     <span class="font-body text-label-sm text-on-surface-variant">VietQR for banks &amp; e-wallets right after ordering</span>
                 </div>
-                <p th:unless="${depositOrder}" class="font-body text-label-sm text-on-surface-variant"
+                <p class="js-delivery-pay hidden font-body text-label-sm text-on-surface-variant">Delivery orders are paid in full now (there is no counter to pay the rest at).</p>
+                <p th:unless="${depositOrder}" class="js-pickup-pay font-body text-label-sm text-on-surface-variant"
                    th:text="'Orders of up to ' + ${fullPrepayMaxItems} + ' items are paid in full now.'">Orders of up to 5 items are paid in full now.</p>
-                <p th:if="${depositOrder}" class="font-body text-label-sm text-on-surface-variant"
+                <p th:if="${depositOrder}" class="js-pickup-pay font-body text-label-sm text-on-surface-variant"
                    th:text="'Orders of more than ' + ${fullPrepayMaxItems} + ' items pay a ' + ${bulkDepositPercent} + '% deposit now and the rest at pickup.'">Orders of more than 5 items pay a 50% deposit now and the rest at pickup.</p>
             </article>
 
@@ -246,11 +318,15 @@
                         <span class="font-body text-body-md text-on-surface-variant">Voucher</span>
                         <span class="money text-primary" th:text="'−' + ${@fmt.vnd(voucherDiscount)}">−10.000 ₫</span>
                     </div>
+                    <div id="fee-row" class="hidden items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Delivery fee</span>
+                        <span id="fee" class="money">—</span>
+                    </div>
                     <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
                         <span class="font-title text-title-lg text-on-surface">Total</span>
                         <span id="total" class="font-mono text-mono-lg text-primary tabular-nums">—</span>
                     </div>
-                    <div th:if="${depositOrder}" class="flex items-center justify-between gap-2">
+                    <div th:if="${depositOrder}" id="deposit-row" class="flex items-center justify-between gap-2">
                         <span class="font-body text-body-md text-on-surface-variant" th:text="'Deposit now (' + ${bulkDepositPercent} + '%)'">Deposit now (50%)</span>
                         <span id="deposit" class="money text-on-surface">—</span>
                     </div>
@@ -277,9 +353,18 @@
 </section>
 
 <th:block layout:fragment="scripts">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
     <script th:inline="javascript">
         (function () {
             var form = document.getElementById('checkout-form');
+            var branchLat = /*[[${branch.latitude}]]*/ 10.7743;
+            var branchLng = /*[[${branch.longitude}]]*/ 106.701;
+            var branchName = /*[[${branch.branchName}]]*/ '';
+            var cartBlocked = /*[[${cart.hasUnavailable}]]*/ false;
+            var deliveryFee = 0;
+            var inRange = false;
+            var mapReady = false;
+            var map, marker;
             var subTotal = /*[[${cart.total}]]*/ 0;
             var preOrder = /*[[${preOrderAmount}]]*/ 0;
             var voucher = /*[[${voucherDiscount}]]*/ 0;
@@ -300,13 +385,33 @@
                 var isPre = slot && slot.getAttribute('data-preorder') === 'true';
                 document.getElementById('preorder-row').classList.toggle('hidden', !isPre);
                 document.getElementById('preorder-row').classList.toggle('flex', !!isPre);
-                var total = Math.max(0, subTotal - (isPre ? preOrder : 0) - voucher);
-                document.getElementById('total').textContent = vnd(total);
+                var delivery = isDelivery();
+                var fee = delivery && inRange ? deliveryFee : 0;
+                var food = Math.max(0, subTotal - (isPre ? preOrder : 0) - voucher);
+                document.getElementById('total').textContent = vnd(food + fee);
+                var feeRow = document.getElementById('fee-row');
+                feeRow.classList.toggle('hidden', !delivery);
+                feeRow.classList.toggle('flex', delivery);
+                document.getElementById('fee').textContent = inRange ? vnd(deliveryFee) : '—';
                 var deposit = document.getElementById('deposit');
                 if (deposit) {
-                    deposit.textContent = vnd(Math.round(total * depositPercent / 100));
+                    deposit.textContent = vnd(Math.round(food * depositPercent / 100));
+                    document.getElementById('deposit-row').classList.toggle('hidden', delivery);
                 }
+                document.querySelectorAll('.js-pickup-pay').forEach(function (p) { p.classList.toggle('hidden', delivery); });
+                document.querySelectorAll('.js-delivery-pay').forEach(function (p) { p.classList.toggle('hidden', !delivery); });
+                document.querySelector('.js-mode-day').textContent = delivery ? '1. Delivery day' : '1. Pickup day';
+                document.querySelector('.js-mode-slot').textContent = delivery ? '2. Delivery time' : '2. Pickup Slot';
+                document.getElementById('delivery-box').classList.toggle('hidden', !delivery);
+                document.querySelectorAll('.js-delivery-required').forEach(function (el) { el.required = delivery; });
+                document.getElementById('place-order').disabled = cartBlocked || (delivery && !inRange);
                 document.getElementById('place-label').textContent = 'Proceed to Payment';
+                if (delivery) { initMap(); }
+            }
+
+            function isDelivery() {
+                var f = selected('fulfillmentType');
+                return !!f && f.value === 'DELIVERY';
             }
 
             // Reload the page (GET) with the current choices, without the CSRF / checkout token.
@@ -326,6 +431,13 @@
                 if (guestNameInput && guestNameInput.value.trim()) params.set('guestName', guestNameInput.value.trim());
                 var guestPhoneInput = document.getElementById('guestPhone');
                 if (guestPhoneInput && guestPhoneInput.value.trim()) params.set('guestPhone', guestPhoneInput.value.trim());
+                if (isDelivery()) {
+                    params.set('fulfillment', 'DELIVERY');
+                    ['recipientName', 'recipientPhone', 'deliveryAddress', 'deliveryLat', 'deliveryLng'].forEach(function (id) {
+                        var v = document.getElementById(id).value.trim();
+                        if (v) params.set(id, v);
+                    });
+                }
                 window.location = form.getAttribute('action') + '?' + params.toString();
             }
 
@@ -356,8 +468,148 @@
                     reload(null);
                 });
             });
-            form.querySelectorAll('.js-slot, .js-method').forEach(function (el) {
+            form.querySelectorAll('.js-slot, .js-method, .js-fulfillment').forEach(function (el) {
                 el.addEventListener('change', refresh);
+            });
+
+            // ---------- Delivery map (Leaflet + OpenStreetMap, address search by Nominatim) ----------
+            var latInput = document.getElementById('deliveryLat');
+            var lngInput = document.getElementById('deliveryLng');
+            var addressInput = document.getElementById('deliveryAddress');
+            var statusBox = document.getElementById('delivery-status');
+            var altBox = document.getElementById('delivery-alternatives');
+            var okClass = 'rounded-md p-3 font-body text-label-md bg-primary-container text-on-surface border border-primary';
+            var badClass = 'rounded-md p-3 font-body text-label-md bg-error-container text-on-error-container';
+
+            function initMap() {
+                if (mapReady || typeof L === 'undefined' || branchLat == null) return;
+                mapReady = true;
+                var hasPoint = latInput.value && lngInput.value;
+                var center = hasPoint ? [parseFloat(latInput.value), parseFloat(lngInput.value)] : [branchLat, branchLng];
+                map = L.map('delivery-map').setView(center, 14);
+                L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                    maxZoom: 19, attribution: '&copy; OpenStreetMap contributors'
+                }).addTo(map);
+                L.circleMarker([branchLat, branchLng], {radius: 8, color: '#2f5d3a', fillOpacity: 0.9})
+                    .addTo(map).bindTooltip(branchName);
+                marker = L.marker(center, {draggable: true});
+                marker.on('dragend', function () { setPoint(marker.getLatLng(), true); });
+                map.on('click', function (e) { setPoint(e.latlng, true); });
+                if (hasPoint) { marker.addTo(map); quote(); }
+            }
+
+            function setPoint(latlng, fillAddress) {
+                marker.setLatLng(latlng);
+                if (!map.hasLayer(marker)) marker.addTo(map);
+                latInput.value = latlng.lat.toFixed(6);
+                lngInput.value = latlng.lng.toFixed(6);
+                quote();
+                if (fillAddress && !addressInput.value.trim()) {
+                    fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=' + latInput.value + '&lon=' + lngInput.value)
+                        .then(function (r) { return r.json(); })
+                        .then(function (d) {
+                            if (d && d.display_name && !addressInput.value.trim()) addressInput.value = d.display_name.substring(0, 255);
+                        })
+                        .catch(function () {});
+                }
+            }
+
+            function findAddress() {
+                var q = addressInput.value.trim();
+                if (!q) { addressInput.focus(); return; }
+                initMap();
+                statusBox.className = okClass;
+                statusBox.textContent = 'Searching…';
+                fetch('https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=vn&q=' + encodeURIComponent(q))
+                    .then(function (r) { return r.json(); })
+                    .then(function (list) {
+                        if (!list || !list.length) {
+                            statusBox.className = badClass;
+                            statusBox.textContent = 'Address not found. Click the map to place the pin yourself.';
+                            return;
+                        }
+                        var p = L.latLng(parseFloat(list[0].lat), parseFloat(list[0].lon));
+                        map.setView(p, 16);
+                        setPoint(p, false);
+                    })
+                    .catch(function () {
+                        statusBox.className = badClass;
+                        statusBox.textContent = 'Address search is not available. Click the map to place the pin.';
+                    });
+            }
+
+            function km(n) {
+                return (Math.round(n * 100) / 100).toString().replace('.', ',') + ' km';
+            }
+
+            function pickupButton() {
+                var b = document.createElement('button');
+                b.type = 'button';
+                b.className = 'w-full text-left rounded-xl border border-outline-variant px-4 py-3 bg-surface hover:bg-lime-yellow font-label text-label-lg';
+                b.textContent = 'Switch to Pickup at ' + branchName;
+                b.addEventListener('click', function () {
+                    form.querySelector('input[name="fulfillmentType"][value="PICKUP"]').checked = true;
+                    refresh();
+                });
+                return b;
+            }
+
+            // Distance and fee are computed on the server (Haversine); the page only shows them.
+            function quote() {
+                if (!latInput.value || !lngInput.value) return;
+                fetch('/checkout/delivery-quote?lat=' + latInput.value + '&lng=' + lngInput.value)
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        altBox.innerHTML = '';
+                        altBox.classList.add('hidden');
+                        altBox.classList.remove('flex');
+                        if (d.error) {
+                            inRange = false;
+                            statusBox.className = badClass;
+                            statusBox.textContent = d.error;
+                            refresh();
+                            return;
+                        }
+                        var b = d.branch;
+                        inRange = b.inRange;
+                        deliveryFee = b.fee;
+                        if (inRange) {
+                            statusBox.className = okClass;
+                            statusBox.textContent = km(b.distanceKm) + ' from ' + b.branchName + ' · delivery fee ' + vnd(b.fee);
+                        } else {
+                            statusBox.className = badClass;
+                            statusBox.textContent = (b.distanceKm != null
+                                    ? km(b.distanceKm) + ' from ' + b.branchName + ', outside its ' + km(b.radiusKm) + ' delivery area. '
+                                    : b.branchName + ' does not deliver. ')
+                                + (d.alternatives.length
+                                    ? 'Order from a branch that delivers here, or choose Pickup.'
+                                    : 'No branch delivers here yet. Please choose Pickup.');
+                            altBox.classList.remove('hidden');
+                            altBox.classList.add('flex');
+                            d.alternatives.forEach(function (a) {
+                                var btn = document.createElement('button');
+                                btn.type = 'submit';
+                                btn.formAction = '/checkout/move-branch';
+                                btn.formNoValidate = true;
+                                btn.name = 'branchId';
+                                btn.value = a.branchId;
+                                btn.className = 'w-full text-left rounded-xl border border-primary px-4 py-3 bg-surface hover:bg-lime-yellow font-label text-label-lg';
+                                btn.textContent = 'Order from ' + a.branchName + ' instead (' + km(a.distanceKm) + ', fee ' + vnd(a.fee) + ')';
+                                altBox.appendChild(btn);
+                            });
+                            altBox.appendChild(pickupButton());
+                        }
+                        refresh();
+                    })
+                    .catch(function () {
+                        statusBox.className = badClass;
+                        statusBox.textContent = 'Could not check the delivery area. Please try again.';
+                    });
+            }
+
+            document.getElementById('find-address').addEventListener('click', findAddress);
+            addressInput.addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') { e.preventDefault(); findAddress(); }
             });
             // A double click sends one request only (the server token also blocks repeats).
             form.addEventListener('submit', function () {

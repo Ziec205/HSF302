@@ -41,7 +41,8 @@ public class FinanceServiceImpl implements FinanceService {
 
     /** Closed orders whose remaining paid money (after refunds) is kept by the shop. */
     private static final Set<OrderStatus> CLOSED_UNFINISHED = EnumSet.of(
-            OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.NO_SHOW, OrderStatus.EXPIRED);
+            OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.NO_SHOW, OrderStatus.EXPIRED,
+            OrderStatus.DELIVERY_FAILED);
 
     private final ReceivingAccountRepository accountRepository;
     private final ReconciliationRepository reconciliationRepository;

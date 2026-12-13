@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.dto.branch;
 
+import java.math.BigDecimal;
 import jakarta.validation.constraints.*;
 import org.springframework.format.annotation.DateTimeFormat;
 import java.time.LocalTime;
@@ -32,6 +33,72 @@ public class BranchDTO {
     private String imageUrl;
 
     private Integer managerId;
+
+    /** Delivery: where the branch is, how far it delivers and the flat fee. */
+    @DecimalMin(value = "-90", message = "Latitude must be between -90 and 90")
+    @DecimalMax(value = "90", message = "Latitude must be between -90 and 90")
+    private BigDecimal latitude;
+
+    @DecimalMin(value = "-180", message = "Longitude must be between -180 and 180")
+    @DecimalMax(value = "180", message = "Longitude must be between -180 and 180")
+    private BigDecimal longitude;
+
+    private boolean deliveryEnabled;
+
+    @NotNull(message = "Delivery radius is required")
+    @DecimalMin(value = "0.5", message = "Delivery radius must be at least 0.5 km")
+    @DecimalMax(value = "50", message = "Delivery radius must not exceed 50 km")
+    private BigDecimal deliveryRadiusKm = BigDecimal.valueOf(5);
+
+    @NotNull(message = "Delivery fee is required")
+    @DecimalMin(value = "0", message = "Delivery fee must not be negative")
+    private BigDecimal deliveryFee = BigDecimal.valueOf(15000);
+
+    /** Delivery can only be switched on when the location is known. */
+    @AssertTrue(message = "Enter the latitude and longitude before turning on delivery")
+    public boolean isDeliveryLocationValid() {
+        return !deliveryEnabled || (latitude != null && longitude != null);
+    }
+
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(BigDecimal latitude) {
+        this.latitude = latitude;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(BigDecimal longitude) {
+        this.longitude = longitude;
+    }
+
+    public boolean isDeliveryEnabled() {
+        return deliveryEnabled;
+    }
+
+    public void setDeliveryEnabled(boolean deliveryEnabled) {
+        this.deliveryEnabled = deliveryEnabled;
+    }
+
+    public BigDecimal getDeliveryRadiusKm() {
+        return deliveryRadiusKm;
+    }
+
+    public void setDeliveryRadiusKm(BigDecimal deliveryRadiusKm) {
+        this.deliveryRadiusKm = deliveryRadiusKm;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(BigDecimal deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
 
     public Integer getBranchId() {
         return branchId;

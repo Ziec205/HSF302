@@ -74,14 +74,14 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
     long sumDishOrderedViaCombos(@Param("dish") Dish dish, @Param("branch") Branch branch, @Param("day") LocalDate day,
                                  @Param("statuses") Collection<OrderStatus> statuses);
 
-    /** Admin dashboard: per branch on a day -> [branchId, order count, revenue of COMPLETED orders]. EXPIRED orders are ignored. */
-    @Query("select o.branch.branchId, count(o), coalesce(sum(case when o.status = com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED "
+    /** Admin dashboard: per branch on a day -> [branchId, order count, revenue of COMPLETED / DELIVERED orders]. EXPIRED orders are ignored. */
+    @Query("select o.branch.branchId, count(o), coalesce(sum(case when o.status in (com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED, com.morningleaf.mvc.entity.order.OrderStatus.DELIVERED) "
             + "then o.totalAmount else 0 end), 0) from Order o where o.pickupDate = :day "
             + "and o.status <> com.morningleaf.mvc.entity.order.OrderStatus.EXPIRED group by o.branch.branchId")
     List<Object[]> summaryByBranch(@Param("day") LocalDate day);
 
-    /** Finance: orders completed in [from, to) (revenue is recognized on completion). */
-    @Query("select o from Order o join fetch o.branch where o.status = com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED "
+    /** Finance: orders completed or delivered in [from, to) (revenue is recognized on completion). */
+    @Query("select o from Order o join fetch o.branch where o.status in (com.morningleaf.mvc.entity.order.OrderStatus.COMPLETED, com.morningleaf.mvc.entity.order.OrderStatus.DELIVERED) "
             + "and o.completedAt >= :from and o.completedAt < :to")
     List<Order> findCompletedBetween(@Param("from") java.time.LocalDateTime from, @Param("to") java.time.LocalDateTime to);
 }
