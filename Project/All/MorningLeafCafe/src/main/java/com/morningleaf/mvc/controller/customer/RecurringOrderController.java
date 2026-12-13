@@ -61,7 +61,7 @@ public class RecurringOrderController {
         if (!model.containsAttribute("recurringForm")) {
             RecurringOrderDTO dto = new RecurringOrderDTO();
             dto.setStartDate(LocalDate.now().plusDays(1));
-            dto.setPaymentMethod(PaymentMethod.CASH);
+            dto.setPaymentMethod(PaymentMethod.BANK_TRANSFER); // online orders are always paid by QR
             model.addAttribute("recurringForm", dto);
         }
         populateFormModel(session, model);
@@ -133,7 +133,6 @@ public class RecurringOrderController {
         model.addAttribute("hasCart", hasCart);
         model.addAttribute("cartItemCount", hasCart ? cart.getTotalQuantity() : 0);
         model.addAttribute("weekdays", DayOfWeek.values());
-        model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("minStartDate", LocalDate.now().plusDays(1));
 
         if (hasCart) {
