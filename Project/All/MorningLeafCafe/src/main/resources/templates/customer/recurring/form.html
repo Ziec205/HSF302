@@ -109,16 +109,15 @@
 
             <!-- Payment Method -->
             <div>
-                <label for="paymentMethod" class="block font-label text-label-lg text-on-surface mb-1.5">
-                    Payment Method <span class="text-error" aria-hidden="true">*</span>
-                </label>
-                <select id="paymentMethod" th:field="*{paymentMethod}" required
-                        th:classappend="${#fields.hasErrors('paymentMethod')} ? 'border-error' : 'border-outline-variant'"
-                        class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
-                    <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}">CASH</option>
-                </select>
-                <p th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"
-                   class="mt-1 text-label-md text-error"></p>
+                <span class="block font-label text-label-lg text-on-surface mb-1.5">Payment Method</span>
+                <input type="hidden" name="paymentMethod" value="BANK_TRANSFER"/>
+                <p class="rounded border border-outline-variant bg-surface-container-low px-4 py-2.5 text-body-md text-on-surface">
+                    QR · Bank Transfer
+                </p>
+                <p class="mt-1 text-label-md text-on-surface-variant">
+                    Each order is created the day before pickup and appears in My Orders.
+                    Pay its QR before the pickup slot starts, or the order expires.
+                </p>
             </div>
 
             <!-- Note -->

@@ -13,6 +13,7 @@ import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.RecurringOrder;
 import com.morningleaf.mvc.entity.order.RecurringOrderItem;
+import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
@@ -34,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -103,8 +105,8 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         if (cart == null || cart.isEmpty() || cart.getBranchId() == null) {
             throw new BusinessException("Your cart is empty. Add dishes before creating a recurring order.");
         }
-        if (dto == null || dto.getSlotId() == null || dto.getPaymentMethod() == null) {
-            throw new BusinessException("Please choose a pickup slot and a payment method");
+        if (dto == null || dto.getSlotId() == null) {
+            throw new BusinessException("Please choose a pickup slot");
         }
         if (dto.getDays() == null || dto.getDays().isEmpty()) {
             throw new BusinessException("Choose at least one weekday");
@@ -140,7 +142,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
                 .map(DayOfWeek::name).collect(Collectors.joining(",")));
         plan.setStartDate(dto.getStartDate());
         plan.setEndDate(dto.getEndDate());
-        plan.setPaymentMethod(dto.getPaymentMethod());
+        plan.setPaymentMethod(PaymentMethod.BANK_TRANSFER); // checkout takes QR payment only
         plan.setNote(dto.getNote());
         plan.setActive(true);
 
@@ -202,6 +204,9 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         RecurringOrder plan = getForCustomer(customer, id);
         LocalDate yesterday = LocalDate.now().minusDays(1);
         plan.setActive(false);
+        if (plan.getStartDate().isAfter(yesterday)) {
+            plan.setStartDate(yesterday); // a plan that has not started yet: keep start <= end (ck_recurring_orders_dates)
+        }
         if (plan.getEndDate() == null || plan.getEndDate().isAfter(yesterday)) {
             plan.setEndDate(yesterday);
         }
@@ -266,11 +271,20 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         CheckoutDTO dto = new CheckoutDTO();
         dto.setPickupDate(day);
         dto.setSlotId(plan.getSlot().getSlotId());
-        dto.setPaymentMethod(plan.getPaymentMethod());
+        // Online orders are paid by QR only; older plans saved with CASH are generated the same way.
+        dto.setPaymentMethod(PaymentMethod.BANK_TRANSFER);
         dto.setNote(customerNote(plan.getNote()));
 
         Order order = orderService.checkout(plan.getCustomer(), cart, dto);
         order.setRecurringOrder(plan);
+        // The order is created the night before, when nobody is awake to pay within the usual hold time:
+        // the customer can pay its QR until the pickup slot starts.
+        if (order.getPaymentDeadline() != null) {
+            LocalDateTime slotStart = day.atTime(plan.getSlot().getStartTime());
+            if (slotStart.isAfter(order.getPaymentDeadline())) {
+                order.setPaymentDeadline(slotStart);
+            }
+        }
         orderRepository.save(order);
 
         plan.setLastGeneratedDate(day);

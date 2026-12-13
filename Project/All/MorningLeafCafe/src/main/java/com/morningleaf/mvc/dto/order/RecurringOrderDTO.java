@@ -28,7 +28,7 @@ public class RecurringOrderDTO {
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate endDate;
 
-    @NotNull(message = "Please choose a payment method")
+    // Always BANK_TRANSFER: generated orders go through checkout, which takes QR payment only.
     private PaymentMethod paymentMethod;
 
     @Size(max = 500, message = "Note must not exceed 500 characters")
