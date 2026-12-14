@@ -107,13 +107,14 @@ public class DashboardServiceImpl implements DashboardService {
                 continue;
             }
             activeCount++;
-            if (o.getStatus() == OrderStatus.COMPLETED && o.getTotalAmount() != null) {
+            if (o.getStatus().isFinished() && o.getTotalAmount() != null) {
                 revenue = revenue.add(o.getTotalAmount());
             }
             if (o.getPromisedAt() != null
                     && o.getStatus() != OrderStatus.CANCELLED
                     && o.getStatus() != OrderStatus.REJECTED
                     && o.getStatus() != OrderStatus.NO_SHOW
+                    && o.getStatus() != OrderStatus.DELIVERY_FAILED
                     && o.isLateAt(now, grace)) {
                 lateCount++;
             }

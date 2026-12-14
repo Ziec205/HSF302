@@ -14,6 +14,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.OneToOne;
 import jakarta.persistence.Table;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
@@ -64,6 +65,24 @@ public class Branch {
 
     @Column(name = "closed_reason", length = 500)
     private String closedReason;
+
+    /** Where the branch is (delivery distance is measured from here). */
+    @Column(name = "latitude", precision = 9, scale = 6)
+    private BigDecimal latitude;
+
+    @Column(name = "longitude", precision = 9, scale = 6)
+    private BigDecimal longitude;
+
+    @Column(name = "delivery_enabled", nullable = false)
+    private boolean deliveryEnabled = false;
+
+    /** Furthest straight-line distance the branch delivers to. */
+    @Column(name = "delivery_radius_km", nullable = false, precision = 5, scale = 2)
+    private BigDecimal deliveryRadiusKm = BigDecimal.valueOf(5);
+
+    /** Flat delivery fee added to every delivery order of this branch. */
+    @Column(name = "delivery_fee", nullable = false, precision = 12, scale = 2)
+    private BigDecimal deliveryFee = BigDecimal.valueOf(15000);
 
     public Integer getBranchId() {
         return branchId;
@@ -161,6 +180,50 @@ public class Branch {
         this.closedReason = closedReason;
     }
 
+    public BigDecimal getLatitude() {
+        return latitude;
+    }
+
+    public void setLatitude(BigDecimal latitude) {
+        this.latitude = latitude;
+    }
+
+    public BigDecimal getLongitude() {
+        return longitude;
+    }
+
+    public void setLongitude(BigDecimal longitude) {
+        this.longitude = longitude;
+    }
+
+    public boolean isDeliveryEnabled() {
+        return deliveryEnabled;
+    }
+
+    public void setDeliveryEnabled(boolean deliveryEnabled) {
+        this.deliveryEnabled = deliveryEnabled;
+    }
+
+    public BigDecimal getDeliveryRadiusKm() {
+        return deliveryRadiusKm;
+    }
+
+    public void setDeliveryRadiusKm(BigDecimal deliveryRadiusKm) {
+        this.deliveryRadiusKm = deliveryRadiusKm;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(BigDecimal deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
+
+    /** Open, delivery switched on and the location is known. */
+    public boolean isDelivering() {
+        return isOpen() && deliveryEnabled && latitude != null && longitude != null;
+    }
 
     public boolean isOpen() {
         return status == BranchStatus.OPEN;

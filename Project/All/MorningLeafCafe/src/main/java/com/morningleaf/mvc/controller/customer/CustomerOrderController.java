@@ -106,9 +106,14 @@ public class CustomerOrderController {
         return "redirect:/orders/" + id;
     }
 
-    /** Placed -> Confirmed -> Preparing -> Ready -> Completed, or a stop step when the order ended early. */
+    /**
+     * Pickup:   Placed -> Confirmed -> Preparing -> Ready -> Completed.
+     * Delivery: Placed -> Confirmed -> Preparing -> Ready -> Out for delivery -> Delivered.
+     * A stop step is added when the order ended early (cancelled, rejected, expired, no-show, delivery failed).
+     */
     private static List<OrderTimelineStep> timeline(Order order) {
         OrderStatus status = order.getStatus();
+        boolean delivery = order.isDelivery();
         List<OrderTimelineStep> steps = new ArrayList<>();
         // Index of the last normal step reached. Cancelled / rejected / expired orders keep no step history,
         // so only "placed" (or "ready" when readyAt is set) is shown before the stop step.
@@ -117,36 +122,49 @@ public class CustomerOrderController {
             case CONFIRMED -> 1;
             case PREPARING -> 2;
             case READY, NO_SHOW -> 3;
-            case COMPLETED -> 4;
+            case COMPLETED, OUT_FOR_DELIVERY, DELIVERY_FAILED -> 4;
+            case DELIVERED -> 5;
             default -> order.getReadyAt() != null ? 3 : 0;
         };
-        boolean stopped = EnumSet.of(OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.EXPIRED, OrderStatus.NO_SHOW)
-                .contains(status);
+        boolean stopped = EnumSet.of(OrderStatus.CANCELLED, OrderStatus.REJECTED, OrderStatus.EXPIRED,
+                OrderStatus.NO_SHOW, OrderStatus.DELIVERY_FAILED).contains(status);
+        boolean finished = status == OrderStatus.COMPLETED || status == OrderStatus.DELIVERED;
 
-        String[][] info = {
-                {"Order placed", status == OrderStatus.AWAITING_APPROVAL ? "Waiting for the manager to approve your bulk order." : "Your order has been received.", "receipt_long"},
-                {"Confirmed", "The branch has confirmed your order.", "task_alt"},
-                {"Preparing", "Our team is preparing your order.", "local_cafe"},
-                {"Ready for pickup", "Ready at the " + order.getBranch().getBranchName() + " pickup counter.", "storefront"},
-                {"Completed", "Enjoy your Morning Leaf breakfast!", "celebration"},
-        };
-        for (int i = 0; i < info.length; i++) {
+        List<String[]> info = new ArrayList<>();
+        info.add(new String[]{"Order placed", status == OrderStatus.AWAITING_APPROVAL ? "Waiting for the manager to approve your bulk order." : "Your order has been received.", "receipt_long"});
+        info.add(new String[]{"Confirmed", "The branch has confirmed your order.", "task_alt"});
+        info.add(new String[]{"Preparing", "Our team is preparing your order.", "local_cafe"});
+        if (delivery) {
+            info.add(new String[]{"Ready", "Packed and waiting for the shipper at " + order.getBranch().getBranchName() + ".", "inventory_2"});
+            info.add(new String[]{"Out for delivery", "On the way to " + order.getRecipientName() + ".", "local_shipping"});
+            info.add(new String[]{"Delivered", "Handed to " + order.getRecipientName() + ". Enjoy your Morning Leaf breakfast!", "celebration"});
+        } else {
+            info.add(new String[]{"Ready for pickup", "Ready at the " + order.getBranch().getBranchName() + " pickup counter.", "storefront"});
+            info.add(new String[]{"Completed", "Enjoy your Morning Leaf breakfast!", "celebration"});
+        }
+        for (int i = 0; i < info.size(); i++) {
             if (stopped && i > reached) {
                 break;
             }
             State state;
-            if (i < reached || stopped || status == OrderStatus.COMPLETED) {
+            if (i < reached || stopped || finished) {
                 state = State.DONE;
             } else if (i == reached) {
                 state = State.CURRENT;
             } else {
                 state = State.TODO;
             }
-            steps.add(new OrderTimelineStep(info[i][0], info[i][1], info[i][2], timeOf(order, i), state));
+            String[] step = info.get(i);
+            steps.add(new OrderTimelineStep(step[0], step[1], step[2], timeOf(order, i), state));
         }
         if (stopped) {
             String reason = order.getStatusReason() != null ? order.getStatusReason() : status.getLabel();
-            String icon = status == OrderStatus.NO_SHOW ? "person_off" : status == OrderStatus.EXPIRED ? "timer_off" : "cancel";
+            String icon = switch (status) {
+                case NO_SHOW -> "person_off";
+                case EXPIRED -> "timer_off";
+                case DELIVERY_FAILED -> "wrong_location";
+                default -> "cancel";
+            };
             steps.add(new OrderTimelineStep(status.getLabel(), reason, icon,
                     status == OrderStatus.NO_SHOW ? null : order.getCancelledAt(), State.STOPPED));
         }
@@ -157,7 +175,8 @@ public class CustomerOrderController {
         return switch (step) {
             case 0 -> order.getOrderDate();
             case 3 -> order.getReadyAt();
-            case 4 -> order.getCompletedAt();
+            case 4 -> order.isDelivery() ? order.getOutForDeliveryAt() : order.getCompletedAt();
+            case 5 -> order.getDeliveredAt();
             default -> null;
         };
     }

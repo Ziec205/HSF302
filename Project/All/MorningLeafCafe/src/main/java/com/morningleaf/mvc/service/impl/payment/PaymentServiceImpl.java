@@ -340,6 +340,8 @@ public class PaymentServiceImpl implements PaymentService {
             status = OrderPaymentStatus.PAID;
         } else if (order.getDepositRequired().signum() > 0 && net.compareTo(order.getDepositRequired()) >= 0) {
             status = OrderPaymentStatus.DEPOSIT_PAID;
+        } else if (out.signum() > 0) {
+            status = OrderPaymentStatus.REFUNDED; // partly refunded, the rest kept (e.g. the delivery fee of a failed delivery)
         } else {
             status = OrderPaymentStatus.UNPAID;
         }

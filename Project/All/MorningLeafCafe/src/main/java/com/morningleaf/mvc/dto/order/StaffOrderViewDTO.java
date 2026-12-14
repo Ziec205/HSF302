@@ -50,6 +50,17 @@ public class StaffOrderViewDTO {
     private String note;
     private String statusReason;
 
+    // Delivery (pickup orders leave these empty)
+    private boolean delivery;
+    private String recipientName;
+    private String recipientPhone;
+    private String deliveryAddress;
+    private String deliveryMapUrl;
+    private BigDecimal deliveryDistanceKm;
+    private BigDecimal deliveryFee = BigDecimal.ZERO;
+    private LocalDateTime outForDeliveryAt;
+    private LocalDateTime deliveredAt;
+
     private List<OrderItemViewDTO> items = new ArrayList<>();
     private List<PaymentViewDTO> payments = new ArrayList<>();
 
@@ -93,6 +104,15 @@ public class StaffOrderViewDTO {
         dto.setLateCompensated(order.isLateCompensated());
         dto.setNote(order.getNote());
         dto.setStatusReason(order.getStatusReason());
+        dto.delivery = order.isDelivery();
+        dto.recipientName = order.getRecipientName();
+        dto.recipientPhone = order.getRecipientPhone();
+        dto.deliveryAddress = order.getDeliveryAddress();
+        dto.deliveryMapUrl = order.getDeliveryMapUrl();
+        dto.deliveryDistanceKm = order.getDeliveryDistanceKm();
+        dto.deliveryFee = order.getDeliveryFee();
+        dto.outForDeliveryAt = order.getOutForDeliveryAt();
+        dto.deliveredAt = order.getDeliveredAt();
 
         List<OrderItemViewDTO> itemRows = new ArrayList<>();
         order.getDishes().forEach(d -> itemRows.add(OrderItemViewDTO.toDto(d)));
@@ -121,7 +141,9 @@ public class StaffOrderViewDTO {
                 || status == OrderStatus.CANCELLED
                 || status == OrderStatus.REJECTED
                 || status == OrderStatus.NO_SHOW
-                || status == OrderStatus.EXPIRED;
+                || status == OrderStatus.EXPIRED
+                || status == OrderStatus.DELIVERED
+                || status == OrderStatus.DELIVERY_FAILED;
     }
 
     public OrderStatus getNextQuickStatus() {
@@ -132,7 +154,8 @@ public class StaffOrderViewDTO {
             case PENDING -> OrderStatus.CONFIRMED;
             case CONFIRMED -> OrderStatus.PREPARING;
             case PREPARING -> OrderStatus.READY;
-            case READY -> isFullyPaid() ? OrderStatus.COMPLETED : null;
+            case READY -> !isFullyPaid() ? null : (delivery ? OrderStatus.OUT_FOR_DELIVERY : OrderStatus.COMPLETED);
+            case OUT_FOR_DELIVERY -> OrderStatus.DELIVERED;
             default -> null;
         };
     }
@@ -147,6 +170,8 @@ public class StaffOrderViewDTO {
             case PREPARING -> "Preparing";
             case READY -> "Mark Ready";
             case COMPLETED -> "Complete";
+            case OUT_FOR_DELIVERY -> "Start delivery";
+            case DELIVERED -> "Delivered";
             default -> next.name();
         };
     }
@@ -397,5 +422,41 @@ public class StaffOrderViewDTO {
 
     public void setPayments(List<PaymentViewDTO> payments) {
         this.payments = payments;
+    }
+
+    public boolean isDelivery() {
+        return delivery;
+    }
+
+    public String getRecipientName() {
+        return recipientName;
+    }
+
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public String getDeliveryAddress() {
+        return deliveryAddress;
+    }
+
+    public String getDeliveryMapUrl() {
+        return deliveryMapUrl;
+    }
+
+    public BigDecimal getDeliveryDistanceKm() {
+        return deliveryDistanceKm;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public LocalDateTime getOutForDeliveryAt() {
+        return outForDeliveryAt;
+    }
+
+    public LocalDateTime getDeliveredAt() {
+        return deliveredAt;
     }
 }

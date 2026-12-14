@@ -97,6 +97,7 @@
                                 <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
                                 <span th:if="${o.recurring}" class="badge badge-primary">Recurring</span>
                                 <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
+                                <span th:if="${o.delivery}" class="badge badge-primary">Delivery</span>
                             </div>
                         </div>
                     </td>
@@ -114,7 +115,7 @@
                     </td>
                     <td>
                         <span class="badge"
-                              th:classappend="${o.status.name() == 'COMPLETED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED'} ? 'badge-danger' : 'badge-lime')"
+                              th:classappend="${o.status.name() == 'COMPLETED' or o.status.name() == 'DELIVERED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED' or o.status.name() == 'DELIVERY_FAILED'} ? 'badge-danger' : 'badge-lime')"
                               th:text="${o.status}">PENDING</span>
                     </td>
                     <td>
@@ -184,6 +185,7 @@
                                 <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
                                 <span th:if="${o.recurring}" class="badge badge-primary">Recurring</span>
                                 <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
+                                <span th:if="${o.delivery}" class="badge badge-primary">Delivery</span>
                             </div>
                         </div>
                     </td>
@@ -197,7 +199,7 @@
                     </td>
                     <td>
                         <span class="badge"
-                              th:classappend="${o.status.name() == 'COMPLETED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED'} ? 'badge-danger' : 'badge-lime')"
+                              th:classappend="${o.status.name() == 'COMPLETED' or o.status.name() == 'DELIVERED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED' or o.status.name() == 'DELIVERY_FAILED'} ? 'badge-danger' : 'badge-lime')"
                               th:text="${o.status}">PENDING</span>
                     </td>
                     <td>
