@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Ingredients &amp; Units</title>
+    <link rel="stylesheet" th:href="@{/css/ingredients.css}">
+</head>
+<body>
+<section layout:fragment="content" class="ingredients-page">
+    <header class="ingredients-header">
+        <div>
+            <h1 class="page-title">Ingredients &amp; Units</h1>
+            <p class="page-subtitle">Manage ingredients, measurement units, and how units convert to one another.</p>
+        </div>
+        <div class="ingredients-header-actions">
+            <a th:if="${activeTab == 'ingredients'}" th:href="@{/admin/ingredients(tab='ingredients', create=true)}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> New Ingredient
+            </a>
+            <a th:if="${activeTab == 'units'}" th:href="@{/admin/ingredients(tab='units', create=true)}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> New Unit
+            </a>
+        </div>
+    </header>
+
+    <!-- Separate views for Ingredients and Units -->
+    <nav class="ingredients-tabs" aria-label="Ingredients and units">
+        <a th:href="@{/admin/ingredients(tab='ingredients')}" class="ingredients-tab"
+           th:classappend="${activeTab == 'ingredients' ? 'is-active' : ''}"
+           th:attr="aria-current=${activeTab == 'ingredients' ? 'page' : null}">
+            Ingredients (<span th:text="${#lists.size(ingredients)}">0</span>)
+        </a>
+        <a th:href="@{/admin/ingredients(tab='units')}" class="ingredients-tab"
+           th:classappend="${activeTab == 'units' ? 'is-active' : ''}"
+           th:attr="aria-current=${activeTab == 'units' ? 'page' : null}">
+            Units (<span th:text="${#lists.size(units)}">0</span>)
+        </a>
+    </nav>
+
+    <!-- ================= TAB 1: INGREDIENTS ================= -->
+    <section th:if="${activeTab == 'ingredients'}" class="card ingredients-card" aria-labelledby="ingredients-list-title">
+        <div class="card-header ingredients-card-header">
+            <div>
+                <h2 id="ingredients-list-title" class="card-title">All Ingredients</h2>
+                <p class="page-subtitle">Each ingredient has a default unit and optional packaging units (such as bags, cartons, or trays).</p>
+            </div>
+            <span class="ingredients-count" th:text="${#lists.size(ingredients)} + ' ingredients'">0 ingredients</span>
+        </div>
+        <div class="ingredients-table-wrap" role="region" aria-label="Ingredients" tabindex="0">
+            <table class="data-table ingredients-table">
+                <thead>
+                <tr>
+                    <th scope="col" class="num-col">No.</th>
+                    <th scope="col">Ingredient Name</th>
+                    <th scope="col">Default Unit</th>
+                    <th scope="col">Packaging Units</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="cell-actions">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(ingredients)}">
+                    <td colspan="6" class="table-empty">No ingredients yet. Select New Ingredient to add one.</td>
+                </tr>
+                <tr th:each="ing, row : ${ingredients}">
+                    <td class="num-col" th:text="${row.count}">1</td>
+                    <td class="cell-strong" th:text="${ing.ingredientName}">Coffee Beans</td>
+                    <td>
+                        <span class="badge badge-neutral"
+                              th:text="${ing.baseUnit.symbol + ' (' + ing.baseUnit.unitName + ')'}">g (Gram)</span>
+                    </td>
+                    <td>
+                        <span th:if="${#lists.isEmpty(ing.conversions)}" class="cell-muted">—</span>
+                        <div th:if="${!#lists.isEmpty(ing.conversions)}" class="conversion-chips">
+                            <span th:each="c : ${ing.conversions}" class="badge"
+                                  th:classappend="${c.active ? 'badge-primary' : 'badge-outline'}"
+                                  th:text="${'1 ' + c.unitName + ' = ' + c.toBaseFactor.stripTrailingZeros().toPlainString() + ' ' + ing.baseUnit.symbol}">
+                                1 Bag = 500 g
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${ing.active ? 'badge-success' : 'badge-outline'}"
+                              th:text="${ing.active ? 'Active' : 'Hidden'}">Active</span>
+                    </td>
+                    <td class="cell-actions">
+                        <div class="ingredients-actions">
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='ingredients', edit=${ing.ingredientId})}"
+                               th:attr="aria-label=${'Edit ' + ing.ingredientName}">Edit</a>
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='ingredients', conversions=${ing.ingredientId})}"
+                               th:attr="aria-label=${'Packaging units for ' + ing.ingredientName}">Packaging</a>
+                            <form method="post" class="confirm-change"
+                                  th:action="@{/admin/ingredients/{id}/toggle(id=${ing.ingredientId})}"
+                                  th:attr="data-confirm-message=${(ing.active ? 'Hide ' : 'Show ') + ing.ingredientName + '?'},data-confirm-action=${ing.active ? 'Hide Ingredient' : 'Show Ingredient'}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${ing.active ? 'Hide' : 'Show'}"
+                                        th:attr="aria-label=${(ing.active ? 'Hide ' : 'Show ') + ing.ingredientName}">Hide</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= TAB 2: UNITS ================= -->
+    <section th:if="${activeTab == 'units'}" class="card ingredients-card" aria-labelledby="units-list-title">
+        <div class="card-header ingredients-card-header">
+            <div>
+                <h2 id="units-list-title" class="card-title">Measurement Units</h2>
+                <p class="page-subtitle">Each unit can convert to one or more other units of the same kind (for example: 1 kg = 1000 g, 1 g = 1000 mg).</p>
+            </div>
+            <span class="ingredients-count" th:text="${#lists.size(units)} + ' units'">0 units</span>
+        </div>
+        <div class="ingredients-table-wrap" role="region" aria-label="Measurement units" tabindex="0">
+            <table class="data-table ingredients-table">
+                <thead>
+                <tr>
+                    <th scope="col" class="num-col">No.</th>
+                    <th scope="col">Unit Name</th>
+                    <th scope="col">Symbol</th>
+                    <th scope="col">Type</th>
+                    <th scope="col">Conversions</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="cell-actions">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(units)}">
+                    <td colspan="7" class="table-empty">No units yet. Select New Unit to add one.</td>
+                </tr>
+                <tr th:each="u, row : ${units}">
+                    <td class="num-col" th:text="${row.count}">1</td>
+                    <td class="cell-strong" th:text="${u.unitName}">Kilogram</td>
+                    <td class="font-mono" th:text="${u.symbol}">kg</td>
+                    <td>
+                        <span class="badge badge-neutral" th:text="${u.unitType.label}">Mass</span>
+                    </td>
+                    <td>
+                        <span th:if="${unitConversionLabels[u.unitId] == null or #lists.isEmpty(unitConversionLabels[u.unitId])}"
+                              class="cell-muted">No conversions yet</span>
+                        <div th:if="${unitConversionLabels[u.unitId] != null and !#lists.isEmpty(unitConversionLabels[u.unitId])}"
+                             class="conversion-chips">
+                            <span th:each="lbl : ${unitConversionLabels[u.unitId]}"
+                                  class="badge badge-primary font-mono" th:text="${lbl}">1 kg = 1000 g</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${u.active ? 'badge-success' : 'badge-outline'}"
+                              th:text="${u.active ? 'Active' : 'Hidden'}">Active</span>
+                    </td>
+                    <td class="cell-actions">
+                        <div class="ingredients-actions">
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='units', edit=${u.unitId})}"
+                               th:attr="aria-label=${'Edit ' + u.unitName}">Edit</a>
+                            <form method="post" class="confirm-change"
+                                  th:action="@{/admin/ingredients/units/{id}/toggle(id=${u.unitId})}"
+                                  th:attr="data-confirm-message=${(u.active ? 'Hide unit ' : 'Show unit ') + u.unitName + '?'},data-confirm-action=${u.active ? 'Hide Unit' : 'Show Unit'}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${u.active ? 'Hide' : 'Show'}"
+                                        th:attr="aria-label=${(u.active ? 'Hide ' : 'Show ') + u.unitName}">Hide</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= DIALOG: INGREDIENT FORM ================= -->
+    <dialog id="ingredient-form-dialog" class="inv-dialog" th:attr="data-open=${ingredientDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='ingredients')}"
+            aria-labelledby="ingredient-form-title">
+        <div class="inv-dialog-body">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="ingredient-form-title" class="card-title"
+                        th:text="${ingredientForm.ingredientId == null ? 'New Ingredient' : 'Edit Ingredient'}">New Ingredient</h2>
+                    <p class="page-subtitle">Enter the ingredient name and choose its default unit.</p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='ingredients')}" class="icon-button" aria-label="Close ingredient form">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+            <p class="alert alert-error" role="alert" th:if="${ingredientError}" th:text="${ingredientError}"></p>
+            <form th:action="${ingredientForm.ingredientId == null} ? @{/admin/ingredients/new} : @{/admin/ingredients/{id}/edit(id=${ingredientForm.ingredientId})}"
+                  th:object="${ingredientForm}" method="post" class="flex flex-col gap-gutter-lg confirm-change"
+                  th:attr="data-confirm-message=${ingredientForm.ingredientId == null ? 'Create this ingredient?' : 'Save changes to this ingredient?'},data-confirm-action=${ingredientForm.ingredientId == null ? 'Create Ingredient' : 'Save Changes'}"
+                  novalidate>
+                <div>
+                    <label for="ingredientName" class="form-label">Ingredient Name</label>
+                    <input id="ingredientName" class="form-input" th:field="*{ingredientName}" maxlength="100" required
+                           th:errorclass="is-invalid">
+                    <span class="field-error" th:if="${#fields.hasErrors('ingredientName')}" th:errors="*{ingredientName}"></span>
+                </div>
+                <div>
+                    <label for="baseUnitId" class="form-label">Default Unit</label>
+                    <select id="baseUnitId" class="form-select" th:field="*{baseUnitId}" required th:errorclass="is-invalid">
+                        <option value="">-- Choose a unit --</option>
+                        <option th:each="au : ${activeUnits}" th:value="${au.unitId}"
+                                th:text="${au.unitName + ' (' + au.symbol + ' · ' + au.unitType.label + ')'}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('baseUnitId')}" th:errors="*{baseUnitId}"></span>
+                </div>
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='ingredients')}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${ingredientForm.ingredientId == null ? 'Create Ingredient' : 'Save Changes'}">Save</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- ================= DIALOG: ITEM-SPECIFIC PACKAGING CONVERSIONS ================= -->
+    <dialog id="conversion-dialog" class="inv-dialog inv-dialog-wide" th:attr="data-open=${conversionDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='ingredients')}"
+            aria-labelledby="conversion-dialog-title">
+        <div class="inv-dialog-body" th:if="${conversionTarget != null}">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="conversion-dialog-title" class="card-title"
+                        th:text="${'Packaging units — ' + conversionTarget.ingredientName}">Packaging units</h2>
+                    <p class="page-subtitle">
+                        Default unit: <strong th:text="${conversionTarget.baseUnit.unitName + ' (' + conversionTarget.baseUnit.symbol + ')'}">g</strong>.
+                        Add custom bags, bottles, cartons, or trays used for this ingredient.
+                    </p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='ingredients')}" class="icon-button" aria-label="Close packaging units">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+
+            <p class="alert alert-error" role="alert" th:if="${conversionError}" th:text="${conversionError}"></p>
+
+            <div class="ingredients-table-wrap">
+                <table class="data-table ingredients-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Packaging Unit</th>
+                        <th scope="col">Equals</th>
+                        <th scope="col">Status</th>
+                        <th scope="col" class="cell-actions">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(conversionsList)}">
+                        <td colspan="4" class="table-empty">No packaging units added yet.</td>
+                    </tr>
+                    <tr th:each="c : ${conversionsList}">
+                        <td class="cell-strong" th:text="${c.unitName}">Bag 500g</td>
+                        <td class="font-mono"
+                            th:text="${'1 ' + c.unitName + ' = ' + c.toBaseFactor.stripTrailingZeros().toPlainString() + ' ' + conversionTarget.baseUnit.symbol}">1 Bag = 500 g</td>
+                        <td>
+                            <span class="badge" th:classappend="${c.active ? 'badge-success' : 'badge-outline'}"
+                                  th:text="${c.active ? 'Active' : 'Hidden'}">Active</span>
+                        </td>
+                        <td class="cell-actions">
+                            <form method="post"
+                                  th:action="@{/admin/ingredients/{id}/conversions/{cid}/toggle(id=${conversionTarget.ingredientId}, cid=${c.conversionId})}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${c.active ? 'Hide' : 'Show'}">Hide</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <form th:action="@{/admin/ingredients/{id}/conversions/new(id=${conversionTarget.ingredientId})}"
+                  th:object="${conversionForm}" method="post" class="conversion-add-form" novalidate>
+                <div class="conversion-add-grid">
+                    <div>
+                        <label for="convUnitName" class="form-label">New Packaging Unit Name</label>
+                        <input id="convUnitName" class="form-input" th:field="*{unitName}" maxlength="50"
+                               placeholder="e.g. Bottle 750ml, Tray 10 pcs" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('unitName')}" th:errors="*{unitName}"></span>
+                    </div>
+                    <div>
+                        <label for="convFactor" class="form-label">
+                            Equals how many <span th:text="${conversionTarget.baseUnit.symbol}">g</span>?
+                        </label>
+                        <input id="convFactor" type="number" step="any" min="0.000001" class="form-input"
+                               name="toBaseFactor"
+                               th:value="${conversionForm.toBaseFactor != null ? conversionForm.toBaseFactor.stripTrailingZeros().toPlainString() : ''}"
+                               placeholder="e.g. 750" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('toBaseFactor')}" th:errors="*{toBaseFactor}"></span>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='ingredients')}" class="btn btn-secondary">Done</a>
+                    <button type="submit" class="btn btn-primary">Add Packaging Unit</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- ================= DIALOG: UNIT FORM WITH INLINE CONVERSIONS ================= -->
+    <dialog id="unit-form-dialog" class="inv-dialog inv-dialog-wide" th:attr="data-open=${unitDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='units')}"
+            aria-labelledby="unit-form-title">
+        <div class="inv-dialog-body">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="unit-form-title" class="card-title"
+                        th:text="${unitForm.unitId == null ? 'New Unit' : 'Edit Unit'}">New Unit</h2>
+                    <p class="page-subtitle">Set the unit details and how it converts to other units. The reverse conversion is calculated automatically.</p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='units')}" class="icon-button" aria-label="Close unit form">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+            <p class="alert alert-error" role="alert" th:if="${unitError}" th:text="${unitError}"></p>
+            <form th:action="${unitForm.unitId == null} ? @{/admin/ingredients/units/new} : @{/admin/ingredients/units/{id}/edit(id=${unitForm.unitId})}"
+                  th:object="${unitForm}" method="post" class="flex flex-col gap-gutter-lg confirm-change"
+                  th:attr="data-confirm-message=${unitForm.unitId == null ? 'Create this unit?' : 'Save changes to this unit?'},data-confirm-action=${unitForm.unitId == null ? 'Create Unit' : 'Save Changes'}"
+                  novalidate>
+                <div class="unit-meta-grid">
+                    <div>
+                        <label for="unitName" class="form-label">Unit Name</label>
+                        <input id="unitName" class="form-input" th:field="*{unitName}" maxlength="50"
+                               placeholder="e.g. Kilogram, Ton, Cup" required th:errorclass="is-invalid">
+                        <span class="field-error" th:if="${#fields.hasErrors('unitName')}" th:errors="*{unitName}"></span>
+                    </div>
+                    <div>
+                        <label for="symbol" class="form-label">Symbol</label>
+                        <input id="symbol" class="form-input" th:field="*{symbol}" maxlength="20"
+                               placeholder="e.g. kg, t, cup" required th:errorclass="is-invalid">
+                        <span class="field-error" th:if="${#fields.hasErrors('symbol')}" th:errors="*{symbol}"></span>
+                    </div>
+                    <div>
+                        <label for="unitType" class="form-label">Type</label>
+                        <select id="unitType" class="form-select" th:field="*{unitType}" required th:errorclass="is-invalid">
+                            <option th:each="ut : ${unitTypes}" th:value="${ut}" th:text="${ut.label}"></option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('unitType')}" th:errors="*{unitType}"></span>
+                    </div>
+                </div>
+
+                <!-- Inline Conversions -->
+                <div class="unit-conv-box">
+                    <div class="unit-conv-box-head">
+                        <div>
+                            <h3 class="form-label">Unit Conversions</h3>
+                            <p class="page-subtitle">Add how much 1 of this unit equals in other units (for example: 1 kg = 1000 g).</p>
+                        </div>
+                        <button type="button" id="add-unit-conv-line" class="btn btn-secondary btn-sm">
+                            <span class="material-symbols-outlined" aria-hidden="true">add</span> Add conversion
+                        </button>
+                    </div>
+
+                    <div id="unit-conv-lines" class="unit-conv-lines">
+                        <div th:each="line, row : *{conversions}" class="unit-conv-row">
+                            <span class="unit-conv-prefix">1 <strong class="unit-symbol-preview" th:text="${!#strings.isEmpty(unitForm.symbol) ? unitForm.symbol : 'unit'}">unit</strong> =</span>
+                            <input type="number" step="any" min="0.000001" class="form-input unit-conv-factor"
+                                   th:name="${'conversions[' + row.index + '].factor'}"
+                                   th:value="${line.factor != null ? line.factor.stripTrailingZeros().toPlainString() : ''}"
+                                   placeholder="e.g. 1000" required>
+                            <select class="form-select unit-conv-target"
+                                    th:name="${'conversions[' + row.index + '].targetUnitId'}" required>
+                                <option value="">-- Choose target unit --</option>
+                                <option th:each="au : ${activeUnits}"
+                                        th:if="${unitForm.unitId == null or au.unitId != unitForm.unitId}"
+                                        th:value="${au.unitId}"
+                                        th:text="${au.symbol + ' — ' + au.unitName + ' (' + au.unitType.label + ')'}"
+                                        th:selected="${line.targetUnitId != null and line.targetUnitId == au.unitId}"></option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm remove-unit-conv" aria-label="Remove conversion">Remove</button>
+                        </div>
+                    </div>
+                    <p id="unit-conv-empty" class="page-subtitle" th:if="${#lists.isEmpty(unitForm.conversions)}">
+                        No conversions added yet. Click "Add conversion" to link this unit to other units.
+                    </p>
+                </div>
+
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='units')}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${unitForm.unitId == null ? 'Create Unit' : 'Save Changes'}">Save</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Template for dynamically adding conversion rows inside Unit Form -->
+    <template id="unit-conv-row-template">
+        <div class="unit-conv-row">
+            <span class="unit-conv-prefix">1 <strong class="unit-symbol-preview">unit</strong> =</span>
+            <input type="number" step="any" min="0.000001" class="form-input unit-conv-factor" placeholder="e.g. 1000" required>
+            <select class="form-select unit-conv-target" required>
+                <option value="">-- Choose target unit --</option>
+                <option th:each="au : ${activeUnits}"
+                        th:if="${unitForm.unitId == null or au.unitId != unitForm.unitId}"
+                        th:value="${au.unitId}"
+                        th:text="${au.symbol + ' — ' + au.unitName + ' (' + au.unitType.label + ')'}"></option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm remove-unit-conv" aria-label="Remove conversion">Remove</button>
+        </div>
+    </template>
+
+    <!-- ================= DIALOG: CONFIRM ================= -->
+    <dialog id="inv-confirm" class="inv-dialog" aria-labelledby="inv-confirm-title" aria-describedby="inv-confirm-message">
+        <div class="inv-dialog-body">
+            <h2 id="inv-confirm-title" class="card-title">Confirm Change</h2>
+            <p id="inv-confirm-message"></p>
+            <div class="form-actions">
+                <button id="inv-confirm-cancel" type="button" class="btn btn-secondary">Cancel</button>
+                <button id="inv-confirm-accept" type="button" class="btn btn-primary">Confirm</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            ['ingredient-form-dialog', 'conversion-dialog', 'unit-form-dialog'].forEach(id => {
+                const dlg = document.getElementById(id);
+                if (!dlg) return;
+                if (dlg.dataset.open === 'true') {
+                    dlg.showModal();
+                }
+                dlg.addEventListener('cancel', event => {
+                    event.preventDefault();
+                    if (dlg.dataset.closeUrl) window.location.assign(dlg.dataset.closeUrl);
+                });
+            });
+
+            const convContainer = document.getElementById('unit-conv-lines');
+            const convTemplate = document.getElementById('unit-conv-row-template');
+            const addConvBtn = document.getElementById('add-unit-conv-line');
+            const emptyConvNote = document.getElementById('unit-conv-empty');
+            const symbolInput = document.getElementById('symbol');
+
+            function syncSymbolPreviews() {
+                const sym = (symbolInput && symbolInput.value.trim()) ? symbolInput.value.trim() : 'unit';
+                document.querySelectorAll('#unit-conv-lines .unit-symbol-preview').forEach(el => {
+                    el.textContent = sym;
+                });
+            }
+
+            function reindexUnitConvs() {
+                if (!convContainer) return;
+                const rows = [...convContainer.querySelectorAll('.unit-conv-row')];
+                rows.forEach((row, idx) => {
+                    row.querySelector('.unit-conv-factor').name = `conversions[${idx}].factor`;
+                    row.querySelector('.unit-conv-target').name = `conversions[${idx}].targetUnitId`;
+                });
+                if (emptyConvNote) {
+                    emptyConvNote.hidden = rows.length > 0;
+                }
+                syncSymbolPreviews();
+            }
+
+            if (convContainer) {
+                convContainer.addEventListener('click', event => {
+                    const rm = event.target.closest('.remove-unit-conv');
+                    if (!rm) return;
+                    rm.closest('.unit-conv-row').remove();
+                    reindexUnitConvs();
+                });
+                reindexUnitConvs();
+            }
+
+            if (addConvBtn && convTemplate && convContainer) {
+                addConvBtn.addEventListener('click', () => {
+                    const frag = convTemplate.content.cloneNode(true);
+                    const row = frag.querySelector('.unit-conv-row');
+                    convContainer.appendChild(row);
+                    reindexUnitConvs();
+                    row.querySelector('.unit-conv-factor').focus();
+                });
+            }
+
+            if (symbolInput) {
+                symbolInput.addEventListener('input', syncSymbolPreviews);
+            }
+
+            const modal = document.getElementById('inv-confirm');
+            const msgEl = document.getElementById('inv-confirm-message');
+            const cancelBtn = document.getElementById('inv-confirm-cancel');
+            const acceptBtn = document.getElementById('inv-confirm-accept');
+            let pendingForm = null;
+            let previousFocus = null;
+
+            function closeConfirm() {
+                modal.close();
+                pendingForm = null;
+                if (previousFocus) previousFocus.focus();
+            }
+
+            document.querySelectorAll('form.confirm-change').forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (form.dataset.confirmed === 'true') return;
+                    event.preventDefault();
+                    pendingForm = form;
+                    previousFocus = document.activeElement;
+                    msgEl.textContent = form.dataset.confirmMessage || 'Proceed with this change?';
+                    acceptBtn.textContent = form.dataset.confirmAction || 'Confirm';
+                    modal.showModal();
+                    cancelBtn.focus();
+                });
+            });
+            cancelBtn.addEventListener('click', closeConfirm);
+            modal.addEventListener('cancel', event => {
+                event.preventDefault();
+                closeConfirm();
+            });
+            acceptBtn.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                form.dataset.confirmed = 'true';
+                acceptBtn.disabled = true;
+                form.requestSubmit();
+            });
+        })();
+    </script>
+</section>
+</body>
+</html>
