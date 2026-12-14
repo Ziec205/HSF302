@@ -1,21 +1,287 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
-<head><title>Close branch</title></head>
-<body><section layout:fragment="content">
-    <header><a th:href="@{/admin/branches}" class="back-link">Back to branches</a><h1 class="page-title">Close branch permanently</h1><p class="page-subtitle" th:text="${branch.branchName}">Branch</p></header>
-    <div class="card card-body"><p>This action closes the branch permanently. Active orders will be cancelled; recurring orders, combos and pickup slots will be disabled.</p>
-        <p th:text="'Active orders: ' + ${activeCount}"></p>
-        <p class="field-error" th:if="${!ordersAvailable}">Order details are unavailable. Closing is disabled until order services are available.</p>
-        <ul th:if="${ordersAvailable}"><li th:each="order : ${orders}" th:text="${order.code} + ' — ' + ${order.status.label}"></li></ul>
-        <p class="field-error" th:if="${ordersAvailable and !canClose and activeCount > 0}">Closing is unavailable until the voucher service is available.</p>
-    </div>
-    <p class="field-error" th:if="${error}" th:text="${error}"></p>
-    <form th:action="@{/admin/branches/{id}/close(id=${branch.branchId})}" th:object="${form}" method="post" class="card card-body flex flex-col gap-gutter-lg">
-        <input type="hidden" th:field="*{branchId}">
-        <div><label for="reason" class="form-label">Reason</label><textarea id="reason" class="form-input" th:field="*{reason}" maxlength="500" required></textarea><span class="field-error" th:errors="*{reason}"></span></div>
-        <div th:each="member : ${staff}"><label class="form-label" th:for="${'staff-' + member.accountId}" th:text="${member.fullName}">Staff</label>
-            <select class="form-select" th:id="${'staff-' + member.accountId}" th:name="${'staffTargetBranch[' + member.accountId + ']'}"><option value="">Lock account</option><option th:each="target : ${targetBranches}" th:value="${target.branchId}" th:text="${target.branchName}" th:selected="${form.staffTargetBranch != null and form.staffTargetBranch[member.accountId] == target.branchId}"></option></select>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Close branch</title>
+    <link rel="stylesheet" th:href="@{/css/branch-close.css}">
+</head>
+<body>
+<section layout:fragment="content" class="branch-close-page">
+    <header class="branch-close-header">
+        <div>
+            <a th:href="@{/admin/branches}" class="back-link">Back to branches</a>
+            <h1 class="page-title">Close branch permanently</h1>
+            <p class="page-subtitle">
+                <span th:text="${branch.branchName}">Branch</span>
+                <span aria-hidden="true"> · </span>
+                <span class="badge"
+                      th:classappend="${branch.status.name() == 'OPEN' ? 'badge-success' : (branch.status.name() == 'TEMPORARILY_CLOSED' ? 'badge-warning' : 'badge-outline')}"
+                      th:text="${branch.status.name() == 'OPEN' ? 'Open' : (branch.status.name() == 'TEMPORARILY_CLOSED' ? 'Temporarily closed' : 'Permanently closed')}">Open</span>
+            </p>
         </div>
-        <div class="form-actions"><a class="btn btn-secondary" th:href="@{/admin/branches}">Cancel</a><button class="btn btn-primary" type="submit" th:disabled="${!canClose}">Close permanently</button></div>
-    </form>
-</section></body></html>
+        <a th:if="${currentStep == 2}" th:href="@{/admin/branches/{id}/close(id=${branch.branchId}, step=2)}" class="btn btn-secondary btn-sm">Refresh status</a>
+    </header>
+
+    <div th:if="${isClosed}" class="card card-body">
+        <p class="field-error">This branch is already permanently closed.</p>
+        <div class="form-actions">
+            <a class="btn btn-secondary" th:href="@{/admin/branches}">Back to branches</a>
+        </div>
+    </div>
+
+    <th:block th:if="${!isClosed}">
+        <!-- Progress stepper -->
+        <ol class="close-steps" aria-label="Branch closure steps">
+            <li class="close-step" th:classappend="${currentStep > 1 ? 'is-done' : (currentStep == 1 ? 'is-current' : '')}">
+                <span class="close-step-num" aria-hidden="true">1</span>
+                <div>
+                    <strong>Pause branch</strong>
+                    <p th:text="${isPaused ? 'New orders are blocked.' : 'Stop accepting new orders.'}"></p>
+                </div>
+            </li>
+            <li class="close-step" th:classappend="${currentStep > 2 ? 'is-done' : (currentStep == 2 ? 'is-current' : '')}">
+                <span class="close-step-num" aria-hidden="true">2</span>
+                <div>
+                    <strong>Resolve open orders</strong>
+                    <p th:text="${activeCount == 0} ? 'No open orders remaining.' : |${activeCount} open order(s) remaining.|"></p>
+                </div>
+            </li>
+            <li class="close-step" th:classappend="${currentStep == 3 ? 'is-current' : ''}">
+                <span class="close-step-num" aria-hidden="true">3</span>
+                <div>
+                    <strong>Transfer staff &amp; close</strong>
+                    <p>Reassign or lock staff and confirm closure.</p>
+                </div>
+            </li>
+        </ol>
+
+        <!-- ================= STEP 1 ONLY: PAUSE BRANCH ================= -->
+        <section th:if="${currentStep == 1}" class="card card-body close-section" aria-labelledby="step-pause-title">
+            <div>
+                <h2 id="step-pause-title" class="card-title">Step 1 of 3: Pause branch first</h2>
+                <p class="page-subtitle">
+                    Before closing <strong th:text="${branch.branchName}">this branch</strong> permanently, you must temporarily pause it so customers can no longer place new orders.
+                    Once paused, you will move to the next step to handle any open orders
+                    <span th:if="${activeCount > 0}" th:text="| (currently ${activeCount} open order(s))|"></span>.
+                </p>
+            </div>
+            <form method="post" th:action="@{/admin/branches/{id}/close/pause(id=${branch.branchId})}"
+                  class="confirm-action form-actions"
+                  data-confirm-title="Pause branch"
+                  th:data-confirm-message="|Temporarily pause ${branch.branchName}? Customers will no longer be able to place new orders here.|"
+                  data-confirm-action="Pause &amp; continue">
+                <a class="btn btn-secondary" th:href="@{/admin/branches}">Cancel</a>
+                <button type="submit" class="btn btn-primary">Pause branch &amp; continue</button>
+            </form>
+        </section>
+
+        <!-- ================= STEP 2 ONLY: RESOLVE OPEN ORDERS ================= -->
+        <section th:if="${currentStep == 2}" class="card card-body close-section" aria-labelledby="step-orders-title">
+            <div class="close-section-head">
+                <div>
+                    <h2 id="step-orders-title" class="card-title">Step 2 of 3: Resolve open orders (<span th:text="${activeCount}">0</span>)</h2>
+                    <p class="page-subtitle" th:if="${activeCount > 0}">This branch is paused and no longer accepts new orders. Choose how to handle the remaining open orders to proceed to Step 3.</p>
+                    <p class="page-subtitle" th:if="${activeCount == 0}">This branch is paused and currently has <strong>no open orders</strong> to handle. You can continue to Step 3 to reassign staff and close the branch permanently.</p>
+                </div>
+            </div>
+
+            <div th:if="${activeCount == 0}" class="alert alert-success" role="status">
+                <span>No open orders remaining at this branch. Step 2 is clear — click "Continue to Step 3" to proceed.</span>
+            </div>
+
+            <div th:if="${activeCount == 0}" class="form-actions">
+                <a th:href="@{/admin/branches}" class="btn btn-secondary">Back to branches</a>
+                <a th:href="@{/admin/branches/{id}/close(id=${branch.branchId}, step=3)}" class="btn btn-primary">Continue to Step 3</a>
+            </div>
+
+            <th:block th:if="${activeCount > 0}">
+
+            <p class="field-error" th:if="${!ordersAvailable}">Order details are unavailable. Please try again when order services are ready.</p>
+
+            <div th:if="${ordersAvailable and !#lists.isEmpty(orders)}" class="close-table-wrap" role="region" aria-label="Open orders" tabindex="0">
+                <table class="data-table close-orders-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">No.</th>
+                        <th scope="col">Order</th>
+                        <th scope="col">Customer</th>
+                        <th scope="col">Type</th>
+                        <th scope="col">Pickup / Slot</th>
+                        <th scope="col">Status</th>
+                        <th scope="col">Payment</th>
+                        <th scope="col" class="num-col">Total</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="order, row : ${orders}">
+                        <td class="num-col" th:text="${row.count}">1</td>
+                        <td class="cell-strong" th:text="${order.code}">#1</td>
+                        <td th:text="${order.displayCustomerName}">Customer</td>
+                        <td>
+                            <span class="badge badge-neutral" th:text="${order.orderType.name() == 'BULK' ? 'Bulk' : 'Normal'}">Normal</span>
+                        </td>
+                        <td th:text="|${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}${order.slot != null ? ' · ' + order.slot.label : ''}|">Slot</td>
+                        <td>
+                            <th:block th:replace="~{fragments/order-badges :: statusBadge(${order})}"></th:block>
+                        </td>
+                        <td>
+                            <th:block th:replace="~{fragments/order-badges :: paymentBadge(${order})}"></th:block>
+                        </td>
+                        <td class="num-col font-mono" th:text="${@fmt.vnd(order.totalAmount)}">0 ₫</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <div th:if="${outForDeliveryCount > 0}" class="alert alert-info" role="status">
+                <span th:text="|${outForDeliveryCount} order(s) are currently Out for delivery. Wait for staff to mark them Delivered or Delivery failed before continuing.|"></span>
+            </div>
+
+            <!-- Two explicit resolution options -->
+            <div class="close-options-grid">
+                <article class="close-option-card">
+                    <div>
+                        <h3 class="card-title">Option 1: Wait for staff to finish</h3>
+                        <p class="page-subtitle">Keep the branch paused while staff complete the remaining orders. Return here once all open orders are done to continue to Step 3.</p>
+                    </div>
+                    <div class="form-actions">
+                        <a th:href="@{/admin/branches}" class="btn btn-secondary">Keep paused &amp; back to branches</a>
+                        <a th:href="@{/admin/branches/{id}/close(id=${branch.branchId}, step=2)}" class="btn btn-secondary">Check again</a>
+                    </div>
+                </article>
+
+                <article class="close-option-card close-option-danger">
+                    <div>
+                        <h3 class="card-title">Option 2: Cancel open orders + refund + voucher</h3>
+                        <p class="page-subtitle">
+                            Cancel all <strong th:text="${cancellableCount}">0</strong> open order(s) (including Ready orders),
+                            request full refunds for paid amounts, and issue a compensation voucher to each registered customer.
+                        </p>
+                    </div>
+                    <form method="post"
+                          th:action="@{/admin/branches/{id}/close/cancel-orders(id=${branch.branchId})}"
+                          class="flex flex-col gap-3 confirm-action"
+                          data-confirm-title="Cancel open orders"
+                          th:data-confirm-message="|Cancel ${cancellableCount} open order(s) at ${branch.branchName}, request full refunds, and issue compensation vouchers?|"
+                          data-confirm-action="Cancel orders &amp; continue">
+                        <div>
+                            <label for="cancelReason" class="form-label">Cancellation reason (shown to customers)</label>
+                            <textarea id="cancelReason" name="cancelReason" class="form-textarea" rows="2" maxlength="500"
+                                      placeholder="e.g. Branch is closing permanently" required
+                                      th:disabled="${!canCancelOrders}"></textarea>
+                        </div>
+                        <div class="form-actions">
+                            <button type="submit" class="btn btn-danger" th:disabled="${!canCancelOrders}">
+                                Cancel <span th:text="${cancellableCount}">0</span> open order(s) &amp; continue
+                            </button>
+                        </div>
+                    </form>
+                </article>
+            </div>
+            </th:block>
+        </section>
+
+        <!-- ================= STEP 3 ONLY: TRANSFER STAFF & PERMANENTLY CLOSE ================= -->
+        <form th:if="${currentStep == 3}" th:action="@{/admin/branches/{id}/close(id=${branch.branchId})}" th:object="${form}" method="post"
+              class="card card-body close-section flex flex-col gap-gutter-lg confirm-action"
+              data-confirm-title="Close branch permanently"
+              th:data-confirm-message="|Permanently close ${branch.branchName}? This cannot be undone. Recurring plans, combos, and pickup slots will be deactivated.|"
+              data-confirm-action="Close permanently">
+            <div>
+                <h2 class="card-title">Step 3 of 3: Transfer staff &amp; permanently close</h2>
+                <p class="page-subtitle">
+                    The branch is paused and has zero open orders. Choose what happens to each staff member, enter a closure reason, and confirm permanent closure.
+                    Order and payment history will remain intact; recurring orders, combos, and pickup slots will be disabled.
+                </p>
+            </div>
+
+            <input type="hidden" th:field="*{branchId}">
+
+            <div>
+                <label for="reason" class="form-label">Closure reason</label>
+                <textarea id="reason" class="form-textarea" th:field="*{reason}" maxlength="500" rows="3"
+                          placeholder="e.g. Lease ended / consolidating operations" required></textarea>
+                <span class="field-error" th:errors="*{reason}"></span>
+            </div>
+
+            <div th:if="${!#lists.isEmpty(staff)}" class="close-staff-list">
+                <h3 class="form-label">Staff reassignment</h3>
+                <div class="close-staff-row" th:each="member : ${staff}">
+                    <label class="form-label" th:for="${'staff-' + member.accountId}" th:text="${member.fullName}">Staff</label>
+                    <select class="form-select" th:id="${'staff-' + member.accountId}"
+                            th:name="${'staffTargetBranch[' + member.accountId + ']'}">
+                        <option value="">Lock account</option>
+                        <option th:each="target : ${targetBranches}" th:value="${target.branchId}"
+                                th:text="${target.branchName}"
+                                th:selected="${form.staffTargetBranch != null and form.staffTargetBranch[member.accountId] == target.branchId}"></option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="form-actions">
+                <a class="btn btn-secondary" th:href="@{/admin/branches/{id}/close(id=${branch.branchId}, step=2)}">Back to Step 2</a>
+                <a class="btn btn-secondary" th:href="@{/admin/branches}">Cancel</a>
+                <button class="btn btn-danger" type="submit">Close branch permanently</button>
+            </div>
+        </form>
+    </th:block>
+
+    <dialog id="branch-close-confirm" class="close-dialog" aria-labelledby="close-confirm-title" aria-describedby="close-confirm-message">
+        <div class="close-dialog-body">
+            <h2 id="close-confirm-title" class="card-title">Confirm action</h2>
+            <p id="close-confirm-message"></p>
+            <div class="form-actions">
+                <button id="close-confirm-cancel" type="button" class="btn btn-secondary">Cancel</button>
+                <button id="close-confirm-accept" type="button" class="btn btn-danger">Confirm</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            const modal = document.getElementById('branch-close-confirm');
+            const titleEl = document.getElementById('close-confirm-title');
+            const msgEl = document.getElementById('close-confirm-message');
+            const cancelBtn = document.getElementById('close-confirm-cancel');
+            const acceptBtn = document.getElementById('close-confirm-accept');
+            let pendingForm = null;
+            let previousFocus = null;
+
+            function closeModal() {
+                modal.close();
+                pendingForm = null;
+                if (previousFocus) previousFocus.focus();
+            }
+
+            document.querySelectorAll('form.confirm-action').forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (form.dataset.confirmed === 'true') return;
+                    if (!form.reportValidity()) return;
+                    event.preventDefault();
+                    pendingForm = form;
+                    previousFocus = document.activeElement;
+                    titleEl.textContent = form.dataset.confirmTitle || 'Confirm action';
+                    msgEl.textContent = form.dataset.confirmMessage || 'Proceed with this action?';
+                    acceptBtn.textContent = form.dataset.confirmAction || 'Confirm';
+                    modal.showModal();
+                    cancelBtn.focus();
+                });
+            });
+
+            cancelBtn.addEventListener('click', closeModal);
+            modal.addEventListener('cancel', event => {
+                event.preventDefault();
+                closeModal();
+            });
+            acceptBtn.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                form.dataset.confirmed = 'true';
+                acceptBtn.disabled = true;
+                form.requestSubmit();
+            });
+        })();
+    </script>
+</section>
+</body>
+</html>
