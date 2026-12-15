@@ -33,6 +33,12 @@ public interface PaymentRepository extends JpaRepository<Payment, Integer> {
             + "and p.status = com.morningleaf.mvc.entity.payment.PaymentStatus.PENDING order by p.createdAt asc")
     List<Payment> findPendingRefunds(@Param("branch") Branch branch);
 
+    /** Finance: refunds still owed to customers in every branch, closed ones included; oldest first. */
+    @Query("select p from Payment p join fetch p.order o join fetch o.branch join fetch o.customer "
+            + "where p.paymentType = com.morningleaf.mvc.entity.payment.PaymentType.REFUND "
+            + "and p.status = com.morningleaf.mvc.entity.payment.PaymentStatus.PENDING order by p.createdAt asc")
+    List<Payment> findAllPendingRefunds();
+
     /** Finance: money that really moved (incoming and refunds) in [from, to), with order, branch and account. */
     @Query("select p from Payment p join fetch p.order o join fetch o.branch left join fetch p.receivingAccount "
             + "where p.status = com.morningleaf.mvc.entity.payment.PaymentStatus.SUCCESS "

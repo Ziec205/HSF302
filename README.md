@@ -44,7 +44,10 @@ com.morningleaf.mvc
 │   ├── menu      #   Category, Dish, DishMedia, BranchDish, Combo, ComboDish
 │   ├── order     #   Order, OrderDish, OrderCombo, RecurringOrder, ...
 │   ├── payment   #   Payment + enum
-│   └── voucher   #   Voucher, CustomerVoucher + enum
+│   ├── voucher   #   Voucher, CustomerVoucher, VoucherCampaign (voucher theo sự kiện)
+│   ├── inventory #   Unit, Ingredient, DishIngredient (nguyên liệu, công thức món)
+│   ├── finance   #   ReceivingAccount, Reconciliation (tài khoản nhận tiền, đối soát)
+│   └── setting   #   SystemSetting (cài đặt kinh doanh của Admin)
 ├── repository    # Spring Data JPA repository (account / branch / menu / order / payment / voucher)
 ├── dto           # Form object + Bean Validation (account / branch / menu / order / payment / voucher)
 ├── service       # Interface service (account / branch / menu / order / payment / voucher / report)
@@ -54,12 +57,12 @@ com.morningleaf.mvc
 └── exception     # BusinessException, @ControllerAdvice
 
 src/main/resources
-├── db/migration  # Flyway: V1 schema, V2 dữ liệu mẫu, V3–V10 thay đổi sau đó
+├── db/migration  # Flyway: V1 schema, V2 dữ liệu mẫu, V3–V20 thay đổi sau đó (không dùng V12, V13; V15 dành cho kho chi nhánh)
 ├── templates     # View (Thymeleaf)
 └── static        # css, js, images
 ```
 
-Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V10`, file kế tiếp là `V11__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V20`, file kế tiếp là `V21__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
@@ -76,11 +79,11 @@ Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
 | Thành viên | Phạm vi |
 |---|---|
-| Việt (trưởng nhóm) | Tài khoản, layout chung, Flyway, thanh toán PayOS, Admin (tài khoản, voucher, tổng quan), job định kỳ, tích hợp |
-| Gia Long | Admin: chi nhánh, danh mục, món, ảnh/video món; Manager: combo |
+| Việt (trưởng nhóm) | Tài khoản, layout chung, Flyway, thanh toán PayOS, Admin (tài khoản, voucher, tổng quan, cài đặt kinh doanh), tài chính và đối soát, job định kỳ, tích hợp |
+| Gia Long | Admin: chi nhánh, đóng chi nhánh, danh mục, món, ảnh/video món, nguyên liệu và công thức; Manager: combo |
 | Phúc | Trang chủ Three.js, menu chi nhánh, chi tiết món, giỏ hàng, món của chi nhánh, báo hết món, ví voucher |
-| Gia Anh | Khung giờ, checkout, luồng trạng thái đơn, đơn của khách, đặt định kỳ |
-| Tiến Phát | Đăng nhập/đăng ký, hồ sơ, màn hình Staff, duyệt đơn lớn, báo cáo, VoucherServiceImpl |
+| Gia Anh | Khung giờ, checkout, luồng trạng thái đơn, giao hàng, đơn của khách, đặt định kỳ |
+| Tiến Phát | Đăng nhập/đăng ký, hồ sơ, màn hình Staff, lý do từ chối, duyệt đơn lớn, báo cáo, voucher và voucher theo sự kiện |
 
 Chi tiết từng nhiệm vụ nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](Project/Phan_Cong_Nhiem_Vu.xlsx).
 
@@ -101,7 +104,7 @@ Chi tiết từng nhiệm vụ nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](P
 CREATE DATABASE MorningLeafCafeDB;
 ```
 
-Không cần chạy script nào: lần chạy đầu, **Flyway** tự tạo bảng và dữ liệu mẫu (V1 → V10).
+Không cần chạy script nào: lần chạy đầu, **Flyway** tự tạo bảng và dữ liệu mẫu (V1 → V20).
 
 ### 3. Tạo file `.env`
 
@@ -113,7 +116,7 @@ Trong thư mục `Project/All/MorningLeafCafe`, copy `.env.example` thành `.env
 | `APP_BASE_URL` | Không | Mặc định `http://localhost:8080`. Dùng cho link xác thực email và link trả về của PayOS |
 | `MAIL_*` | Không | SMTP gửi email xác thực khi đăng ký (Gmail cần App Password) |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Không | Đăng nhập bằng Google |
-| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Không | Thanh toán QR qua PayOS. Để trống thì vẫn đặt được đơn trả tiền mặt tại quầy |
+| `PAYOS_CLIENT_ID`, `PAYOS_API_KEY`, `PAYOS_CHECKSUM_KEY` | Khi cần trả QR thật | Đơn khách đặt online luôn trả bằng QR qua PayOS. Để trống thì vẫn đặt được đơn nhưng không có mã QR; Staff có thể bấm xác nhận đã nhận chuyển khoản để thử tiếp. Đơn tạo tại quầy vẫn trả tiền mặt được |
 | `CLOUDINARY_*` | Khi cần upload ảnh/video | Admin upload ảnh/video món lên Cloudinary. Ảnh mẫu đã có sẵn nên để trống vẫn xem menu bình thường, chỉ không upload được ảnh mới |
 
 `.env` chứa mật khẩu và khóa thật nên **chỉ để trên máy mình**. File này đã nằm trong `.gitignore`, không được commit hay gửi lên GitHub.
@@ -140,12 +143,31 @@ Mở http://localhost:8080/
 
 ### 6. Luồng chạy thử nhanh
 
-1. **Customer** (`customer1`): chọn chi nhánh ở `/menu` → thêm món vào giỏ → Checkout, chọn ngày và khung giờ lấy hàng, nhập voucher `WELCOME10`, trả tiền mặt → xem đơn ở `/orders`.
-2. **Staff** (`staff1`): ở `/staff` mở đơn vừa đặt → Confirm → Preparing → Ready → thu tiền tại quầy → Completed. Staff cũng tạo được đơn tại quầy (`/staff/orders/new`) cho khách có tài khoản hoặc khách vãng lai.
-3. **Manager** (`manager1`): quản lý món và quota, combo, khung giờ, duyệt đơn lớn, xem báo cáo của chi nhánh.
-4. **Admin** (`admin`): quản lý chi nhánh, tài khoản, danh mục, món, voucher (tạo mã Public, cấp voucher Personal cho khách), xem báo cáo toàn chuỗi.
+1. **Customer** (`customer1`): chọn chi nhánh ở `/menu` → thêm món vào giỏ → Checkout → chọn **đến lấy** hoặc **giao hàng** (người nhận, SĐT, vị trí trên bản đồ), ngày và khung giờ, voucher `WELCOME10` → trả QR → theo dõi đơn ở `/orders`.
+2. **Staff** (`staff1`): ở `/staff` mở đơn → xác nhận đã nhận chuyển khoản (nếu không có PayOS) → Confirmed → Preparing → Ready → thu phần còn lại nếu đơn mới cọc → Completed. Đơn giao hàng: Ready → Out for delivery → Delivered hoặc Delivery failed. Đơn tại quầy: `/staff/orders/new`. Hoàn tiền: `/staff/refunds`.
+3. **Manager** (`manager1`): món và quota, combo, khung giờ, duyệt đơn lớn, nhân viên, báo cáo của chi nhánh.
+4. **Admin** (`admin`): chi nhánh, tài khoản, danh mục, món, nguyên liệu và công thức, voucher, voucher theo sự kiện, báo cáo toàn chuỗi, `/admin/settings` và `/admin/finance`.
 
-Các job định kỳ tự chạy khi app đang mở: hủy đơn quá hạn thanh toán và tặng voucher cho đơn trễ (mỗi phút), cho voucher cá nhân hết hạn (mỗi giờ), tạo đơn đặt định kỳ (00:05 mỗi ngày).
+**Quy tắc thanh toán** (Admin chỉnh được ở `/admin/settings`): đơn tối đa 5 món trả đủ 100%, trên 5 món cọc 50%; đơn lớn (BULK) cần Manager duyệt; chưa trả trong 15 phút thì đơn tự hủy.
+
+**Tài chính và đối soát** (`/admin/finance`):
+
+- Tiền QR vào tài khoản ngân hàng của chuỗi, tiền mặt vào két của từng chi nhánh. Mỗi khoản thu, hoàn đều ghi rõ tài khoản.
+- Doanh thu ghi nhận khi đơn Completed hoặc Delivered, cộng phần tiền quán được giữ lại. Tiền của đơn chưa xong là tiền khách trả trước.
+- Tiền chuyển khoản về sau khi đơn đã đóng, hoặc đơn bị trả hai lần, vẫn được ghi nhận rồi tự tạo yêu cầu hoàn tiền.
+- Admin nhập số tiền thực tế theo ngày và tài khoản; hệ thống tính chênh lệch và đánh dấu Matched / Mismatch.
+- Admin trả được các khoản hoàn tiền còn chờ của mọi chi nhánh, kể cả chi nhánh đã đóng.
+
+**Đóng chi nhánh** (`/admin/branches`): tạm ngưng → xử lý hết đơn đang mở (chờ làm xong, hoặc hủy và hoàn tiền) → đóng hẳn.
+
+Job tự chạy khi app đang mở:
+
+| Khi nào | Việc |
+|---|---|
+| Mỗi phút | Hủy đơn quá hạn thanh toán; tặng voucher cho đơn trễ |
+| Mỗi giờ | Cho voucher cá nhân hết hạn |
+| 00:05 | Tạo đơn từ kế hoạch đặt định kỳ |
+| 00:10 | Phát voucher theo sự kiện (sinh nhật, ngày lễ, khuyến mãi) |
 
 ### 7. Lỗi thường gặp
 
@@ -155,7 +177,7 @@ Các job định kỳ tự chạy khi app đang mở: hủy đơn quá hạn tha
 | Flyway báo `checksum mismatch` hoặc `Detected applied migration not resolved` | Một file migration đã chạy bị sửa, hoặc DB cũ chạy migration từ nhánh khác. Với DB dùng thử: xóa database, tạo lại DB trống rồi chạy lại |
 | Flyway báo `Found more than one migration with version` | Hai file migration trùng số version. Đổi tên file của mình sang số kế tiếp |
 | Port 8080 đang bị dùng | Tắt app đang chạy, hoặc thêm `--server.port=8081` khi chạy |
-| Trang thanh toán QR báo chưa có PayOS | Chưa điền `PAYOS_*` trong `.env`. Chọn trả tiền mặt để thử |
+| Trang thanh toán QR báo chưa có PayOS | Chưa điền `PAYOS_*` trong `.env`. Đăng nhập Staff và xác nhận đã nhận chuyển khoản ở trang chi tiết đơn để thử tiếp |
 
 ## Lộ trình nội dung môn học
 
