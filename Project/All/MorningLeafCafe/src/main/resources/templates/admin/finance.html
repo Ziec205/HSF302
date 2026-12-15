@@ -58,6 +58,37 @@
     <p th:if="${summary.unassigned > 0}" class="alert alert-error"
        th:text="${summary.unassigned} + ' payment(s) in this period have no receiving account. Add an active bank account under Receiving Accounts.'">Unassigned</p>
 
+    <!-- Refunds still owed to customers; staff pay them too, Admin covers closed branches -->
+    <section th:if="${!#lists.isEmpty(pendingRefunds)}" class="card admin-table-card">
+        <div class="card-header"><h2 class="card-title">Refunds waiting to be paid</h2>
+            <span class="badge badge-danger" th:text="${#lists.size(pendingRefunds)}">3</span></div>
+        <div class="admin-table-scroll" role="region" aria-label="Refunds waiting to be paid" tabindex="0">
+        <table class="data-table admin-list-table">
+            <thead><tr>
+                <th scope="col">Order</th><th scope="col">Branch</th><th scope="col">Customer</th><th scope="col">Reason</th>
+                <th scope="col" class="text-right">Amount</th><th scope="col" class="text-right">Pay by transfer</th>
+            </tr></thead>
+            <tbody>
+            <tr th:each="p : ${pendingRefunds}">
+                <td class="cell-mono" th:text="${p.order.code}">ML-0001</td>
+                <td><span th:text="${p.order.branch.branchName}">District 1</span>
+                    <span th:if="${p.order.branch.status.name() == 'CLOSED'}" class="badge badge-outline">Closed</span></td>
+                <td><span th:text="${p.order.displayCustomerName}">Customer</span>
+                    <span class="cell-mono cell-muted" th:text="${p.order.displayCustomerPhone}">0900000000</span></td>
+                <td class="cell-muted" th:text="${p.note}">Branch closing</td>
+                <td class="money text-right" th:text="${@fmt.vnd(p.amount)}">0 ₫</td>
+                <td class="cell-actions">
+                    <form th:action="@{/admin/finance/refunds/{id}/complete(id=${p.paymentId})}" method="post" class="inline-flex items-center justify-end gap-2">
+                        <input type="text" name="transactionCode" maxlength="50" required class="form-input font-mono w-40"
+                               placeholder="Transaction code" th:attr="aria-label=${'Transaction code for ' + p.order.code}">
+                        <button type="submit" class="btn btn-primary btn-sm">Refunded</button>
+                    </form>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div></section>
+
     <!-- Per account + reconcile -->
     <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Money per account" tabindex="0">
         <table class="data-table admin-list-table">

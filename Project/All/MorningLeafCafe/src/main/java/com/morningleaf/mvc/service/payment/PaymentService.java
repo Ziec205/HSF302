@@ -14,6 +14,9 @@ import java.util.List;
  */
 public interface PaymentService {
 
+    /** Admin: refunds waiting in every branch. A closed branch has no staff left to pay them. */
+    List<Payment> findAllPendingRefunds();
+
     /** Finance: records which account (bank / branch cash drawer) received a payment that just succeeded. */
     void assignReceivingAccount(Payment payment);
 

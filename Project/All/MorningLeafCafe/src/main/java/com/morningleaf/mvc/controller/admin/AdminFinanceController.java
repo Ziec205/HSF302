@@ -7,6 +7,7 @@ import com.morningleaf.mvc.entity.finance.Reconciliation;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.finance.FinanceService;
+import com.morningleaf.mvc.service.payment.PaymentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
@@ -31,8 +32,11 @@ public class AdminFinanceController {
 
     private final FinanceService financeService;
     private final AccountService accountService;
+    private final PaymentService paymentService;
 
-    public AdminFinanceController(FinanceService financeService, AccountService accountService) {
+    public AdminFinanceController(FinanceService financeService, AccountService accountService,
+                                  PaymentService paymentService) {
+        this.paymentService = paymentService;
         this.financeService = financeService;
         this.accountService = accountService;
     }
@@ -56,7 +60,27 @@ public class AdminFinanceController {
         model.addAttribute("branchId", branchId);
         model.addAttribute("accounts", financeService.accounts());
         model.addAttribute("today", today);
+        model.addAttribute("pendingRefunds", paymentService.findAllPendingRefunds().stream()
+                .filter(p -> branchId == null || branchId.equals(p.getOrder().getBranch().getBranchId())).toList());
         return "admin/finance";
+    }
+
+    /** Admin pays a waiting refund by bank transfer, e.g. when the branch has closed and its staff are gone. */
+    @PostMapping("/refunds/{paymentId}/complete")
+    public String completeRefund(@PathVariable Integer paymentId, @RequestParam(required = false) String transactionCode,
+                                 Principal principal, RedirectAttributes ra) {
+        if (transactionCode == null || transactionCode.isBlank() || transactionCode.trim().length() > 50
+                || "CASH".equalsIgnoreCase(transactionCode.trim())) {
+            ra.addFlashAttribute("error", "Please enter the bank transaction code of the refund (up to 50 characters)");
+            return "redirect:/admin/finance";
+        }
+        try {
+            paymentService.completeRefund(accountService.getByUsername(principal.getName()), paymentId, transactionCode);
+            ra.addFlashAttribute("success", "Refund #" + paymentId + " completed");
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/finance";
     }
 
     @PostMapping("/reconcile")

@@ -7,6 +7,7 @@ import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderPaymentStatus;
+import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.payment.Payment;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.entity.payment.PaymentStatus;
@@ -171,8 +172,10 @@ public class PaymentServiceImpl implements PaymentService {
         }
         // PayOS sends a test webhook (orderCode 123) when the URL is registered: just accept it.
         paymentRepository.findByPayosOrderCode(data.getOrderCode()).ifPresent(p -> {
-            if (p.getStatus() == PaymentStatus.PENDING && p.getAmount().longValue() == data.getAmount()) {
+            // CANCELLED / FAILED here means the transfer arrived after the order was closed or paid another way.
+            if (p.getStatus() != PaymentStatus.SUCCESS && p.getAmount().longValue() == data.getAmount()) {
                 markPaid(p, data.getReference(), null);
+                refundUnexpectedMoney(p.getOrder(), p.getAmount());
             }
         });
     }
@@ -205,6 +208,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BusinessException("Only a pending payment can be confirmed.");
         }
         markPaid(payment, payment.getTransactionCode(), user);
+        refundUnexpectedMoney(payment.getOrder(), payment.getAmount());
     }
 
     @Override
@@ -229,6 +233,10 @@ public class PaymentServiceImpl implements PaymentService {
     public void recordCounterPayment(Account user, Integer orderId, PaymentMethod method, String transactionCode) {
         Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Order not found"));
         checkBranchUser(user, order);
+        if (!order.getStatus().isActive()) {
+            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
+                    + ", so no money can be collected for it.");
+        }
         BigDecimal owed = order.getRemainingAmount();
         if (owed.signum() <= 0) {
             throw new BusinessException("This order is already fully paid.");
@@ -295,6 +303,12 @@ public class PaymentServiceImpl implements PaymentService {
     @Transactional(readOnly = true)
     public List<Payment> findPendingRefunds(Branch branch) {
         return paymentRepository.findPendingRefunds(branch);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<Payment> findAllPendingRefunds() {
+        return paymentRepository.findAllPendingRefunds();
     }
 
     @Override
@@ -367,6 +381,21 @@ public class PaymentServiceImpl implements PaymentService {
         financeService.assignReceivingAccount(payment);
         paymentRepository.save(payment);
         recalculate(payment.getOrder());
+    }
+
+    /**
+     * Money that reached the bank but is not owed: the whole payment when the order is already closed,
+     * or the part above the total when the order was also paid another way. It is recorded, then refunded.
+     */
+    private void refundUnexpectedMoney(Order order, BigDecimal received) {
+        BigDecimal excess = order.getPaidAmount().subtract(order.getTotalAmount()).max(BigDecimal.ZERO);
+        boolean closed = !order.getStatus().isActive() && !OrderStatus.FINISHED.contains(order.getStatus());
+        BigDecimal back = closed ? received : excess.min(received);
+        if (back.signum() > 0) {
+            requestRefund(order, null, back, closed
+                    ? "Transfer arrived after the order was closed"
+                    : "Order was paid twice");
+        }
     }
 
     private Payment getPayment(Integer paymentId) {
