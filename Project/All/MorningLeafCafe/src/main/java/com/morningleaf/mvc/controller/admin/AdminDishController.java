@@ -5,6 +5,7 @@ import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.dto.menu.DishMediaDTO;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
+import com.morningleaf.mvc.service.inventory.DishRecipeService;
 import com.morningleaf.mvc.service.menu.CategoryService;
 import com.morningleaf.mvc.service.menu.DishService;
 import com.morningleaf.mvc.service.menu.DishMediaService;
@@ -32,12 +33,16 @@ public class AdminDishController {
     private final CategoryService categoryService;
     private final DishMediaService mediaService;
     private final DishEditorService editorService;
+    private final DishRecipeService dishRecipeService;
 
-    public AdminDishController(DishService dishService, CategoryService categoryService, DishMediaService mediaService, DishEditorService editorService) {
+    public AdminDishController(DishService dishService, CategoryService categoryService,
+                               DishMediaService mediaService, DishEditorService editorService,
+                               DishRecipeService dishRecipeService) {
         this.dishService = dishService;
         this.categoryService = categoryService;
         this.mediaService = mediaService;
         this.editorService = editorService;
+        this.dishRecipeService = dishRecipeService;
     }
 
     @GetMapping
@@ -158,6 +163,7 @@ public class AdminDishController {
                 .sorted(Comparator.comparing(Dish::getDishId).reversed())
                 .toList();
         model.addAttribute("dishes", dishes);
+        model.addAttribute("recipeCounts", dishRecipeService.countByDishIds(dishes.stream().map(Dish::getDishId).toList()));
         model.addAttribute("categories", categoryService.findAll());
         model.addAttribute("selectedCategory", categoryId);
     }

@@ -830,6 +830,33 @@ public class OrderServiceImpl implements OrderService {
         issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Sorry, order " + order.getCode() + " was cancelled by the store");
     }
 
+    /** Statuses an Admin may cancel in bulk when closing a paused branch (includes READY). */
+    private static final Set<OrderStatus> BRANCH_CLOSE_CANCELLABLE = EnumSet.of(
+            OrderStatus.AWAITING_APPROVAL,
+            OrderStatus.PENDING,
+            OrderStatus.CONFIRMED,
+            OrderStatus.PREPARING,
+            OrderStatus.READY);
+
+    @Override
+    @Transactional
+    public void cancelForBranchClose(Account admin, Integer orderId, String reason) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Only an active admin can cancel orders for branch closure");
+        }
+        Order order = getForBranchUser(admin, orderId);
+        String why = requireReason(reason, "Please give a reason for cancelling the order");
+        if (!BRANCH_CLOSE_CANCELLABLE.contains(order.getStatus())) {
+            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
+                    + " and can no longer be cancelled");
+        }
+        LocalDateTime now = LocalDateTime.now();
+        refundAll(order, admin, "Branch closing: " + why);
+        closeOrder(order, OrderStatus.CANCELLED, "Branch closing: " + why, now);
+        issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION,
+                "Sorry, order " + order.getCode() + " was cancelled because the branch is closing");
+    }
+
     /**
      * Staff / manager moves an order one step forward (BR17). Bulk approval and cancelling
      * have their own rules, so those targets are sent to approveBulk / rejectBulk / cancelByStore.
