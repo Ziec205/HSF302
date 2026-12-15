@@ -26,7 +26,24 @@
             </div>
         </div>
 
-        <section class="card overflow-hidden mt-gutter-md">
+        <!-- Section Tab Bar -->
+        <nav class="tab-group mt-gutter-md" aria-label="Stock sections" role="tablist">
+            <button type="button" role="tab" data-stock-tab="ingredients" aria-selected="true"
+                    class="tab active">
+                Ingredients (<span th:text="${#lists.size(rows)}">0</span>)
+            </button>
+            <button type="button" role="tab" data-stock-tab="future" aria-selected="false"
+                    class="tab">
+                Future Orders – 7 Days (<span th:text="${#lists.size(futureDemand)}">0</span>)
+            </button>
+            <button type="button" role="tab" data-stock-tab="history" aria-selected="false"
+                    class="tab">
+                Recent Changes (<span th:text="${#lists.size(history)}">0</span>)
+            </button>
+        </nav>
+
+        <!-- TAB 1: Current Ingredients -->
+        <section data-stock-panel="ingredients" class="card overflow-hidden mt-gutter-md">
             <div class="card-header">
                 <h2 class="card-title" th:text="'Ingredients (' + ${#lists.size(rows)} + ')'">Ingredients (15)</h2>
             </div>
@@ -61,13 +78,90 @@
             </table>
         </section>
 
-        <section class="card overflow-x-auto mt-gutter-md">
+        <!-- TAB 2: Future Orders – 7 Days Ahead Ingredient Monitor -->
+        <section data-stock-panel="future" class="hidden card overflow-x-auto mt-gutter-md">
+            <div class="card-header">
+                <div>
+                    <h2 class="card-title">Future Orders Ingredient Monitor (Next 7 Days)</h2>
+                    <p class="form-hint">Daily ingredient demand from upcoming pre-orders &amp; bulk orders vs. current shelf stock.</p>
+                </div>
+                <span class="badge badge-lime" th:text="${#lists.size(futureDemand)} + ' ingredient(s) needed'">0</span>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Ingredient</th>
+                    <th scope="col" th:each="d : ${futureDays}" class="text-right whitespace-nowrap">
+                        <span th:text="${#temporals.format(d, 'EEE')}">Wed</span><br/>
+                        <span class="font-mono text-xs" th:text="${#temporals.format(d, 'dd/MM')}">16/12</span>
+                    </th>
+                    <th scope="col" class="text-right whitespace-nowrap">7-Day Total</th>
+                    <th scope="col" class="text-right whitespace-nowrap">In Stock</th>
+                    <th scope="col" class="whitespace-nowrap">Restock (+)</th>
+                    <th scope="col" class="text-right">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(futureDemand)}">
+                    <td colspan="12" class="table-empty">No upcoming pre-orders or bulk orders in the next 7 days.</td>
+                </tr>
+                <tr th:each="fd : ${futureDemand}">
+                    <td class="cell-strong whitespace-nowrap" th:text="${fd.ingredientName}">Avocado</td>
+                    <td th:each="cell : ${fd.dailyCells}"
+                        class="cell-mono text-right whitespace-nowrap"
+                        th:classappend="${cell == '—'} ? ' text-on-surface-variant' : ' text-on-surface'"
+                        th:text="${cell}">—</td>
+                    <td class="cell-mono text-right font-semibold whitespace-nowrap" th:text="${fd.requiredText}">540 g</td>
+                    <td class="cell-mono text-right whitespace-nowrap" th:text="${fd.inStockText}">6840 g</td>
+                    <td class="whitespace-nowrap">
+                        <span th:if="${fd.needsRestock}" class="badge badge-danger font-mono" th:text="${fd.shortageText}">+540 g</span>
+                        <span th:unless="${fd.needsRestock}" class="badge badge-success">Enough</span>
+                    </td>
+                    <td class="cell-actions">
+                        <a th:href="@{/manager/stock/{id}(id=${fd.ingredientId})}" class="btn btn-primary btn-sm">Import</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <!-- TAB 3: Recent Changes -->
+        <section data-stock-panel="history" class="hidden card overflow-x-auto mt-gutter-md">
             <div class="card-header">
                 <h2 class="card-title">Recent changes</h2>
             </div>
             <table th:replace="~{manager/stock/detail :: historyTable(${history}, true)}"></table>
         </section>
     </th:block>
+
 </section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            var tabs = document.querySelectorAll('[data-stock-tab]');
+            var panels = document.querySelectorAll('[data-stock-panel]');
+            if (!tabs.length) return;
+
+            function activate(name) {
+                tabs.forEach(function (t) {
+                    var active = t.getAttribute('data-stock-tab') === name;
+                    t.classList.toggle('active', active);
+                    t.setAttribute('aria-selected', active ? 'true' : 'false');
+                });
+                panels.forEach(function (p) {
+                    var match = p.getAttribute('data-stock-panel') === name;
+                    p.classList.toggle('hidden', !match);
+                });
+            }
+
+            tabs.forEach(function (t) {
+                t.addEventListener('click', function () {
+                    activate(t.getAttribute('data-stock-tab'));
+                });
+            });
+        })();
+    </script>
+</th:block>
 </body>
 </html>

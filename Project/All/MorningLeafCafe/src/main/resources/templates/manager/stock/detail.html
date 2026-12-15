@@ -76,7 +76,7 @@
         <aside th:unless="${branchClosed}" class="col-span-12 lg:col-span-4 flex flex-col gap-gutter-md">
             <div class="card-cream p-5 flex flex-col gap-gutter-md">
                 <h2 class="card-title">Record a change</h2>
-                <form th:action="@{/manager/stock/change}" th:object="${form}" method="post" class="flex flex-col gap-3">
+                <form id="stock-change-form" th:action="@{/manager/stock/change}" th:object="${form}" method="post" class="flex flex-col gap-3">
                     <input type="hidden" th:field="*{ingredientId}">
                     <div>
                         <label for="movementType" class="form-label">What happened</label>
@@ -118,6 +118,124 @@
             </div>
         </aside>
     </div>
+    <!-- Confirmation Modal for Increasing / Decreasing Ingredient Stock -->
+    <div id="stock-confirm-modal"
+         class="hidden fixed inset-0 z-50 bg-black/45 items-center justify-center p-4 overflow-y-auto">
+        <article class="w-full max-w-lg card p-6 flex flex-col gap-4 my-auto">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-outline-variant">
+                <div class="flex items-center gap-2">
+                    <span id="confirm-modal-icon" class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">inventory_2</span>
+                    <h2 id="confirm-modal-title" class="font-headline text-headline-sm text-on-surface">Confirm Stock Change</h2>
+                </div>
+                <button type="button" id="cancel-stock-modal-x" class="btn btn-secondary py-1 px-2.5 text-label-md">Close</button>
+            </div>
+
+            <p id="confirm-modal-summary" class="font-body text-body-md text-on-surface"></p>
+
+            <div th:if="${!#lists.isEmpty(affectedDishes)}"
+                 class="rounded-lg bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-2">
+                <p class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">
+                    Affected Menu Dishes (portions update automatically)
+                </p>
+                <ul class="flex flex-col gap-1 text-body-sm text-on-surface">
+                    <li th:each="d : ${affectedDishes}" class="flex items-center justify-between gap-2">
+                        <span class="font-medium" th:text="${d.dishName}">Avocado Toast</span>
+                        <span class="font-mono text-on-surface-variant" th:text="'uses ' + ${d.displayQty} + ' / dish'">uses 80 g / dish</span>
+                    </li>
+                </ul>
+            </div>
+
+            <p id="confirm-modal-warning" class="text-body-sm text-on-surface-variant"></p>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+                <button type="button" id="cancel-stock-modal" class="btn btn-secondary">Cancel</button>
+                <button type="button" id="confirm-stock-submit" class="btn btn-primary">Confirm &amp; Save</button>
+            </div>
+        </article>
+    </div>
+
 </section>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        (function () {
+            var form = document.getElementById('stock-change-form');
+            var modal = document.getElementById('stock-confirm-modal');
+            if (!form || !modal) return;
+
+            var confirmed = false;
+            var ingredientName = /*[[${row.ingredientName}]]*/ 'Ingredient';
+            var currentStockText = /*[[${row.quantityText}]]*/ '0';
+
+            var typeSelect = document.getElementById('movementType');
+            var qtyInput = document.getElementById('quantity');
+            var unitSelect = document.getElementById('unitKey');
+            var titleEl = document.getElementById('confirm-modal-title');
+            var iconEl = document.getElementById('confirm-modal-icon');
+            var summaryEl = document.getElementById('confirm-modal-summary');
+            var warningEl = document.getElementById('confirm-modal-warning');
+            var confirmBtn = document.getElementById('confirm-stock-submit');
+            var cancelBtn = document.getElementById('cancel-stock-modal');
+            var cancelXBtn = document.getElementById('cancel-stock-modal-x');
+
+            function closeModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            form.addEventListener('submit', function (e) {
+                if (confirmed) return;
+                e.preventDefault();
+
+                var typeVal = typeSelect ? typeSelect.value : '';
+                var typeLabel = typeSelect && typeSelect.selectedOptions[0] ? typeSelect.selectedOptions[0].text : typeVal;
+                var qty = qtyInput ? qtyInput.value : '';
+                var unitLabel = unitSelect && unitSelect.selectedOptions[0] ? unitSelect.selectedOptions[0].text : '';
+
+                var isDecrease = typeVal === 'DISPOSE' || typeVal === 'WASTE' || typeVal === 'EXPORT';
+                var isIncrease = typeVal === 'IMPORT';
+
+                if (isDecrease) {
+                    titleEl.textContent = 'Confirm Decrease Ingredient Stock';
+                    iconEl.textContent = 'trending_down';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-error';
+                    summaryEl.textContent = 'You are about to decrease ' + ingredientName + ' (' + typeLabel + ') by ' + qty + ' ' + unitLabel + ' (current stock: ' + currentStockText + ').';
+                    warningEl.textContent = 'Decreasing this ingredient will immediately reduce the number of portions customers can order for the affected dishes above.';
+                } else if (isIncrease) {
+                    titleEl.textContent = 'Confirm Increase Ingredient Stock';
+                    iconEl.textContent = 'trending_up';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-primary';
+                    summaryEl.textContent = 'You are about to increase ' + ingredientName + ' (' + typeLabel + ') by ' + qty + ' ' + unitLabel + ' (current stock: ' + currentStockText + ').';
+                    warningEl.textContent = 'Increasing this ingredient will immediately increase the available portions customers can order (up to each dish\'s daily quota).';
+                } else {
+                    titleEl.textContent = 'Confirm Adjust Ingredient Stock';
+                    iconEl.textContent = 'tune';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-warning';
+                    summaryEl.textContent = 'You are about to set ' + ingredientName + ' (' + typeLabel + ') to ' + qty + ' ' + unitLabel + ' (current stock: ' + currentStockText + ').';
+                    warningEl.textContent = 'Adjusting this ingredient will immediately recalculate the available portions on the customer menu.';
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', function () {
+                    confirmed = true;
+                    closeModal();
+                    form.submit();
+                });
+            }
+            if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+            if (cancelXBtn) cancelXBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeModal();
+            });
+        })();
+    </script>
+</th:block>
 </body>
 </html>
