@@ -2,6 +2,8 @@ package com.morningleaf.mvc.dto.account;
 
 import com.morningleaf.mvc.entity.account.Account;
 import jakarta.validation.constraints.*;
+import java.time.LocalDate;
+import org.springframework.format.annotation.DateTimeFormat;
 
 /** Edit own profile (F-C02). */
 public class ProfileDTO {
@@ -21,6 +23,10 @@ public class ProfileDTO {
 
     @Size(max = 255, message = "Address must not exceed 255 characters")
     private String address;
+
+    @Past(message = "Date of birth must be in the past")
+    @DateTimeFormat(pattern = "yyyy-MM-dd")
+    private LocalDate dateOfBirth;
 
     public String getFullName() {
         return fullName;
@@ -59,6 +65,14 @@ public class ProfileDTO {
         }
     }
 
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
+    }
+
     public static ProfileDTO toDto(Account account) {
         ProfileDTO dto = new ProfileDTO();
         if (account != null) {
@@ -66,6 +80,7 @@ public class ProfileDTO {
             dto.setEmail(account.getEmail());
             dto.setPhone(account.getPhone());
             dto.setAddress(account.getAddress());
+            dto.setDateOfBirth(account.getDateOfBirth());
         }
         return dto;
     }
@@ -77,6 +92,7 @@ public class ProfileDTO {
             dto.setEmail(profile.getEmail());
             dto.setPhone(profile.getPhone());
             dto.setAddress(profile.getAddress());
+            dto.setDateOfBirth(profile.getDateOfBirth());
         }
         return dto;
     }
@@ -95,5 +111,6 @@ public class ProfileDTO {
         account.setEmail(email);
         account.setPhone(phone);
         account.setAddress(address);
+        account.setDateOfBirth(dateOfBirth);
     }
 }

@@ -268,15 +268,22 @@
                     <!-- Reject (for PENDING) -->
                     <form th:if="${order.status.name() == 'PENDING'}"
                           th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post"
-                          data-reason-form
+                          data-reject-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
                         <input type="hidden" name="target" value="REJECTED"/>
-                        <label class="font-label text-label-md text-on-surface">Reject Order (with reason)</label>
+                        <label for="rejectReasonCode" class="font-label text-label-md text-on-surface">
+                            Reject Order (Refund + Compensation Voucher except Nghi đơn ảo)
+                        </label>
+                        <select id="rejectReasonCode" name="rejectReasonCode" required data-reject-select
+                                class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                            <option value="">-- Select rejection reason --</option>
+                            <option th:each="r : ${rejectReasons}" th:value="${r}" th:text="${r.label}">Hết nguyên liệu</option>
+                        </select>
                         <div class="flex gap-2">
-                            <input type="text" name="reason" required placeholder="Reason for rejection..."
-                                   data-reason-input
+                            <input type="text" name="reason" data-reject-note
+                                   placeholder="Additional note (required if Khác)..."
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
-                            <button type="submit" disabled data-reason-submit
+                            <button type="submit" disabled data-reject-submit
                                     class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
                         </div>
                     </form>
@@ -350,6 +357,35 @@
                         e.preventDefault();
                         submitBtn.disabled = true;
                         input.focus();
+                    }
+                });
+            });
+
+            document.querySelectorAll('form[data-reject-form]').forEach(function (form) {
+                var select = form.querySelector('[data-reject-select]');
+                var note = form.querySelector('[data-reject-note]');
+                var submitBtn = form.querySelector('[data-reject-submit]');
+                if (!select || !note || !submitBtn) {
+                    return;
+                }
+
+                function syncRejectState() {
+                    var code = select.value;
+                    var isOther = code === 'OTHER';
+                    note.required = isOther;
+                    var valid = code.length > 0 && (!isOther || note.value.trim().length > 0);
+                    submitBtn.disabled = !valid;
+                }
+
+                syncRejectState();
+                select.addEventListener('change', syncRejectState);
+                note.addEventListener('input', syncRejectState);
+                note.addEventListener('change', syncRejectState);
+                form.addEventListener('submit', function (e) {
+                    syncRejectState();
+                    if (submitBtn.disabled) {
+                        e.preventDefault();
+                        (select.value === 'OTHER' ? note : select).focus();
                     }
                 });
             });

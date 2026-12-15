@@ -48,6 +48,8 @@ public interface OrderService {
     /** Store cancels (out of stock, branch closed): full refund + compensation voucher (BR31). */
     void cancelByStore(Account user, Integer orderId, String reason);
 
+    void cancelForBranchClose(Account admin, Integer orderId, String reason);
+
     /** Staff moves an order forward (Confirmed -> Preparing -> Ready -> Completed / No-show, or Ready -> Out for delivery -> Delivered); sets readyAt / completedAt. */
     void changeStatus(Account user, Integer orderId, OrderStatus target, String reason);
 

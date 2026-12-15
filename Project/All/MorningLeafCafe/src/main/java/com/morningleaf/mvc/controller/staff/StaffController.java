@@ -11,6 +11,7 @@ import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.DeliveryFailReason;
 import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.RejectReason;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AccountService;
@@ -199,6 +200,7 @@ public class StaffController {
         model.addAttribute("order", StaffOrderViewDTO.toDto(order, orderService.isLate(order)));
         model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("failReasons", DeliveryFailReason.values());
+        model.addAttribute("rejectReasons", RejectReason.values());
         return "staff/order";
     }
 
@@ -206,6 +208,7 @@ public class StaffController {
     public String changeStatus(
             @PathVariable Integer id,
             @RequestParam("target") OrderStatus target,
+            @RequestParam(name = "rejectReasonCode", required = false) RejectReason rejectReasonCode,
             @RequestParam(name = "reason", required = false) String reason,
             @RequestParam(name = "back", defaultValue = "detail") String back,
             @RequestParam(name = "day", required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
@@ -213,7 +216,14 @@ public class StaffController {
             Principal principal,
             RedirectAttributes ra) {
         Account user = currentUser(principal);
-        orderService.changeStatus(user, id, target, reason);
+        String effectiveReason = reason;
+        if (target == OrderStatus.REJECTED && rejectReasonCode != null) {
+            if (rejectReasonCode == RejectReason.OTHER && (reason == null || reason.isBlank())) {
+                throw new BusinessException("Please enter a note when choosing 'Khác'");
+            }
+            effectiveReason = rejectReasonCode.format(reason);
+        }
+        orderService.changeStatus(user, id, target, effectiveReason);
         ra.addFlashAttribute("success", "Order #" + id + " moved to " + target + ".");
         if ("queue".equalsIgnoreCase(back)) {
             if (day != null) {
