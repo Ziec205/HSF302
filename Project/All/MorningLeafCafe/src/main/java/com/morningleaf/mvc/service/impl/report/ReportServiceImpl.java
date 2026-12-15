@@ -80,7 +80,7 @@ public class ReportServiceImpl implements ReportService {
         LocalDateTime now = LocalDateTime.now();
         int graceMinutes = settings.getLateGraceMinutes();
 
-        // 1. Daily revenue (COMPLETED orders minus SUCCESS refunds) & daily order counts
+        // 1. Daily revenue (COMPLETED / DELIVERED orders minus SUCCESS refunds) & daily order counts
         Map<LocalDate, BigDecimal> revenueByDay = new LinkedHashMap<>();
         Map<LocalDate, Long> ordersByDay = new LinkedHashMap<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
@@ -91,7 +91,7 @@ public class ReportServiceImpl implements ReportService {
         for (Order o : orders) {
             LocalDate day = o.getPickupDate();
             ordersByDay.merge(day, 1L, Long::sum);
-            if (o.getStatus() == OrderStatus.COMPLETED) {
+            if (o.getStatus().isFinished()) {
                 BigDecimal net = netCompletedRevenue(o);
                 revenueByDay.merge(day, net, BigDecimal::add);
             }
@@ -108,7 +108,7 @@ public class ReportServiceImpl implements ReportService {
 
         // 2. Summary KPIs
         long totalOrders = orders.size();
-        long completedOrders = orders.stream().filter(o -> o.getStatus() == OrderStatus.COMPLETED).count();
+        long completedOrders = orders.stream().filter(o -> o.getStatus().isFinished()).count();
         long noShowOrders = orders.stream().filter(o -> o.getStatus() == OrderStatus.NO_SHOW).count();
 
         List<Order> nonExpired = orders.stream()
@@ -132,12 +132,12 @@ public class ReportServiceImpl implements ReportService {
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalVoucherDiscount = orders.stream()
-                .filter(o -> o.getStatus() == OrderStatus.COMPLETED)
+                .filter(o -> o.getStatus().isFinished())
                 .map(o -> o.getVoucherDiscount() != null ? o.getVoucherDiscount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
         BigDecimal totalPreOrderDiscount = orders.stream()
-                .filter(o -> o.getStatus() == OrderStatus.COMPLETED)
+                .filter(o -> o.getStatus().isFinished())
                 .map(o -> o.getPreOrderDiscount() != null ? o.getPreOrderDiscount() : BigDecimal.ZERO)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 
@@ -189,10 +189,10 @@ public class ReportServiceImpl implements ReportService {
                         .filter(o -> o.getBranch() != null && Objects.equals(o.getBranch().getBranchId(), b.getBranchId()))
                         .toList();
                 long bTotal = bOrders.size();
-                long bCompleted = bOrders.stream().filter(o -> o.getStatus() == OrderStatus.COMPLETED).count();
+                long bCompleted = bOrders.stream().filter(o -> o.getStatus().isFinished()).count();
                 long bNoShow = bOrders.stream().filter(o -> o.getStatus() == OrderStatus.NO_SHOW).count();
                 BigDecimal bRevenue = bOrders.stream()
-                        .filter(o -> o.getStatus() == OrderStatus.COMPLETED)
+                        .filter(o -> o.getStatus().isFinished())
                         .map(ReportServiceImpl::netCompletedRevenue)
                         .reduce(BigDecimal.ZERO, BigDecimal::add);
                 BigDecimal bRefunded = bOrders.stream()

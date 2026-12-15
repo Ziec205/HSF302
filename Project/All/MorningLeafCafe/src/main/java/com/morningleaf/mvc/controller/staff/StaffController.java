@@ -9,6 +9,7 @@ import com.morningleaf.mvc.dto.payment.RefundViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
+import com.morningleaf.mvc.entity.order.DeliveryFailReason;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.exception.BusinessException;
@@ -197,6 +198,7 @@ public class StaffController {
         Order order = orderService.getForBranchUser(user, id);
         model.addAttribute("order", StaffOrderViewDTO.toDto(order, orderService.isLate(order)));
         model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
+        model.addAttribute("failReasons", DeliveryFailReason.values());
         return "staff/order";
     }
 
@@ -222,6 +224,23 @@ public class StaffController {
             }
             return "redirect:/staff";
         }
+        return "redirect:/staff/orders/" + id;
+    }
+
+    /** The shipper could not hand the order over: a reason category and a description are required. */
+    @PostMapping("/orders/{id}/delivery-failed")
+    public String deliveryFailed(
+            @PathVariable Integer id,
+            @RequestParam(name = "failReason", required = false) DeliveryFailReason failReason,
+            @RequestParam(name = "detail", required = false) String detail,
+            Principal principal,
+            RedirectAttributes ra) {
+        Account user = currentUser(principal);
+        orderService.failDelivery(user, id, failReason, detail);
+        ra.addFlashAttribute("success", "Order #" + id + " marked as delivery failed."
+                + (failReason != null && failReason.isStoreFault()
+                ? " Full refund and a compensation voucher were issued."
+                : " The food is refunded, the delivery fee is kept."));
         return "redirect:/staff/orders/" + id;
     }
 

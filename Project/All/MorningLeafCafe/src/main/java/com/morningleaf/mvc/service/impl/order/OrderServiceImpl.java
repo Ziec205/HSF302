@@ -5,6 +5,7 @@ import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.CartLine;
 import com.morningleaf.mvc.dto.order.CartView;
 import com.morningleaf.mvc.dto.order.CheckoutDTO;
+import com.morningleaf.mvc.dto.order.DeliveryQuote;
 import com.morningleaf.mvc.dto.order.StaffCreateOrderDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
@@ -15,6 +16,8 @@ import com.morningleaf.mvc.entity.menu.BranchDish;
 import com.morningleaf.mvc.entity.menu.Combo;
 import com.morningleaf.mvc.entity.menu.ComboDish;
 import com.morningleaf.mvc.entity.menu.Dish;
+import com.morningleaf.mvc.entity.order.DeliveryFailReason;
+import com.morningleaf.mvc.entity.order.FulfillmentType;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderCombo;
 import com.morningleaf.mvc.entity.order.OrderDish;
@@ -39,6 +42,7 @@ import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.account.AntiSpamService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.order.CartService;
+import com.morningleaf.mvc.service.order.DeliveryService;
 import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.payment.PaymentService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
@@ -80,6 +84,7 @@ public class OrderServiceImpl implements OrderService {
     private final AppSettings settings;
     private final PaymentService paymentService;
     private final AccountService accountService;
+    private final DeliveryService deliveryService;
     // Implemented by other members (P6, V6, F9): looked up lazily so the app still starts before they are merged.
     private final ObjectProvider<CartService> cartServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
@@ -89,7 +94,7 @@ public class OrderServiceImpl implements OrderService {
                             PickupSlotRepository slotRepository, BranchDishRepository branchDishRepository,
                             DishRepository dishRepository, ComboRepository comboRepository,
                             SlotService slotService, AppSettings settings, PaymentService paymentService,
-                            AccountService accountService,
+                            AccountService accountService, DeliveryService deliveryService,
                             ObjectProvider<CartService> cartServiceProvider,
                             ObjectProvider<VoucherService> voucherServiceProvider,
                             ObjectProvider<AntiSpamService> antiSpamServiceProvider) {
@@ -103,6 +108,7 @@ public class OrderServiceImpl implements OrderService {
         this.settings = settings;
         this.paymentService = paymentService;
         this.accountService = accountService;
+        this.deliveryService = deliveryService;
         this.cartServiceProvider = cartServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
         this.antiSpamServiceProvider = antiSpamServiceProvider;
@@ -178,6 +184,31 @@ public class OrderServiceImpl implements OrderService {
         }
         if (day.isAfter(today.plusDays(settings.getMaxDaysAhead()))) {
             throw new BusinessException("Orders can be placed at most " + settings.getMaxDaysAhead() + " days ahead");
+        }
+
+        // 2b) Delivery: recipient, address and a point inside the branch delivery radius (Haversine).
+        boolean delivery = dto.isDelivery();
+        DeliveryQuote quote = null;
+        String recipientName = null;
+        String recipientPhone = null;
+        if (delivery) {
+            recipientName = dto.getRecipientName() != null ? dto.getRecipientName()
+                    : (guest ? dto.getGuestName() : owner.getFullName());
+            recipientPhone = dto.getRecipientPhone() != null ? dto.getRecipientPhone()
+                    : (guest ? dto.getGuestPhone() : owner.getPhone());
+            if (recipientName == null || recipientName.isBlank()) {
+                throw new BusinessException("Please enter the recipient name");
+            }
+            if (recipientPhone == null || !recipientPhone.matches("^0\\d{9,10}$")) {
+                throw new BusinessException("Please enter a valid recipient phone number (starts with 0, 10–11 digits)");
+            }
+            if (dto.getDeliveryAddress() == null) {
+                throw new BusinessException("Please enter the delivery address");
+            }
+            quote = deliveryService.quote(branch, dto.getDeliveryLat(), dto.getDeliveryLng());
+            if (!quote.isInRange()) {
+                throw new BusinessException(outOfRangeMessage(branch, quote, dto));
+            }
         }
 
         // 3) Price the cart again on the server (BR13); stop when something cannot be sold.
@@ -305,6 +336,7 @@ public class OrderServiceImpl implements OrderService {
             throw new BusinessException("Online orders are paid by Bank Transfer QR. Cash is only accepted for orders placed at the counter.");
         }
         boolean deposit = bulk || settings.needsDeposit(quantity);
+        BigDecimal deliveryFee = delivery ? quote.getFee() : BigDecimal.ZERO;
 
         // 11) Pre-order discount when placed far enough ahead (BR29).
         boolean preOrder = !promisedAt.isBefore(now.plusHours(settings.getPreOrderMinHours()));
@@ -323,7 +355,8 @@ public class OrderServiceImpl implements OrderService {
             voucherDiscount = voucherService.discountFor(voucher, subTotal);
         }
 
-        BigDecimal total = subTotal.subtract(preOrderDiscount).subtract(voucherDiscount).max(BigDecimal.ZERO);
+        // The delivery fee is not discounted by the pre-order discount or the voucher.
+        BigDecimal total = subTotal.subtract(preOrderDiscount).subtract(voucherDiscount).max(BigDecimal.ZERO).add(deliveryFee);
 
         // 13) Create the order.
         order.setCustomer(owner);
@@ -346,15 +379,28 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalQuantity(quantity);
         order.setPaymentMethod(method);
         order.setNote(dto.getNote());
+        if (delivery) {
+            order.setFulfillmentType(FulfillmentType.DELIVERY);
+            order.setRecipientName(recipientName.trim());
+            order.setRecipientPhone(recipientPhone.trim());
+            order.setDeliveryAddress(dto.getDeliveryAddress());
+            order.setDeliveryLat(dto.getDeliveryLat());
+            order.setDeliveryLng(dto.getDeliveryLng());
+            order.setDeliveryDistanceKm(quote.getDistanceKm());
+            order.setDeliveryFee(deliveryFee);
+        }
         order.setStatus(bulk ? OrderStatus.AWAITING_APPROVAL : OrderStatus.PENDING);
         order.setDepositRequired(deposit ? percentOf(total, settings.getBulkDepositPercent()) : BigDecimal.ZERO);
 
         // Up to full-prepay-max-items items: 100% now. More: the deposit now, the rest at pickup.
-        BigDecimal dueOnline = deposit ? order.getDepositRequired() : total;
+        // Delivery orders are always paid in full now: there is no counter to pay the rest at.
+        // (depositRequired is still set, so a late cancel keeps the same share as for pickup, BR31.)
+        boolean payDepositOnly = deposit && !delivery;
+        BigDecimal dueOnline = payDepositOnly ? order.getDepositRequired() : total;
         if (dueOnline.signum() > 0) {
             Payment payment = new Payment();
             payment.setOrder(order);
-            payment.setPaymentType(deposit ? PaymentType.DEPOSIT : PaymentType.FULL);
+            payment.setPaymentType(payDepositOnly ? PaymentType.DEPOSIT : PaymentType.FULL);
             payment.setPaymentMethod(method);
             payment.setAmount(dueOnline);
             payment.setStatus(PaymentStatus.PENDING);
@@ -614,6 +660,29 @@ public class OrderServiceImpl implements OrderService {
         return saved;
     }
 
+    /** Out of the delivery area: says how far it is and which branch (if any) can deliver there instead. */
+    private String outOfRangeMessage(Branch branch, DeliveryQuote quote, CheckoutDTO dto) {
+        StringBuilder sb = new StringBuilder();
+        if (!branch.isDelivering()) {
+            sb.append(branch.getBranchName()).append(" does not deliver.");
+        } else {
+            sb.append("This address is ").append(quote.getDistanceKm().stripTrailingZeros().toPlainString())
+                    .append(" km from ").append(branch.getBranchName()).append(", outside its ")
+                    .append(quote.getRadiusKm().stripTrailingZeros().toPlainString()).append(" km delivery area.");
+        }
+        List<DeliveryQuote> others = deliveryService.deliveringBranches(dto.getDeliveryLat(), dto.getDeliveryLng()).stream()
+                .filter(q -> !Objects.equals(q.getBranchId(), branch.getBranchId()))
+                .toList();
+        if (!others.isEmpty()) {
+            DeliveryQuote nearest = others.get(0);
+            sb.append(" ").append(nearest.getBranchName()).append(" (")
+                    .append(nearest.getDistanceKm().stripTrailingZeros().toPlainString())
+                    .append(" km) can deliver there.");
+        }
+        sb.append(" You can also choose pickup instead.");
+        return sb.toString();
+    }
+
     /** Staff note of a counter order (guest name/phone are kept in their own columns). */
     private static String buildStaffOrderNote(StaffCreateOrderDTO dto) {
         String note = dto.getNote();
@@ -807,7 +876,10 @@ public class OrderServiceImpl implements OrderService {
         if (target == OrderStatus.EXPIRED) {
             throw new BusinessException("Orders expire automatically when they are not paid in time");
         }
-        if (!current.canMoveTo(target)) {
+        if (target == OrderStatus.DELIVERY_FAILED) {
+            throw new BusinessException("Please choose why the delivery failed");
+        }
+        if (!order.canMoveTo(target)) {
             throw new BusinessException("Order " + order.getCode() + " cannot move from "
                     + current.getLabel() + " to " + target.getLabel());
         }
@@ -823,16 +895,13 @@ public class OrderServiceImpl implements OrderService {
                 order.setStatus(OrderStatus.READY);
                 order.setReadyAt(now);
             }
-            case COMPLETED -> {
-                if (order.getPaymentStatus() != OrderPaymentStatus.PAID || order.getRemainingAmount().signum() > 0) {
-                    throw new BusinessException("Order " + order.getCode()
-                            + " cannot be completed until payment is fully paid"
-                            + (order.getRemainingAmount().signum() > 0
-                            ? " (remaining: " + order.getRemainingAmount().toPlainString() + " VND)"
-                            : ""));
-                }
-                order.setStatus(OrderStatus.COMPLETED);
+            case COMPLETED, DELIVERED -> {
+                requireFullyPaid(order, target == OrderStatus.DELIVERED ? "marked as delivered" : "completed");
+                order.setStatus(target);
                 order.setCompletedAt(now);
+                if (target == OrderStatus.DELIVERED) {
+                    order.setDeliveredAt(now);
+                }
                 Account owner = order.getCustomer();
                 if (!owner.isWalkInGuest()) {
                     owner.setCompletedOrders(owner.getCompletedOrders() + 1);
@@ -840,6 +909,12 @@ public class OrderServiceImpl implements OrderService {
                 if (order.isPreOrder()) {
                     issueVoucher(order, VoucherPurpose.PRE_ORDER, "Thanks for pre-ordering " + order.getCode());
                 }
+            }
+            case OUT_FOR_DELIVERY -> {
+                // The shipper only leaves with an order that is fully paid (delivery orders are prepaid by QR).
+                requireFullyPaid(order, "sent out for delivery");
+                order.setStatus(OrderStatus.OUT_FOR_DELIVERY);
+                order.setOutForDeliveryAt(now);
             }
             case NO_SHOW -> {
                 order.setStatus(OrderStatus.NO_SHOW);
@@ -862,6 +937,57 @@ public class OrderServiceImpl implements OrderService {
             default -> throw new BusinessException("Order cannot be moved to " + target.getLabel());
         }
         orderRepository.save(order);
+    }
+
+    /**
+     * The shipper could not hand the order over. Whose fault it is decides the refund:
+     * store -> everything back + compensation voucher; customer -> the food is refunded,
+     * the delivery fee is kept and it counts as a no-show.
+     */
+    @Override
+    @Transactional
+    public void failDelivery(Account user, Integer orderId, DeliveryFailReason reason, String detail) {
+        Order order = getForBranchUser(user, orderId);
+        if (!order.canMoveTo(OrderStatus.DELIVERY_FAILED)) {
+            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
+                    + ", only an order out for delivery can fail");
+        }
+        if (reason == null) {
+            throw new BusinessException("Please choose why the delivery failed");
+        }
+        String why = requireReason(detail, "Please describe what happened with the delivery");
+        String text = "Delivery failed: " + reason.getLabel() + " – " + why;
+        LocalDateTime now = LocalDateTime.now();
+        assignStaff(order, user);
+
+        if (reason.isStoreFault()) {
+            refundAll(order, user, text);
+            closeOrder(order, OrderStatus.DELIVERY_FAILED, text, now);
+            issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Sorry, order " + order.getCode() + " could not be delivered");
+            return;
+        }
+
+        // Customer side: refund the food, keep the delivery fee; the voucher stays used (like a no-show).
+        paymentService.cancelPending(order);
+        BigDecimal paid = order.getPaidAmount().max(BigDecimal.ZERO);
+        BigDecimal refund = paid.subtract(order.getDeliveryFee()).max(BigDecimal.ZERO);
+        order.setStatus(OrderStatus.DELIVERY_FAILED);
+        order.setStatusReason(text.length() > 500 ? text.substring(0, 500) : text);
+        order.setCancelledAt(now);
+        order.setPaymentDeadline(null);
+        Account owner = order.getCustomer();
+        if (!owner.isWalkInGuest()) {
+            owner.setNoShowCount(owner.getNoShowCount() + 1);
+            if (owner.getNoShowCount() >= settings.getNoShowLockThreshold()) {
+                owner.setStatus(AccountStatus.LOCKED);
+            }
+        }
+        orderRepository.save(order);
+        if (refund.signum() > 0) {
+            paymentService.requestRefund(order, user, refund, text + " (delivery fee kept)");
+        } else {
+            paymentService.recalculate(order);
+        }
     }
 
     /** Manager approves a bulk order once the deposit is paid (F-BM04). */
@@ -994,6 +1120,15 @@ public class OrderServiceImpl implements OrderService {
     private static void assignStaff(Order order, Account user) {
         if (user != null && (user.getRole() == Role.STAFF || user.getRole() == Role.MANAGER)) {
             order.setStaff(user);
+        }
+    }
+
+    private static void requireFullyPaid(Order order, String action) {
+        if (order.getPaymentStatus() != OrderPaymentStatus.PAID || order.getRemainingAmount().signum() > 0) {
+            throw new BusinessException("Order " + order.getCode() + " cannot be " + action + " until payment is fully paid"
+                    + (order.getRemainingAmount().signum() > 0
+                    ? " (remaining: " + order.getRemainingAmount().toPlainString() + " VND)"
+                    : ""));
         }
     }
 

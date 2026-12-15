@@ -4,10 +4,13 @@ import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.branch.SlotView;
 import com.morningleaf.mvc.dto.order.Cart;
 import com.morningleaf.mvc.dto.order.CartView;
+import com.morningleaf.mvc.dto.order.CartLine;
 import com.morningleaf.mvc.dto.order.CheckoutDTO;
+import com.morningleaf.mvc.dto.order.DeliveryQuote;
 import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.order.FulfillmentType;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderType;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
@@ -18,6 +21,7 @@ import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.order.CartService;
+import com.morningleaf.mvc.service.order.DeliveryService;
 import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
 import jakarta.servlet.http.HttpSession;
@@ -32,6 +36,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.WebUtils;
 
@@ -65,16 +70,19 @@ public class CheckoutController {
     private final BranchService branchService;
     private final AppSettings settings;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final DeliveryService deliveryService;
 
     public CheckoutController(CartService cartService, OrderService orderService, SlotService slotService,
                               BranchService branchService, AppSettings settings,
-                              ObjectProvider<VoucherService> voucherServiceProvider) {
+                              ObjectProvider<VoucherService> voucherServiceProvider,
+                              DeliveryService deliveryService) {
         this.cartService = cartService;
         this.orderService = orderService;
         this.slotService = slotService;
         this.branchService = branchService;
         this.settings = settings;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.deliveryService = deliveryService;
     }
 
     @GetMapping
@@ -85,6 +93,12 @@ public class CheckoutController {
                        @RequestParam(required = false) String note,
                        @RequestParam(required = false) String guestName,
                        @RequestParam(required = false) String guestPhone,
+                       @RequestParam(required = false) FulfillmentType fulfillment,
+                       @RequestParam(required = false) String recipientName,
+                       @RequestParam(required = false) String recipientPhone,
+                       @RequestParam(required = false) String deliveryAddress,
+                       @RequestParam(required = false) BigDecimal deliveryLat,
+                       @RequestParam(required = false) BigDecimal deliveryLng,
                        @ModelAttribute("currentUser") Account customer,
                        HttpSession session, Model model, RedirectAttributes redirect) {
         Cart cart = getCart(session);
@@ -179,6 +193,16 @@ public class CheckoutController {
         model.addAttribute("availableVouchers", availableVouchers);
         model.addAttribute("note", note);
         model.addAttribute("checkoutToken", newToken(session));
+
+        // Delivery: the recipient defaults to the buyer; distance and fee come from /checkout/delivery-quote.
+        boolean delivery = fulfillment == FulfillmentType.DELIVERY;
+        model.addAttribute("delivery", delivery);
+        model.addAttribute("branchDelivers", branch.isDelivering());
+        model.addAttribute("recipientName", recipientName != null ? recipientName : (guest ? guestName : customer.getFullName()));
+        model.addAttribute("recipientPhone", recipientPhone != null ? recipientPhone : (guest ? guestPhone : customer.getPhone()));
+        model.addAttribute("deliveryAddress", deliveryAddress != null ? deliveryAddress : (guest ? null : customer.getAddress()));
+        model.addAttribute("deliveryLat", deliveryLat);
+        model.addAttribute("deliveryLng", deliveryLng);
         return "customer/cart/checkout";
     }
 
@@ -228,6 +252,68 @@ public class CheckoutController {
         return "redirect:/orders/" + order.getOrderId();
     }
 
+    /**
+     * Live delivery check for the point picked on the map: distance and fee from the cart branch,
+     * plus the other branches that deliver there (nearest first). Checkout checks it all again.
+     */
+    @GetMapping("/delivery-quote")
+    @ResponseBody
+    public Map<String, Object> deliveryQuote(@RequestParam BigDecimal lat, @RequestParam BigDecimal lng, HttpSession session) {
+        Map<String, Object> result = new LinkedHashMap<>();
+        Cart cart = getCart(session);
+        if (cart.getBranchId() == null) {
+            result.put("error", "Your cart is empty");
+            return result;
+        }
+        try {
+            Branch branch = branchService.getById(cart.getBranchId());
+            DeliveryQuote quote = deliveryService.quote(branch, lat, lng);
+            result.put("branch", quote);
+            result.put("branchDelivers", branch.isDelivering());
+            result.put("alternatives", deliveryService.deliveringBranches(lat, lng).stream()
+                    .filter(q -> !q.getBranchId().equals(branch.getBranchId()))
+                    .toList());
+        } catch (BusinessException ex) {
+            result.put("error", ex.getMessage());
+        }
+        return result;
+    }
+
+    /**
+     * Out of the delivery area: move the cart to a branch that delivers there. Dishes are kept
+     * (the new branch prices them again and flags what it does not sell); combos belong to one branch, so they are removed.
+     */
+    @PostMapping("/move-branch")
+    public String moveBranch(@RequestParam Integer branchId, @ModelAttribute CheckoutDTO form,
+                             HttpSession session, RedirectAttributes redirect) {
+        Cart cart = getCart(session);
+        if (cart.isEmpty()) {
+            redirect.addFlashAttribute("error", "Your cart is empty. Add something before checkout.");
+            return "redirect:/cart";
+        }
+        try {
+            Branch target = branchService.getById(branchId);
+            DeliveryQuote quote = deliveryService.quote(target, form.getDeliveryLat(), form.getDeliveryLng());
+            if (!quote.isInRange()) {
+                throw new BusinessException(target.getBranchName() + " does not deliver to this address");
+            }
+            boolean hadCombos = cart.getLines().removeIf(l -> l.getType() == CartLine.Type.COMBO);
+            cart.setBranchId(target.getBranchId());
+            if (cart.isEmpty()) {
+                cart.clear();
+                redirect.addFlashAttribute("info", "Your cart only had combos of the old branch. Please choose items at "
+                        + target.getBranchName() + ".");
+                return "redirect:/menu";
+            }
+            redirect.addFlashAttribute("success", "Your order now comes from " + target.getBranchName()
+                    + (hadCombos ? ". Combos were removed because each branch has its own combos." : "."));
+        } catch (BusinessException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        form.setFulfillmentType(FulfillmentType.DELIVERY);
+        return backToForm(form, redirect);
+    }
+
     // ------------------------------------------------------------------ helpers
 
     private String repeatedSubmit(String token, HttpSession session, RedirectAttributes redirect) {
@@ -262,6 +348,22 @@ public class CheckoutController {
         }
         if (form.getGuestPhone() != null && !form.getGuestPhone().isBlank()) {
             redirect.addAttribute("guestPhone", form.getGuestPhone());
+        }
+        if (form.isDelivery()) {
+            redirect.addAttribute("fulfillment", FulfillmentType.DELIVERY.name());
+        }
+        if (form.getRecipientName() != null) {
+            redirect.addAttribute("recipientName", form.getRecipientName());
+        }
+        if (form.getRecipientPhone() != null) {
+            redirect.addAttribute("recipientPhone", form.getRecipientPhone());
+        }
+        if (form.getDeliveryAddress() != null) {
+            redirect.addAttribute("deliveryAddress", form.getDeliveryAddress());
+        }
+        if (form.getDeliveryLat() != null && form.getDeliveryLng() != null) {
+            redirect.addAttribute("deliveryLat", form.getDeliveryLat().toPlainString());
+            redirect.addAttribute("deliveryLng", form.getDeliveryLng().toPlainString());
         }
         return "redirect:/checkout";
     }

@@ -125,6 +125,11 @@ public class BranchServiceImpl implements BranchService {
         branch.setBranchName(dto.getBranchName());
         branch.setAddress(dto.getAddress());
         branch.setPhone(dto.getPhone());
+        branch.setLatitude(dto.getLatitude());
+        branch.setLongitude(dto.getLongitude());
+        branch.setDeliveryEnabled(dto.isDeliveryEnabled());
+        branch.setDeliveryRadiusKm(dto.getDeliveryRadiusKm());
+        branch.setDeliveryFee(dto.getDeliveryFee());
         branch.setOpenTime(dto.getOpenTime());
         branch.setCloseTime(dto.getCloseTime());
         branch.setImageUrl(dto.getImageUrl());
@@ -253,6 +258,11 @@ public class BranchServiceImpl implements BranchService {
         dto.setBranchName(branch.getBranchName());
         dto.setAddress(branch.getAddress());
         dto.setPhone(branch.getPhone());
+        dto.setLatitude(branch.getLatitude());
+        dto.setLongitude(branch.getLongitude());
+        dto.setDeliveryEnabled(branch.isDeliveryEnabled());
+        dto.setDeliveryRadiusKm(branch.getDeliveryRadiusKm());
+        dto.setDeliveryFee(branch.getDeliveryFee());
         dto.setOpenTime(branch.getOpenTime());
         dto.setCloseTime(branch.getCloseTime());
         dto.setImageUrl(branch.getImageUrl());

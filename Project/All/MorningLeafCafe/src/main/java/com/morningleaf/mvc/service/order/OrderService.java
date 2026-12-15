@@ -5,6 +5,7 @@ import com.morningleaf.mvc.dto.order.CheckoutDTO;
 import com.morningleaf.mvc.dto.order.StaffCreateOrderDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.order.DeliveryFailReason;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import java.math.BigDecimal;
@@ -47,14 +48,11 @@ public interface OrderService {
     /** Store cancels (out of stock, branch closed): full refund + compensation voucher (BR31). */
     void cancelByStore(Account user, Integer orderId, String reason);
 
-    /**
-     * Admin cancels an in-store open order (including READY) while preparing a paused branch
-     * for permanent closure: full refund + compensation voucher.
-     */
-    void cancelForBranchClose(Account admin, Integer orderId, String reason);
-
-    /** Staff moves an order forward (Confirmed -> Preparing -> Ready -> Completed / No-show); sets readyAt / completedAt. */
+    /** Staff moves an order forward (Confirmed -> Preparing -> Ready -> Completed / No-show, or Ready -> Out for delivery -> Delivered); sets readyAt / completedAt. */
     void changeStatus(Account user, Integer orderId, OrderStatus target, String reason);
+
+    /** Delivery could not be handed over: refund depends on whose fault it is; a reason is required. */
+    void failDelivery(Account user, Integer orderId, DeliveryFailReason reason, String detail);
 
     /** Manager approves a bulk order once the deposit is paid (F-BM04). */
     void approveBulk(Account manager, Integer orderId);

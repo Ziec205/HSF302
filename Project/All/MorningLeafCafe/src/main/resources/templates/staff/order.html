@@ -12,7 +12,7 @@
             <div class="flex flex-wrap items-center gap-2">
                 <h1 class="page-title font-mono" th:text="${order.code}">#ML-0001</h1>
                 <span class="badge"
-                      th:classappend="${order.status.name() == 'COMPLETED'} ? 'badge-primary' : (${order.terminal} ? 'badge-danger' : 'badge-lime')"
+                      th:classappend="${order.status.name() == 'COMPLETED' or order.status.name() == 'DELIVERED'} ? 'badge-primary' : (${order.terminal} ? 'badge-danger' : 'badge-lime')"
                       th:text="${order.status}">CONFIRMED</span>
                 <span class="badge"
                       th:classappend="${order.fullyPaid} ? 'badge-primary' : 'badge-warning'"
@@ -21,9 +21,10 @@
                 <span th:if="${order.preOrder}" class="badge badge-lime">Pre-order</span>
                 <span th:if="${order.recurring}" class="badge badge-primary">Recurring</span>
                 <span th:if="${order.bulk}" class="badge badge-warning">Bulk</span>
+                <span th:if="${order.delivery}" class="badge badge-primary">Delivery</span>
             </div>
             <p class="page-subtitle">
-                Pickup <span class="font-mono" th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}">date</span>
+                <span th:text="${order.delivery} ? 'Delivery' : 'Pickup'">Pickup</span> <span class="font-mono" th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}">date</span>
                 &bull; Slot <span class="font-mono" th:text="${order.slotTimeRange}">07:30 – 08:00</span>
                 &bull; <span th:text="${order.branchName}">Branch</span>
             </p>
@@ -46,6 +47,27 @@
                         <span class="text-on-surface-variant">Phone:</span>
                         <strong class="ml-1 font-mono text-on-surface" th:text="${order.customerPhone}">090...</strong>
                     </div>
+                </div>
+                <!-- Delivery: the recipient may be someone other than the buyer -->
+                <div th:if="${order.delivery}" class="rounded border border-primary bg-primary-container/40 p-3 flex flex-col gap-1 text-body-md">
+                    <span class="font-label text-label-md text-on-surface-variant flex items-center gap-1">
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span> Deliver to
+                    </span>
+                    <span>
+                        <strong th:text="${order.recipientName}">Recipient</strong> ·
+                        <a class="font-mono text-primary hover:underline" th:href="'tel:' + ${order.recipientPhone}" th:text="${order.recipientPhone}">090...</a>
+                    </span>
+                    <span th:text="${order.deliveryAddress}">Address</span>
+                    <span class="text-label-md text-on-surface-variant">
+                        <span th:text="${order.deliveryDistanceKm} + ' km from the branch'">2.3 km</span> ·
+                        fee <span th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span> ·
+                        <a th:if="${order.deliveryMapUrl != null}" th:href="${order.deliveryMapUrl}" target="_blank" rel="noopener"
+                           class="text-primary hover:underline">Open in Google Maps</a>
+                    </span>
+                    <span th:if="${order.outForDeliveryAt != null}" class="text-label-md text-on-surface-variant"
+                          th:text="'Left the branch at ' + ${#temporals.format(order.outForDeliveryAt, 'HH:mm dd/MM')}">Left at</span>
+                    <span th:if="${order.deliveredAt != null}" class="text-label-md text-primary"
+                          th:text="'Delivered at ' + ${#temporals.format(order.deliveredAt, 'HH:mm dd/MM')}">Delivered at</span>
                 </div>
                 <div th:if="${order.note != null and !#strings.isEmpty(order.note)}"
                      class="rounded bg-surface-container-low border border-outline-variant p-3 text-body-md text-on-surface">
@@ -186,7 +208,21 @@
                             <input type="hidden" name="target" value="READY"/>
                             <button type="submit" class="btn btn-primary">Mark Ready</button>
                         </form>
-                        <form th:if="${order.status.name() == 'READY'}"
+                        <form th:if="${order.status.name() == 'READY' and order.delivery}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="OUT_FOR_DELIVERY"/>
+                            <button type="submit" th:disabled="${!order.fullyPaid}"
+                                    th:title="${order.fullyPaid ? 'The shipper leaves with the order' : 'The order must be fully paid first'}"
+                                    class="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
+                                Start Delivery
+                            </button>
+                        </form>
+                        <form th:if="${order.status.name() == 'OUT_FOR_DELIVERY'}"
+                              th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
+                            <input type="hidden" name="target" value="DELIVERED"/>
+                            <button type="submit" class="btn btn-primary">Delivered</button>
+                        </form>
+                        <form th:if="${order.status.name() == 'READY' and !order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="COMPLETED"/>
                             <button type="submit" th:disabled="${!order.fullyPaid}"
@@ -195,7 +231,7 @@
                                 Mark Completed
                             </button>
                         </form>
-                        <form th:if="${order.status.name() == 'READY'}"
+                        <form th:if="${order.status.name() == 'READY' and !order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="NO_SHOW"/>
                             <button type="submit" class="btn btn-secondary text-error">Mark No-Show</button>
@@ -204,8 +240,30 @@
 
                     <p th:if="${order.status.name() == 'READY' and !order.fullyPaid}"
                        class="text-label-md text-warning">
-                        Collect the remaining balance (<span class="font-mono" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>) before marking this order as Completed.
+                        Collect the remaining balance (<span class="font-mono" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>)
+                        before <span th:text="${order.delivery} ? 'starting the delivery' : 'marking this order as Completed'">marking this order as Completed</span>.
                     </p>
+
+                    <!-- Delivery failed: a reason category (decides the refund) and a description are required -->
+                    <form th:if="${order.status.name() == 'OUT_FOR_DELIVERY'}"
+                          th:action="@{/staff/orders/{id}/delivery-failed(id=${order.orderId})}" method="post"
+                          data-reason-form
+                          class="pt-3 border-t border-outline-variant flex flex-col gap-2">
+                        <label for="failReason" class="font-label text-label-md text-error">Delivery Failed (reason required)</label>
+                        <select id="failReason" name="failReason" required
+                                class="rounded border border-outline-variant px-3 py-2 text-body-md">
+                            <option value="" disabled selected>Why did the delivery fail?</option>
+                            <option th:each="r : ${failReasons}" th:value="${r.name()}"
+                                    th:text="${r.label} + (${r.storeFault} ? ' — full refund + voucher' : ' — refund food, keep delivery fee')">Reason</option>
+                        </select>
+                        <div class="flex gap-2">
+                            <input type="text" name="detail" required maxlength="400" placeholder="What happened? e.g. called 3 times, no answer"
+                                   data-reason-input
+                                   class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                            <button type="submit" disabled data-reason-submit
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Delivery Failed</button>
+                        </div>
+                    </form>
 
                     <!-- Reject (for PENDING) -->
                     <form th:if="${order.status.name() == 'PENDING'}"
@@ -224,7 +282,8 @@
                     </form>
 
                     <!-- Cancel by Store -->
-                    <form th:action="@{/staff/orders/{id}/cancel-store(id=${order.orderId})}" method="post"
+                    <form th:unless="${order.status.name() == 'OUT_FOR_DELIVERY'}"
+                          th:action="@{/staff/orders/{id}/cancel-store(id=${order.orderId})}" method="post"
                           data-reason-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
                         <label class="font-label text-label-md text-error">Cancel by Store (Full Refund + Voucher)</label>

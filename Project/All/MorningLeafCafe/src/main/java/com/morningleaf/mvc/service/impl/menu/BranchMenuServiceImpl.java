@@ -37,7 +37,9 @@ public class BranchMenuServiceImpl implements BranchMenuService {
             OrderStatus.CONFIRMED,
             OrderStatus.PREPARING,
             OrderStatus.READY,
-            OrderStatus.COMPLETED);
+            OrderStatus.OUT_FOR_DELIVERY,
+            OrderStatus.COMPLETED,
+            OrderStatus.DELIVERED);
 
     private final BranchDishRepository branchDishRepository;
     private final ComboRepository comboRepository;
