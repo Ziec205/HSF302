@@ -2,8 +2,10 @@
 -- F15 & F16: Customer date of birth + Automated Voucher Campaigns
 -- =====================================================================
 
-ALTER TABLE accounts
-    ADD date_of_birth DATE NULL;
+IF COL_LENGTH('accounts', 'date_of_birth') IS NULL
+BEGIN
+    ALTER TABLE accounts ADD date_of_birth DATE NULL;
+END;
 
 CREATE TABLE voucher_campaigns (
     campaign_id          INT IDENTITY(1,1) PRIMARY KEY,
@@ -31,7 +33,7 @@ CREATE TABLE voucher_campaign_claims (
     campaign_id         INT       NOT NULL REFERENCES voucher_campaigns(campaign_id),
     customer_id         INT       NOT NULL REFERENCES accounts(account_id),
     event_year          INT       NOT NULL,
-    customer_voucher_id INT       NULL REFERENCES customer_vouchers(customer_voucher_id),
+    customer_voucher_id INT       NULL REFERENCES customer_vouchers(id),
     claimed_at          DATETIME2 NOT NULL DEFAULT SYSDATETIME(),
     CONSTRAINT UQ_campaign_customer_year UNIQUE (campaign_id, customer_id, event_year)
 );
