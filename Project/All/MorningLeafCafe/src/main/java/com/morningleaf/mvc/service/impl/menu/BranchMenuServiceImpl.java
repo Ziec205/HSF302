@@ -6,6 +6,8 @@ import com.morningleaf.mvc.dto.menu.MenuEntryView;
 import com.morningleaf.mvc.dto.order.CartLine;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
+import com.morningleaf.mvc.entity.inventory.BranchIngredient;
+import com.morningleaf.mvc.entity.inventory.DishIngredient;
 import com.morningleaf.mvc.entity.menu.BranchDish;
 import com.morningleaf.mvc.entity.menu.Combo;
 import com.morningleaf.mvc.entity.menu.ComboDish;
@@ -13,6 +15,8 @@ import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
+import com.morningleaf.mvc.repository.inventory.BranchIngredientRepository;
+import com.morningleaf.mvc.repository.inventory.DishIngredientRepository;
 import com.morningleaf.mvc.repository.menu.BranchDishRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
 import com.morningleaf.mvc.repository.menu.DishRepository;
@@ -21,6 +25,7 @@ import com.morningleaf.mvc.service.menu.BranchMenuService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.*;
 
@@ -45,13 +50,21 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     private final ComboRepository comboRepository;
     private final OrderRepository orderRepository;
     private final DishRepository dishRepository;
+    private final DishIngredientRepository dishIngredientRepository;
+    private final BranchIngredientRepository branchIngredientRepository;
     private final AppSettings appSettings;
 
-    public BranchMenuServiceImpl(BranchDishRepository branchDishRepository, ComboRepository comboRepository, OrderRepository orderRepository, DishRepository dishRepository, AppSettings appSettings) {
+    public BranchMenuServiceImpl(BranchDishRepository branchDishRepository, ComboRepository comboRepository,
+                                 OrderRepository orderRepository, DishRepository dishRepository,
+                                 DishIngredientRepository dishIngredientRepository,
+                                 BranchIngredientRepository branchIngredientRepository,
+                                 AppSettings appSettings) {
         this.branchDishRepository = branchDishRepository;
         this.comboRepository = comboRepository;
         this.orderRepository = orderRepository;
         this.dishRepository = dishRepository;
+        this.dishIngredientRepository = dishIngredientRepository;
+        this.branchIngredientRepository = branchIngredientRepository;
         this.appSettings = appSettings;
     }
 
@@ -314,10 +327,41 @@ public class BranchMenuServiceImpl implements BranchMenuService {
         long ordered = orderRepository.sumDishOrdered(dish, branch, day, QUOTA_USING_STATUSES)
                 + orderRepository.sumDishOrderedViaCombos(dish, branch, day, QUOTA_USING_STATUSES);
         long left = branchDish.getDailyQuota() - ordered;
-        if (left < 0) {
+        if (left <= 0) {
             return 0;
         }
-        return (int) left;
+        int quotaLeft = (int) left;
+
+        // Future dates (tomorrow+): use planned daily quota; current shelf stock only caps TODAY's orders.
+        if (day != null && day.isAfter(LocalDate.now())) {
+            return quotaLeft;
+        }
+
+        // Today: cap available portions by the branch's current ingredient stock for this dish's recipe.
+        List<DishIngredient> recipe = dishIngredientRepository.findByDishOrderByDishIngredientIdAsc(dish);
+        if (recipe.isEmpty()) {
+            return quotaLeft;
+        }
+        int maxByStock = Integer.MAX_VALUE;
+        for (DishIngredient di : recipe) {
+            if (di.getIngredient() == null || !di.getIngredient().isActive()) {
+                return 0;
+            }
+            if (di.getBaseQuantity() == null || di.getBaseQuantity().signum() <= 0) {
+                continue;
+            }
+            BranchIngredient stock = branchIngredientRepository
+                    .findByBranchAndIngredient(branch, di.getIngredient())
+                    .orElse(null);
+            BigDecimal availableQty = (stock != null && stock.getQuantity() != null)
+                    ? stock.getQuantity()
+                    : BigDecimal.ZERO;
+            int canMake = availableQty.signum() <= 0
+                    ? 0
+                    : availableQty.divideToIntegralValue(di.getBaseQuantity()).intValue();
+            maxByStock = Math.min(maxByStock, Math.max(0, canMake));
+        }
+        return Math.min(quotaLeft, maxByStock);
     }
 
     //Check if a branch is still active
@@ -329,7 +373,17 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     }
 
     private boolean isSellable(BranchDish branchDish) {
-        return branchDish.isAvailable() && isOnCatalogue(branchDish.getDish());
+        return branchDish.isAvailable()
+                && isOnCatalogue(branchDish.getDish())
+                && !hasUnavailableIngredient(branchDish.getDish());
+    }
+
+    private boolean hasUnavailableIngredient(Dish dish) {
+        if (dish == null) {
+            return true;
+        }
+        return dishIngredientRepository.findByDishOrderByDishIngredientIdAsc(dish).stream()
+                .anyMatch(di -> di.getIngredient() == null || !di.getIngredient().isActive());
     }
 
     private BranchDish getOwnEntry(Branch branch, Integer branchDishId) {

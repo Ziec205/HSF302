@@ -18,6 +18,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
 import java.security.Principal;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -50,9 +51,17 @@ public class ManagerStockController {
             }
         }
 
+        List<LocalDate> futureDays = new ArrayList<>();
+        LocalDate today = LocalDate.now();
+        for (int i = 1; i <= 7; i++) {
+            futureDays.add(today.plusDays(i));
+        }
+
         model.addAttribute("branchName", branch.getBranchName());
         model.addAttribute("rows", rows);
         model.addAttribute("lowRows", lowRows);
+        model.addAttribute("futureDays", futureDays);
+        model.addAttribute("futureDemand", stockService.findFutureIngredientDemand(branch));
         model.addAttribute("history", stockService.findHistory(branch, null));
         return "manager/stock/list";
     }
@@ -82,6 +91,7 @@ public class ManagerStockController {
         model.addAttribute("types", types);
         model.addAttribute("form", form);
         model.addAttribute("history", stockService.findHistory(branch, ingredientId));
+        model.addAttribute("affectedDishes", stockService.findAffectedDishes(branch, ingredientId));
         return "manager/stock/detail";
     }
 
