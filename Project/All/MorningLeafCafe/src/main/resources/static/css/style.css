@@ -26,9 +26,9 @@
     --ml-on-error-container: #410002;
     --ml-radius-card: 20px;
     --ml-radius-input: 12px;
-    --ml-font-body: "Instrument Sans", system-ui, sans-serif;
-    --ml-font-head: "Alata", sans-serif;
-    --ml-font-mono: "Spline Sans Mono", ui-monospace, monospace;
+    --ml-font-body: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    --ml-font-head: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+    --ml-font-mono: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 }
 
 html { scroll-behavior: smooth; }

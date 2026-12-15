@@ -1,74 +1,91 @@
 <!DOCTYPE html>
 <html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<footer th:fragment="footer" class="bg-surface-container-low border-t border-outline-variant mt-auto">
-    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-12">
-        <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl">
-            <div class="lg:col-span-4 flex flex-col gap-gutter-md">
-                <a th:href="@{/}" class="inline-flex items-center gap-gutter-sm w-fit">
-                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary text-on-primary">
-                        <span class="material-symbols-outlined text-title-md" aria-hidden="true">eco</span>
+<footer th:fragment="footer" class="bg-[#141210] text-[#F7F4EF] mt-auto overflow-hidden">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 pt-16 pb-10">
+        <!-- 4-Column Editorial Grid -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-12 gap-10 lg:gap-12 pb-14 border-b border-white/10">
+            <!-- Col 1: Brand & Story -->
+            <div class="lg:col-span-4 flex flex-col gap-5">
+                <a th:href="@{/}" class="inline-flex items-center gap-2.5 w-fit">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1E4D35] text-[#F7F4EF]">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                            <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                        </svg>
                     </span>
-                    <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+                    <span class="font-serif-editorial text-2xl font-semibold tracking-tight text-[#F7F4EF]">Morning Leaf Cafe</span>
                 </a>
-                <p class="font-body text-body-md text-on-surface-variant max-w-prose">Cà phê tươi &amp; bữa sáng tại 3 chi nhánh gần bạn.</p>
-                <div class="flex items-center gap-gutter-sm">
-                    <a th:href="@{/}" aria-label="Morning Leaf Cafe trên Instagram" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:bg-lime-yellow hover:text-primary transition-colors duration-state-change">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
+                <p class="font-body text-[14px] text-stone-400 leading-relaxed max-w-sm">
+                    Cà phê đặc sản rang mộc, trà xanh nguyên bản và bánh nướng thủ công mỗi sớm tại TP. Hồ Chí Minh — đặt trước nhận đúng khung giờ.
+                </p>
+                <div class="flex items-center gap-3 pt-1">
+                    <a th:href="@{/}" aria-label="Morning Leaf Cafe trên Instagram"
+                       class="cursor-pointer inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 text-stone-300 hover:border-[#C46D3B] hover:text-[#F7F4EF] transition-colors">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
                             <rect x="2" y="2" width="20" height="20" rx="5" ry="5"></rect>
                             <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"></path>
                             <line x1="17.5" y1="6.5" x2="17.51" y2="6.5"></line>
                         </svg>
                     </a>
-                    <a th:href="@{/}" aria-label="Morning Leaf Cafe trên Facebook" class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-surface border border-outline-variant text-on-surface-variant hover:bg-lime-yellow hover:text-primary transition-colors duration-state-change">
-                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" aria-hidden="true">
+                    <a th:href="@{/}" aria-label="Morning Leaf Cafe trên Facebook"
+                       class="cursor-pointer inline-flex items-center justify-center w-9 h-9 rounded-full border border-white/15 text-stone-300 hover:border-[#C46D3B] hover:text-[#F7F4EF] transition-colors">
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" aria-hidden="true">
                             <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z"></path>
                         </svg>
                     </a>
                 </div>
             </div>
 
-            <div class="grid grid-cols-2 lg:contents gap-gutter-lg">
-                <div class="lg:col-span-2 flex flex-col gap-gutter-sm">
-                    <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">KHÁM PHÁ</h2>
-                    <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
-                        <li><a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Trang chủ</a></li>
-                        <li><a th:href="@{/menu}" class="hover:text-primary transition-colors duration-state-change">Thực đơn</a></li>
-                        <li><a th:href="@{/menu#branches}" class="hover:text-primary transition-colors duration-state-change">Chi nhánh</a></li>
-                        <li><a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Về chúng tôi</a></li>
-                    </ul>
-                </div>
-
-                <div class="lg:col-span-3 flex flex-col gap-gutter-sm">
-                    <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">CHĂM SÓC KHÁCH HÀNG</h2>
-                    <ul class="flex flex-col gap-2 font-body text-body-md text-on-surface-variant">
-                        <li><a th:href="@{/orders}" class="hover:text-primary transition-colors duration-state-change">Đơn hàng của tôi</a></li>
-                        <li><a th:href="@{/login}" class="hover:text-primary transition-colors duration-state-change">Đăng nhập</a></li>
-                        <li><a th:href="@{/register}" class="hover:text-primary transition-colors duration-state-change">Tạo tài khoản</a></li>
-                        <li><a href="#visit-us" class="hover:text-primary transition-colors duration-state-change">Liên hệ &amp; Câu hỏi thường gặp</a></li>
-                    </ul>
-                </div>
+            <!-- Col 2: Khám phá -->
+            <div class="lg:col-span-2 flex flex-col gap-4">
+                <h2 class="font-mono text-[11px] uppercase tracking-[0.2em] text-stone-400">Khám phá</h2>
+                <ul class="flex flex-col gap-2.5 font-body text-[14px] text-stone-300">
+                    <li><a th:href="@{/}" class="hover:text-[#E3F0AF] transition-colors">Trang chủ</a></li>
+                    <li><a th:href="@{/menu}" class="hover:text-[#E3F0AF] transition-colors">Thực đơn sáng</a></li>
+                    <li><a th:href="@{/#branches}" class="hover:text-[#E3F0AF] transition-colors">Hệ thống chi nhánh</a></li>
+                    <li><a th:href="@{/recurring}" class="hover:text-[#E3F0AF] transition-colors">Đặt lịch định kỳ</a></li>
+                </ul>
             </div>
 
-            <div id="visit-us" class="lg:col-span-3 flex flex-col gap-gutter-sm">
-                <h2 class="font-label text-label-md uppercase tracking-wider text-on-surface">GHÉ THĂM CHÚNG TÔI</h2>
-                <ul class="flex flex-col gap-1.5 font-body text-body-md text-on-surface-variant">
-                    <li>Botanical Park • 142 Willow Grove Ave</li>
-                    <li>Riverside Terrace • 88 Riverwalk Ln</li>
-                    <li>Sunlit Courtyard • 315 Meadow St</li>
-                    <li class="pt-1 text-on-surface">Hàng ngày, 06:30 – 14:00</li>
-                    <li class="font-mono text-mono-md tabular-nums">+1 (415) 890-2418</li>
-                    <li>hello@morningleaf.co</li>
+            <!-- Col 3: Tài khoản & Hỗ trợ -->
+            <div class="lg:col-span-3 flex flex-col gap-4">
+                <h2 class="font-mono text-[11px] uppercase tracking-[0.2em] text-stone-400">Chăm sóc khách hàng</h2>
+                <ul class="flex flex-col gap-2.5 font-body text-[14px] text-stone-300">
+                    <li><a th:href="@{/orders}" class="hover:text-[#E3F0AF] transition-colors">Theo dõi đơn hàng</a></li>
+                    <li><a th:href="@{/vouchers}" class="hover:text-[#E3F0AF] transition-colors">Ưu đãi &amp; Voucher</a></li>
+                    <li><a th:href="@{/login}" class="hover:text-[#E3F0AF] transition-colors">Đăng nhập tài khoản</a></li>
+                    <li><a th:href="@{/register}" class="hover:text-[#E3F0AF] transition-colors">Đăng ký thành viên</a></li>
+                </ul>
+            </div>
+
+            <!-- Col 4: Hệ thống chi nhánh & Liên hệ (Vietnamese) -->
+            <div id="visit-us" class="lg:col-span-3 flex flex-col gap-4">
+                <h2 class="font-mono text-[11px] uppercase tracking-[0.2em] text-stone-400">Ghé thăm chúng tôi</h2>
+                <ul class="flex flex-col gap-2 font-body text-[14px] text-stone-300">
+                    <li>Quận 1 · 120 Lê Lợi, Bến Thành, TP.HCM</li>
+                    <li>Thủ Đức · 45 Võ Văn Ngân, TP. Thủ Đức</li>
+                    <li class="pt-1.5 text-[#F7F4EF] font-mono text-[13px]">Hàng ngày · 06:30 – 14:00</li>
+                    <li class="font-mono text-[13px] text-[#C46D3B]">Hotline: 1900 6868 · 028 3822 8686</li>
+                    <li class="text-stone-400 text-[13px]">hello@morningleaf.vn</li>
                 </ul>
             </div>
         </div>
 
-        <div class="border-t border-outline-variant pt-6 mt-8 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-gutter-md font-body text-body-md text-on-surface-variant">
+        <!-- Copyright Bar -->
+        <div class="pt-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 font-body text-[13px] text-stone-500">
             <span>© 2026 Morning Leaf Cafe. Bảo lưu mọi quyền.</span>
-            <div class="flex flex-wrap items-center gap-gutter-lg">
-                <a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Chính sách bảo mật</a>
-                <a th:href="@{/}" class="hover:text-primary transition-colors duration-state-change">Điều khoản &amp; Điều kiện</a>
+            <div class="flex flex-wrap items-center gap-6">
+                <a th:href="@{/}" class="hover:text-stone-300 transition-colors">Chính sách bảo mật</a>
+                <a th:href="@{/}" class="hover:text-stone-300 transition-colors">Điều khoản dịch vụ</a>
             </div>
+        </div>
+
+        <!-- Oversized Subtle Brand Watermark -->
+        <div class="mt-10 select-none pointer-events-none text-center overflow-hidden" aria-hidden="true">
+            <p class="font-serif-editorial text-[12vw] lg:text-[132px] font-semibold leading-none tracking-[0.04em] text-white/[0.04] whitespace-nowrap">
+                MORNING LEAF
+            </p>
         </div>
     </div>
 </footer>
