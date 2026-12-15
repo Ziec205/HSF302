@@ -6,11 +6,8 @@
     <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
 </head>
 <body>
-<section layout:fragment="content" class="flex flex-col gap-gutter-lg"
-         th:with="totalCount=${#lists.size(accounts)},
-                  activeCount=${#lists.size(accounts.?[!locked])},
-                  lockedCount=${#lists.size(accounts.?[locked])},
-                  staffMgrCount=${#lists.size(accounts.?[role.name() == 'MANAGER' or role.name() == 'STAFF'])}">
+<section layout:fragment="content" id="accounts-page" class="flex flex-col gap-gutter-lg"
+         th:attr="data-base-url=@{/admin/accounts/}">
 
     <!-- Header -->
     <header class="flex flex-wrap items-end justify-between gap-4">
@@ -300,7 +297,7 @@
     </section>
 
     <!-- Edit account modal -->
-    <div id="edit-modal" class="modal-backdrop" onclick="if (event.target === this) closeEditModal()">
+    <div id="edit-modal" class="modal-backdrop">
         <form id="edit-form" method="post" th:action="@{/admin/accounts/0/update}" class="modal">
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
                 <div class="flex items-center gap-2.5">
@@ -350,7 +347,7 @@
     </div>
 
     <!-- Transfer staff modal -->
-    <div id="transfer-modal" class="modal-backdrop" onclick="if (event.target === this) closeTransferModal()">
+    <div id="transfer-modal" class="modal-backdrop">
         <form id="transfer-form" method="post" th:action="@{/admin/accounts/0/transfer}" class="modal">
             <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
                 <div class="flex items-center gap-2.5">
@@ -386,8 +383,9 @@
 </section>
 
 <th:block layout:fragment="scripts">
-    <script th:inline="javascript">
-        const transferUrl = /*[[@{/admin/accounts/}]]*/ '/admin/accounts/';
+    <script>
+        const pageEl = document.getElementById('accounts-page');
+        const transferUrl = (pageEl && pageEl.dataset.baseUrl) ? pageEl.dataset.baseUrl : '/admin/accounts/';
 
         function openEditModal(btn) {
             document.getElementById('edit-username-label').textContent = '@' + (btn.dataset.username || '');
@@ -415,7 +413,20 @@
             document.getElementById('transfer-modal').classList.remove('open');
         }
 
-        document.addEventListener('keydown', function (e) {
+        const editModalEl = document.getElementById('edit-modal');
+        if (editModalEl) {
+            editModalEl.addEventListener('click', (e) => {
+                if (e.target === editModalEl) closeEditModal();
+            });
+        }
+        const transferModalEl = document.getElementById('transfer-modal');
+        if (transferModalEl) {
+            transferModalEl.addEventListener('click', (e) => {
+                if (e.target === transferModalEl) closeTransferModal();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') {
                 closeTransferModal();
                 closeEditModal();
@@ -423,30 +434,28 @@
         });
 
         // Group & sort accounts by branch, plus client-side branch & status filters
-        (function () {
-            var tbody = document.getElementById('accounts-table-body');
-            var branchSelect = document.getElementById('branch-quick-filter');
-            var statusSelect = document.getElementById('status-quick-filter');
-            var countEl = document.getElementById('visible-account-count');
+        (() => {
+            const tbody = document.getElementById('accounts-table-body');
+            const branchSelect = document.getElementById('branch-quick-filter');
+            const statusSelect = document.getElementById('status-quick-filter');
+            const countEl = document.getElementById('visible-account-count');
             if (!tbody) return;
 
-            var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr.account-row'));
+            const rows = Array.from(tbody.querySelectorAll('tr.account-row'));
             if (rows.length === 0) return;
 
-            // Sort by groupKey (Admin -> Branches A-Z -> Unassigned -> Customers), then roleRank (Manager -> Staff), then fullName
-            rows.sort(function (a, b) {
-                var gk = (a.dataset.groupKey || '').localeCompare(b.dataset.groupKey || '', 'vi');
+            rows.sort((a, b) => {
+                const gk = (a.dataset.groupKey || '').localeCompare(b.dataset.groupKey || '', 'vi');
                 if (gk !== 0) return gk;
-                var rr = Number(a.dataset.roleRank || 9) - Number(b.dataset.roleRank || 9);
+                const rr = Number(a.dataset.roleRank || 9) - Number(b.dataset.roleRank || 9);
                 if (rr !== 0) return rr;
                 return (a.dataset.name || '').localeCompare(b.dataset.name || '', 'vi');
             });
 
-            // Collect unique groups in sorted order
-            var groups = [];
-            var groupMap = {};
-            rows.forEach(function (tr) {
-                var key = tr.dataset.groupKey || 'OTHER';
+            const groups = [];
+            const groupMap = {};
+            rows.forEach((tr) => {
+                const key = tr.dataset.groupKey || 'OTHER';
                 if (!groupMap[key]) {
                     groupMap[key] = {
                         key: key,
@@ -460,10 +469,9 @@
                 groupMap[key].rows.push(tr);
             });
 
-            // Populate branch/group quick filter dropdown
             if (branchSelect) {
-                groups.forEach(function (g) {
-                    var opt = document.createElement('option');
+                groups.forEach((g) => {
+                    const opt = document.createElement('option');
                     opt.value = g.key;
                     opt.textContent = g.label + ' (' + g.rows.length + ')';
                     branchSelect.appendChild(opt);
@@ -485,31 +493,30 @@
             }
 
             function renderGroups() {
-                var selBranch = branchSelect ? branchSelect.value : 'ALL';
-                var selStatus = statusSelect ? statusSelect.value : 'ALL';
+                const selBranch = branchSelect ? branchSelect.value : 'ALL';
+                const selStatus = statusSelect ? statusSelect.value : 'ALL';
 
-                // Remove old group headers and empty filter notice
-                Array.prototype.slice.call(tbody.querySelectorAll('tr.account-group-header, tr.filter-empty-row')).forEach(function (el) {
+                Array.from(tbody.querySelectorAll('tr.account-group-header, tr.filter-empty-row')).forEach((el) => {
                     el.remove();
                 });
 
-                var totalVisible = 0;
-                groups.forEach(function (g) {
-                    var matching = g.rows.filter(function (tr) {
-                        var okBranch = (selBranch === 'ALL') || (g.key === selBranch);
-                        var okStatus = (selStatus === 'ALL') || (tr.dataset.status === selStatus);
+                let totalVisible = 0;
+                groups.forEach((g) => {
+                    const matching = g.rows.filter((tr) => {
+                        const okBranch = (selBranch === 'ALL') || (g.key === selBranch);
+                        const okStatus = (selStatus === 'ALL') || (tr.dataset.status === selStatus);
                         return okBranch && okStatus;
                     });
 
-                    g.rows.forEach(function (tr) {
+                    g.rows.forEach((tr) => {
                         tr.style.display = 'none';
                     });
 
                     if (matching.length === 0) return;
 
-                    var hdr = document.createElement('tr');
+                    const hdr = document.createElement('tr');
                     hdr.className = 'account-group-header bg-surface-container-low border-t border-b border-outline-variant';
-                    var td = document.createElement('td');
+                    const td = document.createElement('td');
                     td.colSpan = 7;
                     td.className = 'py-2.5 px-4';
                     td.innerHTML =
@@ -528,22 +535,22 @@
                     hdr.appendChild(td);
                     tbody.appendChild(hdr);
 
-                    matching.forEach(function (tr, idx) {
+                    matching.forEach((tr, idx) => {
                         tr.style.display = '';
-                        var idxCell = tr.querySelector('.row-index');
-                        if (idxCell) idxCell.textContent = idx + 1;
+                        const idxCell = tr.querySelector('.row-index');
+                        if (idxCell) idxCell.textContent = String(idx + 1);
                         tbody.appendChild(tr);
                         totalVisible++;
                     });
                 });
 
                 if (totalVisible === 0) {
-                    var emptyTr = document.createElement('tr');
+                    const emptyTr = document.createElement('tr');
                     emptyTr.className = 'filter-empty-row';
                     emptyTr.innerHTML = '<td colspan="7" class="table-empty py-10">Không có tài khoản nào phù hợp với bộ lọc nhanh.</td>';
                     tbody.appendChild(emptyTr);
                 }
-                if (countEl) countEl.textContent = totalVisible;
+                if (countEl) countEl.textContent = String(totalVisible);
             }
 
             if (branchSelect) branchSelect.addEventListener('change', renderGroups);

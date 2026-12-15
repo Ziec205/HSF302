@@ -33,7 +33,17 @@ public class AdminAccountController {
     @GetMapping
     public String list(@RequestParam(required = false) Role role, @RequestParam(required = false) String q,
                        Principal principal, Model model) {
-        model.addAttribute("accounts", accountService.search(role, q));
+        java.util.List<Account> accounts = accountService.search(role, q);
+        long activeCount = accounts.stream().filter(a -> !a.isLocked()).count();
+        long lockedCount = accounts.size() - activeCount;
+        long staffMgrCount = accounts.stream()
+                .filter(a -> a.getRole() == Role.MANAGER || a.getRole() == Role.STAFF)
+                .count();
+        model.addAttribute("accounts", accounts);
+        model.addAttribute("totalCount", accounts.size());
+        model.addAttribute("activeCount", activeCount);
+        model.addAttribute("lockedCount", lockedCount);
+        model.addAttribute("staffMgrCount", staffMgrCount);
         model.addAttribute("roles", Role.values());
         model.addAttribute("selectedRole", role);
         model.addAttribute("q", q);
