@@ -5,17 +5,37 @@
     <title>Sign In</title>
 </head>
 <body>
-    <section layout:fragment="content" class="py-8 flex items-center justify-center">
-        <div class="w-full max-w-md mx-auto">
-            <div class="text-center mb-6">
-                <h1 class="font-headline text-headline-md text-on-surface">Welcome back</h1>
-                <p class="mt-1 font-body text-body-md text-on-surface-variant">Sign in to order your favorite coffee
-                    &amp; breakfast</p>
+    <section layout:fragment="content" class="py-6 md:py-10 flex items-center justify-center">
+        <div class="w-full max-w-5xl mx-auto bg-surface rounded-xl border border-outline-variant overflow-hidden grid grid-cols-1 lg:grid-cols-12 shadow-sm">
+
+            <!-- Left Column: Morning Leaf Cafe Visual -->
+            <div class="lg:col-span-6 relative min-h-[260px] lg:min-h-[600px] bg-primary flex flex-col justify-end overflow-hidden">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
+                     alt="Sunlit Morning Leaf Cafe table with coffee and fresh breakfast"
+                     class="absolute inset-0 w-full h-full object-cover" />
+                <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-black/30 to-black/10"></div>
+                <div class="relative z-10 p-7 sm:p-9 text-white flex flex-col gap-3">
+                    <span class="inline-flex items-center gap-1.5 self-start px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">
+                        <span class="material-symbols-outlined text-label-md" aria-hidden="true">eco</span>
+                        Morning Leaf Cafe
+                    </span>
+                    <h2 class="font-display text-headline-md sm:text-headline-lg text-white leading-tight">
+                        Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
+                    </h2>
+                    <p class="font-body text-body-md text-white/85">
+                        One portal for customers, branch staff, managers, and administrators.
+                    </p>
+                </div>
             </div>
 
-            <!-- White Card (20px = rounded-lg, tonal outline) -->
-            <div
-                class="bg-surface rounded-lg border border-outline-variant p-7 sm:p-8 hover:shadow-leaf-hover transition-shadow duration-surface-enter ease-surface-enter">
+            <!-- Right Column: Sign In Form -->
+            <div class="lg:col-span-6 p-7 sm:p-10 flex flex-col justify-center">
+                <div class="mb-6">
+                    <h1 class="font-headline text-headline-md text-on-surface">Welcome back</h1>
+                    <p class="mt-1 font-body text-body-md text-on-surface-variant">
+                        Sign in to order your favorite coffee &amp; breakfast, or manage your branch
+                    </p>
+                </div>
 
                 <!-- Status Alerts (flash success/error/info rendered by layouts/customer) -->
                 <div th:if="${param.error}"
@@ -80,7 +100,7 @@
                             Username or Email <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="username" name="username" type="text" required autofocus autocomplete="username"
-                            placeholder="e.g. customer1 or you@example.com"
+                            placeholder="e.g. customer1, admin, or you@example.com"
                             class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none" />
                         <p id="loginEmailError" class="hidden mt-1 text-label-md text-error">
                             Please enter a valid email address (e.g. you@example.com)

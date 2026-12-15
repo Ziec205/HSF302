@@ -15,23 +15,109 @@
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="open-campaign-modal" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> New Campaign
+            </button>
             <a th:href="@{/admin/vouchers}" class="btn btn-secondary">
                 <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span> Voucher Templates
             </a>
             <form th:action="@{/admin/voucher-campaigns/run-now}" method="post" class="inline">
-                <button type="submit" class="btn btn-primary">
+                <button type="submit" class="btn btn-secondary">
                     <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Run Today's Campaigns
                 </button>
             </form>
         </div>
     </header>
 
-    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
-        <!-- Create Campaign Form -->
-        <article class="lg:col-span-5 card p-6 flex flex-col gap-4">
-            <h2 class="font-headline text-headline-sm text-on-surface">Create New Campaign</h2>
+    <!-- Full-Width Configured Campaigns List -->
+    <article class="card overflow-hidden">
+        <div class="card-header">
+            <h2 class="card-title">Configured Campaigns</h2>
+            <span class="stat-label" th:text="${#lists.size(campaigns)} + ' Campaign(s)'">0</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Campaign</th>
+                    <th>Trigger</th>
+                    <th>Audience</th>
+                    <th>Voucher / Expiry</th>
+                    <th class="text-right">Issued</th>
+                    <th>Status</th>
+                    <th class="text-right">Action</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(campaigns)}">
+                    <td colspan="7" class="table-empty">No voucher campaigns yet. Click <strong>New Campaign</strong> to create one.</td>
+                </tr>
+                <tr th:each="c : ${campaigns}">
+                    <td class="cell-strong" th:text="${c.campaignName}">Birthday Gift</td>
+                    <td>
+                        <span class="badge badge-lime" th:text="${c.triggerType}">BIRTHDAY</span>
+                        <p th:if="${c.triggerType.name() == 'HOLIDAY'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
+                           th:text="${#numbers.formatInteger(c.eventDay, 2)} + '/' + ${#numbers.formatInteger(c.eventMonth, 2)}">30/04</p>
+                        <p th:if="${c.triggerType.name() == 'PROMO_RANGE'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
+                           th:text="${#temporals.format(c.startDate, 'dd/MM/yy')} + ' – ' + ${#temporals.format(c.endDate, 'dd/MM/yy')}">01/12 – 15/12</p>
+                    </td>
+                    <td class="text-body-sm">
+                        <span th:if="${c.audienceType.name() == 'ALL_CUSTOMERS'}">All Customers</span>
+                        <span th:if="${c.audienceType.name() == 'MIN_COMPLETED_ORDERS'}"
+                              th:text="'≥ ' + ${c.minCompletedOrders} + ' completed'">≥ 5 completed</span>
+                    </td>
+                    <td>
+                        <p class="font-mono text-label-md text-primary" th:text="${c.voucher.code}">CODE</p>
+                        <p class="text-label-sm text-on-surface-variant">
+                            <span th:if="${c.voucher.discountType.name() == 'PERCENT'}"
+                                  th:text="${@fmt.number(c.voucher.discountValue)} + '%'">20%</span>
+                            <span th:unless="${c.voucher.discountType.name() == 'PERCENT'}"
+                                  th:text="${@fmt.number(c.voucher.discountValue)} + ' ₫'">20.000 ₫</span>
+                            <span th:if="${c.voucher.maxDiscount != null}"
+                                  th:text="' (max ' + ${@fmt.number(c.voucher.maxDiscount)} + ' ₫)'"></span>
+                            &bull; <span th:text="${c.validDays} + ' days'">30 days</span>
+                        </p>
+                    </td>
+                    <td class="text-right font-mono" th:text="${claimCounts.get(c.campaignId)} ?: 0">0</td>
+                    <td>
+                        <span th:if="${c.active}" class="badge badge-success">Active</span>
+                        <span th:unless="${c.active}" class="badge badge-danger">Paused</span>
+                    </td>
+                    <td class="text-right">
+                        <div class="inline-flex items-center gap-1.5">
+                            <a th:href="@{/admin/voucher-campaigns/{id}/edit(id=${c.campaignId})}"
+                               class="btn btn-secondary py-1 px-2.5 text-label-md">Edit</a>
+                            <form th:action="@{/admin/voucher-campaigns/{id}/toggle(id=${c.campaignId})}" method="post" class="inline">
+                                <button type="submit" class="btn btn-secondary py-1 px-2.5 text-label-md"
+                                        th:text="${c.active} ? 'Pause' : 'Activate'">Pause</button>
+                            </form>
+                            <form th:action="@{/admin/voucher-campaigns/{id}/delete(id=${c.campaignId})}" method="post" class="inline">
+                                <button type="submit" class="btn btn-secondary text-error py-1 px-2.5 text-label-md">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </article>
+
+    <!-- Create / Edit Campaign Modal -->
+    <div id="campaign-modal"
+         th:classappend="${campaignForm.campaignId != null or #fields.hasErrors('campaignForm.*')} ? 'flex' : 'hidden'"
+         class="fixed inset-0 z-50 bg-black/45 items-center justify-center p-4 overflow-y-auto">
+        <article class="w-full max-w-xl card p-6 flex flex-col gap-4 my-auto">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-outline-variant">
+                <h2 class="font-headline text-headline-sm text-on-surface"
+                    th:text="${campaignForm.campaignId != null} ? 'Edit Campaign' : 'Create New Campaign'">Create New Campaign</h2>
+                <a th:if="${campaignForm.campaignId != null}" th:href="@{/admin/voucher-campaigns}"
+                   class="btn btn-secondary py-1 px-2.5 text-label-md">Close</a>
+                <button th:unless="${campaignForm.campaignId != null}" type="button" id="close-campaign-modal"
+                        class="btn btn-secondary py-1 px-2.5 text-label-md">Close</button>
+            </div>
 
             <form th:action="@{/admin/voucher-campaigns}" th:object="${campaignForm}" method="post" class="flex flex-col gap-4">
+                <input type="hidden" th:field="*{campaignId}"/>
                 <div>
                     <label for="campaignName" class="block font-label text-label-md text-on-surface mb-1">
                         Campaign Name <span class="text-error">*</span>
@@ -121,68 +207,17 @@
                            class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
                 </div>
 
-                <button type="submit" class="btn btn-primary justify-center">
-                    <span class="material-symbols-outlined" aria-hidden="true">campaign</span> Save Campaign
-                </button>
+                <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+                    <a th:if="${campaignForm.campaignId != null}" th:href="@{/admin/voucher-campaigns}"
+                       class="btn btn-secondary">Cancel</a>
+                    <button th:unless="${campaignForm.campaignId != null}" type="button" id="cancel-campaign-modal"
+                            class="btn btn-secondary">Cancel</button>
+                    <button type="submit" class="btn btn-primary justify-center">
+                        <span class="material-symbols-outlined" aria-hidden="true">campaign</span>
+                        <span th:text="${campaignForm.campaignId != null} ? 'Update Campaign' : 'Save Campaign'">Save Campaign</span>
+                    </button>
+                </div>
             </form>
-        </article>
-
-        <!-- Existing Campaigns List -->
-        <article class="lg:col-span-7 card overflow-hidden">
-            <div class="card-header">
-                <h2 class="card-title">Configured Campaigns</h2>
-                <span class="stat-label" th:text="${#lists.size(campaigns)} + ' Campaign(s)'">0</span>
-            </div>
-            <div class="overflow-x-auto">
-                <table class="data-table">
-                    <thead>
-                    <tr>
-                        <th>Campaign</th>
-                        <th>Trigger</th>
-                        <th>Audience</th>
-                        <th>Voucher / Expiry</th>
-                        <th class="text-right">Issued</th>
-                        <th>Status</th>
-                        <th class="text-right">Action</th>
-                    </tr>
-                    </thead>
-                    <tbody>
-                    <tr th:if="${#lists.isEmpty(campaigns)}">
-                        <td colspan="7" class="table-empty">No voucher campaigns yet.</td>
-                    </tr>
-                    <tr th:each="c : ${campaigns}">
-                        <td class="cell-strong" th:text="${c.campaignName}">Birthday Gift</td>
-                        <td>
-                            <span class="badge badge-lime" th:text="${c.triggerType}">BIRTHDAY</span>
-                            <p th:if="${c.triggerType.name() == 'HOLIDAY'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
-                               th:text="${#numbers.formatInteger(c.eventDay, 2)} + '/' + ${#numbers.formatInteger(c.eventMonth, 2)}">30/04</p>
-                            <p th:if="${c.triggerType.name() == 'PROMO_RANGE'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
-                               th:text="${#temporals.format(c.startDate, 'dd/MM/yy')} + ' – ' + ${#temporals.format(c.endDate, 'dd/MM/yy')}">01/12 – 15/12</p>
-                        </td>
-                        <td class="text-body-sm">
-                            <span th:if="${c.audienceType.name() == 'ALL_CUSTOMERS'}">All Customers</span>
-                            <span th:if="${c.audienceType.name() == 'MIN_COMPLETED_ORDERS'}"
-                                  th:text="'≥ ' + ${c.minCompletedOrders} + ' completed'">≥ 5 completed</span>
-                        </td>
-                        <td>
-                            <p class="font-mono text-label-md text-primary" th:text="${c.voucher.code}">CODE</p>
-                            <p class="text-label-sm text-on-surface-variant" th:text="${c.validDays} + ' days'">30 days</p>
-                        </td>
-                        <td class="text-right font-mono" th:text="${claimCounts.get(c.campaignId)} ?: 0">0</td>
-                        <td>
-                            <span th:if="${c.active}" class="badge badge-success">Active</span>
-                            <span th:unless="${c.active}" class="badge badge-danger">Paused</span>
-                        </td>
-                        <td class="text-right">
-                            <form th:action="@{/admin/voucher-campaigns/{id}/toggle(id=${c.campaignId})}" method="post" class="inline">
-                                <button type="submit" class="btn btn-secondary py-1 px-3 text-label-md"
-                                        th:text="${c.active} ? 'Pause' : 'Activate'">Pause</button>
-                            </form>
-                        </td>
-                    </tr>
-                    </tbody>
-                </table>
-            </div>
         </article>
     </div>
 
@@ -213,6 +248,36 @@
             if (trigger) trigger.addEventListener('change', syncForm);
             if (audience) audience.addEventListener('change', syncForm);
             syncForm();
+
+            var modal = document.getElementById('campaign-modal');
+            var openBtn = document.getElementById('open-campaign-modal');
+            var closeBtn = document.getElementById('close-campaign-modal');
+            var cancelBtn = document.getElementById('cancel-campaign-modal');
+
+            function openModal() {
+                if (!modal) return;
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                var nameInput = document.getElementById('campaignName');
+                if (nameInput) nameInput.focus();
+            }
+            function closeModal() {
+                if (!modal) return;
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            if (openBtn) openBtn.addEventListener('click', openModal);
+            if (closeBtn) closeBtn.addEventListener('click', closeModal);
+            if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+            if (modal) {
+                modal.addEventListener('click', function (e) {
+                    if (e.target === modal && closeBtn) closeModal();
+                });
+            }
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape' && closeBtn) closeModal();
+            });
         })();
     </script>
 </th:block>

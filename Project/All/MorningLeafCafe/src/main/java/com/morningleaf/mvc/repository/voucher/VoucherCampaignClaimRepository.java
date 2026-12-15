@@ -10,4 +10,6 @@ public interface VoucherCampaignClaimRepository extends JpaRepository<VoucherCam
     boolean existsByCampaignAndCustomerAndEventYear(VoucherCampaign campaign, Account customer, int eventYear);
 
     long countByCampaign(VoucherCampaign campaign);
+
+    void deleteByCampaign(VoucherCampaign campaign);
 }

@@ -17,12 +17,17 @@ public class ViewFormat {
     private static final DateTimeFormatter DATE_TIME = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm");
 
     public String vnd(BigDecimal amount) {
+        return number(amount) + " ₫";
+    }
+
+    /** Formats a whole VND number with dot thousand separators and no decimals: 50000.00 -> "50.000". */
+    public String number(BigDecimal amount) {
         if (amount == null) {
-            return "0 ₫";
+            return "0";
         }
         DecimalFormatSymbols symbols = new DecimalFormatSymbols();
         symbols.setGroupingSeparator('.');
-        return new DecimalFormat("#,##0", symbols).format(amount) + " ₫";
+        return new DecimalFormat("#,##0", symbols).format(amount);
     }
 
     public String dateTime(LocalDateTime time) {

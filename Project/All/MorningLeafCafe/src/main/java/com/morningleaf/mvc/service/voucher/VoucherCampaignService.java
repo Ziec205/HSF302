@@ -17,9 +17,13 @@ public interface VoucherCampaignService {
 
     List<Voucher> findPersonalTemplates();
 
+    VoucherCampaignDTO getDtoById(Integer campaignId);
+
     VoucherCampaign save(Account admin, VoucherCampaignDTO dto);
 
     void toggleActive(Integer campaignId);
+
+    void delete(Integer campaignId);
 
     /** Evaluates all active campaigns for the given date and issues vouchers (at most 1 per campaign/year/customer). */
     int runDailyCampaigns(LocalDate today);

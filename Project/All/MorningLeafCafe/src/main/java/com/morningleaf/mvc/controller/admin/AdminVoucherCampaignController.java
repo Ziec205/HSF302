@@ -38,6 +38,13 @@ public class AdminVoucherCampaignController {
         return "admin/voucher-campaigns";
     }
 
+    @GetMapping("/{id}/edit")
+    public String edit(@PathVariable Integer id, Model model) {
+        model.addAttribute("campaignForm", campaignService.getDtoById(id));
+        populateModel(model);
+        return "admin/voucher-campaigns";
+    }
+
     @PostMapping
     public String save(
             @Valid @ModelAttribute("campaignForm") VoucherCampaignDTO campaignForm,
@@ -50,8 +57,9 @@ public class AdminVoucherCampaignController {
             return "admin/voucher-campaigns";
         }
         try {
+            boolean isEdit = campaignForm.getCampaignId() != null;
             campaignService.save(admin, campaignForm);
-            ra.addFlashAttribute("success", "Voucher campaign saved.");
+            ra.addFlashAttribute("success", isEdit ? "Voucher campaign updated." : "Voucher campaign created.");
             return "redirect:/admin/voucher-campaigns";
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -64,6 +72,13 @@ public class AdminVoucherCampaignController {
     public String toggle(@PathVariable Integer id, RedirectAttributes ra) {
         campaignService.toggleActive(id);
         ra.addFlashAttribute("success", "Campaign status updated.");
+        return "redirect:/admin/voucher-campaigns";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Integer id, RedirectAttributes ra) {
+        campaignService.delete(id);
+        ra.addFlashAttribute("success", "Voucher campaign deleted.");
         return "redirect:/admin/voucher-campaigns";
     }
 

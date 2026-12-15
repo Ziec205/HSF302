@@ -130,12 +130,40 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
     }
 
     @Override
+    public VoucherCampaignDTO getDtoById(Integer campaignId) {
+        VoucherCampaign c = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+        VoucherCampaignDTO dto = new VoucherCampaignDTO();
+        dto.setCampaignId(c.getCampaignId());
+        dto.setCampaignName(c.getCampaignName());
+        dto.setTriggerType(c.getTriggerType());
+        dto.setAudienceType(c.getAudienceType());
+        dto.setMinCompletedOrders(c.getMinCompletedOrders());
+        dto.setVoucherId(c.getVoucher() != null ? c.getVoucher().getVoucherId() : null);
+        dto.setValidDays(c.getValidDays());
+        dto.setEventMonth(c.getEventMonth());
+        dto.setEventDay(c.getEventDay());
+        dto.setStartDate(c.getStartDate());
+        dto.setEndDate(c.getEndDate());
+        return dto;
+    }
+
+    @Override
     @Transactional
     public void toggleActive(Integer campaignId) {
         VoucherCampaign campaign = campaignRepository.findById(campaignId)
                 .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
         campaign.setActive(!campaign.isActive());
         campaignRepository.save(campaign);
+    }
+
+    @Override
+    @Transactional
+    public void delete(Integer campaignId) {
+        VoucherCampaign campaign = campaignRepository.findById(campaignId)
+                .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+        claimRepository.deleteByCampaign(campaign);
+        campaignRepository.delete(campaign);
     }
 
     @Override
