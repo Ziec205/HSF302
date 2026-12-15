@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.service.branch;
 
+import com.morningleaf.mvc.dto.branch.BranchCancelOrdersResult;
 import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
 import com.morningleaf.mvc.dto.branch.BranchDTO;
 import com.morningleaf.mvc.entity.account.Account;
@@ -22,9 +23,15 @@ public interface BranchService {
     void setTemporarilyClosed(Integer branchId, boolean closed);
 
     /**
+     * Cancels in-store open orders (including READY, excluding OUT_FOR_DELIVERY) on a paused branch,
+     * requesting full refunds and issuing CANCEL_COMPENSATION vouchers so the branch can be closed.
+     */
+    BranchCancelOrdersResult cancelOpenOrdersForClose(Account admin, Integer branchId, String reason);
+
+    /**
      * BR27 - close a branch for good (soft delete, the row is never removed):
-     * cancel and refund its active orders with a compensation voucher, stop its recurring plans,
-     * deactivate its combos and slots, unassign the Manager, move or lock its Staff.
+     * requires the branch to be TEMPORARILY_CLOSED with zero active orders; stops recurring plans,
+     * deactivates combos and slots, unassigns the Manager, moves or locks Staff.
      */
     void closeBranch(Account admin, BranchCloseDTO dto);
 

@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.controller.admin;
 
+import com.morningleaf.mvc.dto.branch.BranchCancelOrdersResult;
 import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
 import com.morningleaf.mvc.dto.branch.BranchDTO;
 import com.morningleaf.mvc.entity.account.Account;
@@ -21,6 +22,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.security.Principal;
@@ -118,12 +120,55 @@ public class AdminBranchController {
     }
 
     @GetMapping("/{id}/close")
-    public String closeForm(@PathVariable Integer id, Model model) {
+    public String closeForm(@PathVariable Integer id,
+                            @RequestParam(required = false) Integer step,
+                            Model model) {
         BranchCloseDTO form = new BranchCloseDTO();
         form.setBranchId(id);
         model.addAttribute("form", form);
-        populateClosePage(model, branchService.getById(id));
+        populateClosePage(model, branchService.getById(id), step);
         return "admin/branch-close";
+    }
+
+    @PostMapping("/{id}/close/pause")
+    public String pauseForClose(@PathVariable Integer id, RedirectAttributes redirect) {
+        try {
+            branchService.setTemporarilyClosed(id, true);
+            redirect.addFlashAttribute("success", "Branch is now temporarily paused. New orders are blocked.");
+        } catch (BusinessException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/branches/" + id + "/close?step=2";
+    }
+
+    @PostMapping("/{id}/close/cancel-orders")
+    public String cancelOpenOrders(@PathVariable Integer id,
+                                   @RequestParam(value = "cancelReason", required = false) String cancelReason,
+                                   Principal principal, RedirectAttributes redirect) {
+        try {
+            BranchCancelOrdersResult res = branchService.cancelOpenOrdersForClose(
+                    accountService.getByUsername(principal.getName()), id, cancelReason);
+            if (res.getCancelledCount() > 0 && res.getRemainingDeliveryCount() > 0) {
+                redirect.addFlashAttribute("info",
+                        "Cancelled " + res.getCancelledCount()
+                                + " open order(s) with refund requests and compensation vouchers. "
+                                + res.getRemainingDeliveryCount()
+                                + " order(s) are currently out for delivery and must be completed or marked delivery failed by staff before closing.");
+            } else if (res.getCancelledCount() > 0) {
+                redirect.addFlashAttribute("success",
+                        "Cancelled " + res.getCancelledCount()
+                                + " open order(s), requested full refunds, and issued compensation vouchers. You can now continue to Step 3.");
+            } else if (res.getRemainingDeliveryCount() > 0) {
+                redirect.addFlashAttribute("info",
+                        "No in-store orders to cancel. " + res.getRemainingDeliveryCount()
+                                + " order(s) are out for delivery and must be finished by staff before closing.");
+            } else {
+                redirect.addFlashAttribute("info", "There are no open orders to cancel.");
+            }
+        } catch (BusinessException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/branches/" + id + "/close?step=2";
     }
 
     @PostMapping("/{id}/close")
@@ -136,11 +181,6 @@ public class AdminBranchController {
                 if (form.getStaffTargetBranch() != null) {
                     form.getStaffTargetBranch().values().removeIf(value -> value == null);
                 }
-                long activeCount = branchService.countActiveOrders(branch);
-                if (activeCount > 0 && (orderServiceProvider.getIfAvailable() == null
-                        || voucherServiceProvider.getIfAvailable() == null)) {
-                    throw new BusinessException("Closing a branch with active orders is not available yet");
-                }
                 branchService.closeBranch(accountService.getByUsername(principal.getName()), form);
                 redirect.addFlashAttribute("success", "Branch permanently closed");
                 return "redirect:/admin/branches";
@@ -148,7 +188,7 @@ public class AdminBranchController {
                 model.addAttribute("error", ex.getMessage());
             }
         }
-        populateClosePage(model, branch);
+        populateClosePage(model, branch, 3);
         return "admin/branch-close";
     }
 
@@ -160,20 +200,43 @@ public class AdminBranchController {
         model.addAttribute("managers", managers);
     }
 
-    private void populateClosePage(Model model, Branch branch) {
+    private void populateClosePage(Model model, Branch branch, Integer requestedStep) {
         long activeCount = branchService.countActiveOrders(branch);
         OrderService orderService = orderServiceProvider.getIfAvailable();
         boolean ordersAvailable = activeCount == 0 || orderService != null;
         List<Order> orders = orderService == null ? List.of() : orderService.findByBranch(branch).stream()
                 .filter(order -> order.getStatus().isActive()).toList();
+        long outForDeliveryCount = 0;
+        long cancellableCount = orders.size();
+        boolean isPaused = branch.getStatus() == BranchStatus.TEMPORARILY_CLOSED;
+        boolean isClosed = branch.getStatus() == BranchStatus.CLOSED;
+        boolean servicesReady = orderService != null && voucherServiceProvider.getIfAvailable() != null;
+        boolean canClose = isPaused && activeCount == 0;
+
+        int currentStep;
+        if (isClosed) {
+            currentStep = 0;
+        } else if (!isPaused) {
+            currentStep = 1;
+        } else if (requestedStep != null && requestedStep == 3 && canClose) {
+            currentStep = 3;
+        } else {
+            currentStep = 2;
+        }
+
         model.addAttribute("branch", branch);
         model.addAttribute("staff", accountService.findStaffOfBranch(branch));
         model.addAttribute("targetBranches", accountService.findActiveBranches().stream()
                 .filter(target -> !target.getBranchId().equals(branch.getBranchId())).toList());
         model.addAttribute("orders", orders);
         model.addAttribute("activeCount", activeCount);
+        model.addAttribute("cancellableCount", cancellableCount);
+        model.addAttribute("outForDeliveryCount", outForDeliveryCount);
         model.addAttribute("ordersAvailable", ordersAvailable);
-        model.addAttribute("canClose", branch.getStatus() != BranchStatus.CLOSED && ordersAvailable
-                && (activeCount == 0 || voucherServiceProvider.getIfAvailable() != null));
+        model.addAttribute("isPaused", isPaused);
+        model.addAttribute("isClosed", isClosed);
+        model.addAttribute("canCancelOrders", isPaused && cancellableCount > 0 && servicesReady);
+        model.addAttribute("canClose", canClose);
+        model.addAttribute("currentStep", currentStep);
     }
 }

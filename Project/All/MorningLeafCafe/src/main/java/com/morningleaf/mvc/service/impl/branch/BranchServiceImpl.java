@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.service.impl.branch;
 
+import com.morningleaf.mvc.dto.branch.BranchCancelOrdersResult;
 import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
 import com.morningleaf.mvc.dto.branch.BranchDTO;
 import com.morningleaf.mvc.entity.account.Account;
@@ -155,6 +156,42 @@ public class BranchServiceImpl implements BranchService {
 
     @Override
     @Transactional
+    public BranchCancelOrdersResult cancelOpenOrdersForClose(Account admin, Integer branchId, String reason) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Only an active admin can cancel open orders for branch closure");
+        }
+        if (reason == null || reason.isBlank() || reason.trim().length() > 500) {
+            throw new BusinessException("A cancellation reason of up to 500 characters is required");
+        }
+        Branch branch = getById(branchId);
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("Branch is already permanently closed");
+        }
+        if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
+            throw new BusinessException("Pause the branch first to stop new orders before cancelling open orders");
+        }
+
+        List<Order> activeOrders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        if (activeOrders.isEmpty()) {
+            return new BranchCancelOrdersResult(0, 0);
+        }
+
+        OrderService orderService = orderServiceProvider.getIfAvailable();
+        if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
+            throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
+        }
+
+        int cancelled = 0;
+        String trimmedReason = reason.trim();
+        for (Order order : activeOrders) {
+            orderService.cancelForBranchClose(admin, order.getOrderId(), trimmedReason);
+            cancelled++;
+        }
+        return new BranchCancelOrdersResult(cancelled, 0);
+    }
+
+    @Override
+    @Transactional
     public void closeBranch(Account admin, BranchCloseDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
             throw new BusinessException("Only an active admin can close a branch");
@@ -166,6 +203,15 @@ public class BranchServiceImpl implements BranchService {
         Branch branch = getById(dto.getBranchId());
         if (branch.getStatus() == BranchStatus.CLOSED) {
             throw new BusinessException("Branch is already permanently closed");
+        }
+        if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
+            throw new BusinessException("Pause the branch first (Temporarily Closed) before closing permanently");
+        }
+
+        long activeOrders = orderRepository.countByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        if (activeOrders > 0) {
+            throw new BusinessException("Cannot close branch while " + activeOrders
+                    + " open order(s) remain. Wait for staff to complete them or cancel open orders first.");
         }
 
         List<Account> staff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
@@ -184,17 +230,6 @@ public class BranchServiceImpl implements BranchService {
             }
         }
 
-        List<Order> orders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
-        OrderService orderService = null;
-        if (!orders.isEmpty()) {
-            orderService = orderServiceProvider.getIfAvailable();
-            if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
-                throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
-            }
-        }
-        for (Order order : orders) {
-            orderService.cancelByStore(admin, order.getOrderId(), dto.getReason());
-        }
         recurringOrderRepository.findByBranchAndActiveTrue(branch).forEach(plan -> plan.setActive(false));
         comboRepository.findByBranchAndActiveTrueOrderByComboNameAsc(branch).forEach(combo -> combo.setActive(false));
         pickupSlotRepository.findByBranchAndActiveTrueOrderByStartTimeAsc(branch).forEach(slot -> slot.setActive(false));
