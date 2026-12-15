@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Bulk Order Approvals</title>
+    <title>Quản lý – Duyệt đơn hàng số lượng lớn</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Bulk Orders' : 'Bulk Order Approvals'}">Bulk Order Approvals</h1>
-            <p class="page-subtitle">Review large orders awaiting manager approval. Deposit must be paid before approval (BR21).</p>
+            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Đơn hàng số lượng lớn' : 'Duyệt đơn hàng số lượng lớn'}">Duyệt đơn hàng số lượng lớn</h1>
+            <p class="page-subtitle">Xem xét các đơn hàng số lượng lớn đang chờ quản lý duyệt. Khách hàng phải thanh toán tiền đặt cọc trước khi duyệt (BR21).</p>
         </div>
-        <a th:href="@{/manager}" class="btn btn-secondary">&larr; Branch Dashboard</a>
+        <a th:href="@{/manager}" class="btn btn-secondary">&larr; Bảng điều khiển chi nhánh</a>
     </header>
 
     <div th:if="${noBranch}" class="card-cream p-6 text-body-md text-on-surface-variant">
-        Your manager account is not assigned to a branch yet.
+        Tài khoản quản lý của bạn chưa được phân công vào chi nhánh nào.
     </div>
 
     <div th:if="${!noBranch and #lists.isEmpty(orders)}"
          class="card-cream p-10 text-center text-body-md text-on-surface-variant">
-        No bulk orders awaiting approval at your branch right now.
+        Hiện không có đơn hàng số lượng lớn nào đang chờ duyệt tại chi nhánh của bạn.
     </div>
 
     <section th:if="${!noBranch and !#lists.isEmpty(orders)}" class="flex flex-col gap-gutter-md">
@@ -31,29 +31,29 @@
                     <div class="flex flex-wrap items-center gap-2">
                         <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
                            class="font-mono font-semibold text-title-lg text-primary hover:underline" th:text="${o.code}">#ML-0001</a>
-                        <span class="badge badge-warning">BULK • AWAITING APPROVAL</span>
+                        <span class="badge badge-warning">ĐƠN LỚN • CHỜ DUYỆT</span>
                         <span class="badge"
                               th:classappend="${o.depositPaid} ? 'badge-primary' : 'badge-danger'"
-                              th:text="${o.paymentStatus}">UNPAID</span>
+                              th:text="${o.paymentStatus}">CHƯA THANH TOÁN</span>
                     </div>
                     <p class="mt-1 text-body-md text-on-surface-variant">
-                        Pickup: <strong class="font-mono text-on-surface" th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}">date</strong>
-                        &bull; Slot: <strong class="font-mono text-on-surface" th:text="${o.slotTimeRange}">08:00 – 08:30</strong>
-                        &bull; Items: <strong class="font-mono text-on-surface" th:text="${o.totalQuantity}">25</strong>
+                        Ngày nhận: <strong class="font-mono text-on-surface" th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}">ngày</strong>
+                        &bull; Khung giờ: <strong class="font-mono text-on-surface" th:text="${o.slotTimeRange}">08:00 – 08:30</strong>
+                        &bull; Số món: <strong class="font-mono text-on-surface" th:text="${o.totalQuantity}">25</strong>
                     </p>
                     <p class="mt-0.5 text-body-md text-on-surface-variant">
-                        Customer: <strong class="text-on-surface" th:text="${o.customerName}">Customer</strong>
+                        Khách hàng: <strong class="text-on-surface" th:text="${o.customerName}">Khách hàng</strong>
                         (<span class="font-mono" th:text="${o.customerPhone}">090...</span>)
                     </p>
                 </div>
 
                 <div class="text-right flex flex-col gap-0.5">
-                    <span class="text-label-sm uppercase text-on-surface-variant">Total / Deposit Paid</span>
+                    <span class="text-label-sm uppercase text-on-surface-variant">Tổng cộng / Tiền cọc đã thanh toán</span>
                     <span class="font-mono text-mono-lg text-on-surface" th:text="${@fmt.vnd(o.totalAmount)}">0 ₫</span>
                     <span class="font-mono text-label-md"
                           th:classappend="${o.depositPaid} ? 'text-primary' : 'text-error'"
-                          th:text="'Paid: ' + ${@fmt.vnd(o.paidAmount)} + ' / Deposit req: ' + ${@fmt.vnd(o.depositRequired)}">
-                        Paid: 0 ₫
+                          th:text="'Đã trả: ' + ${@fmt.vnd(o.paidAmount)} + ' / Cần cọc: ' + ${@fmt.vnd(o.depositRequired)}">
+                        Đã trả: 0 ₫
                     </span>
                 </div>
             </div>
@@ -68,23 +68,23 @@
                     </li>
                 </ul>
                 <p th:if="${o.note != null and !#strings.isEmpty(o.note)}"
-                   class="mt-2 text-body-md text-on-surface-variant" th:text="'Note: ' + ${o.note}"></p>
+                   class="mt-2 text-body-md text-on-surface-variant" th:text="'Ghi chú: ' + ${o.note}"></p>
             </div>
 
             <!-- Approve / Reject Actions -->
             <div class="pt-3 border-t border-outline-variant flex flex-wrap items-center justify-between gap-3">
                 <form th:action="@{/manager/bulk/{id}/approve(id=${o.orderId})}" method="post">
                     <button type="submit" class="btn btn-primary">
-                        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Approve Bulk Order
+                        <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Duyệt đơn số lượng lớn
                     </button>
                 </form>
 
                 <form th:action="@{/manager/bulk/{id}/reject(id=${o.orderId})}" method="post"
                       class="flex flex-wrap items-center gap-2 flex-1 justify-end">
-                    <input type="text" name="reason" required placeholder="Rejection reason (refunds deposit + voucher)..."
+                    <input type="text" name="reason" required placeholder="Lý do từ chối (hoàn tiền cọc + voucher)..."
                            class="flex-1 min-w-[240px] max-w-md rounded border border-outline-variant px-3 py-2 text-body-md"/>
                     <button type="submit" class="btn btn-secondary text-error">
-                        <span class="material-symbols-outlined" aria-hidden="true">cancel</span> Reject
+                        <span class="material-symbols-outlined" aria-hidden="true">cancel</span> Từ chối
                     </button>
                 </form>
             </div>

@@ -1,18 +1,18 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Admin – Create Manager</title>
+    <title>Quản trị – Tạo tài khoản quản lý</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header>
         <a th:href="@{/admin/accounts}" class="back-link">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Accounts
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Quay lại danh sách tài khoản
         </a>
-        <h1 class="page-title">Create Manager Account</h1>
-        <p class="page-subtitle">Assign a new manager to a branch that currently has no assigned manager.</p>
+        <h1 class="page-title">Tạo tài khoản quản lý</h1>
+        <p class="page-subtitle">Phân công quản lý mới cho chi nhánh hiện chưa có người quản lý.</p>
     </header>
 
     <!-- Manager form card -->
@@ -20,49 +20,49 @@
           class="card card-body max-w-2xl flex flex-col gap-gutter-lg">
         <div class="grid grid-cols-2 gap-gutter-md">
             <div>
-                <label for="username" class="form-label">Username</label>
+                <label for="username" class="form-label">Tên đăng nhập</label>
                 <input id="username" type="text" th:field="*{username}" class="form-input font-mono" th:errorclass="is-invalid">
-                <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="field-error">Username is required</span>
+                <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="field-error">Vui lòng nhập tên đăng nhập</span>
             </div>
             <div>
-                <label for="password" class="form-label">Password</label>
+                <label for="password" class="form-label">Mật khẩu</label>
                 <input id="password" type="password" th:field="*{password}" class="form-input" th:errorclass="is-invalid">
-                <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error">Password is required</span>
+                <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error">Vui lòng nhập mật khẩu</span>
             </div>
         </div>
 
         <div>
-            <label for="fullName" class="form-label">Full Name</label>
+            <label for="fullName" class="form-label">Họ và tên</label>
             <input id="fullName" type="text" th:field="*{fullName}" class="form-input" th:errorclass="is-invalid">
-            <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Full name is required</span>
+            <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Vui lòng nhập họ và tên</span>
         </div>
 
         <div class="grid grid-cols-2 gap-gutter-md">
             <div>
                 <label for="email" class="form-label">Email</label>
                 <input id="email" type="email" th:field="*{email}" class="form-input" th:errorclass="is-invalid">
-                <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="field-error">Email already exists</span>
+                <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="field-error">Email đã tồn tại</span>
             </div>
             <div>
-                <label for="phone" class="form-label">Phone</label>
+                <label for="phone" class="form-label">Số điện thoại</label>
                 <input id="phone" type="tel" th:field="*{phone}" class="form-input font-mono" th:errorclass="is-invalid">
-                <span th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Enter a valid phone number</span>
+                <span th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Vui lòng nhập số điện thoại hợp lệ</span>
             </div>
         </div>
 
         <div>
-            <label for="branchId" class="form-label">Branch (unassigned branches only)</label>
+            <label for="branchId" class="form-label">Chi nhánh (chỉ các chi nhánh chưa có quản lý)</label>
             <select id="branchId" th:field="*{branchId}" class="form-select" th:errorclass="is-invalid">
-                <option value="">-- Choose a branch --</option>
-                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName} + ' (No manager)'">Morning Leaf - Binh Thanh (No manager)</option>
+                <option value="">-- Chọn chi nhánh --</option>
+                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName} + ' (Chưa có quản lý)'">Morning Leaf Cafe - Bình Thạnh (Chưa có quản lý)</option>
             </select>
-            <span th:if="${#fields.hasErrors('branchId')}" th:errors="*{branchId}" class="field-error">Please choose a branch</span>
-            <span th:if="${#lists.isEmpty(branches)}" class="form-hint">Every open branch already has a manager. Create a branch first.</span>
+            <span th:if="${#fields.hasErrors('branchId')}" th:errors="*{branchId}" class="field-error">Vui lòng chọn chi nhánh</span>
+            <span th:if="${#lists.isEmpty(branches)}" class="form-hint">Tất cả chi nhánh đang mở đều đã có quản lý. Vui lòng tạo chi nhánh mới trước.</span>
         </div>
 
         <div class="form-actions">
-            <a th:href="@{/admin/accounts}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save</button>
+            <a th:href="@{/admin/accounts}" class="btn btn-secondary">Hủy</a>
+            <button type="submit" class="btn btn-primary">Lưu</button>
         </div>
     </form>
 </section>

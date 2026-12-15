@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/customer}">
 <head>
-    <title>Create Account</title>
+    <title>Tạo tài khoản</title>
 </head>
 <body>
 <section layout:fragment="content" class="py-8 flex items-center justify-center">
     <div class="w-full max-w-lg mx-auto">
         <div class="text-center mb-6">
-            <h1 class="font-headline text-headline-md text-on-surface">Create your account</h1>
-            <p class="mt-1 font-body text-body-md text-on-surface-variant">Order ahead, skip the line, and collect Morning Leaf vouchers</p>
+            <h1 class="font-headline text-headline-md text-on-surface">Tạo tài khoản của bạn</h1>
+            <p class="mt-1 font-body text-body-md text-on-surface-variant">Đặt trước, không cần xếp hàng và tích lũy voucher Morning Leaf</p>
         </div>
 
         <!-- White Card (20px = rounded-lg, tonal outline) -->
@@ -24,17 +24,17 @@
                     <path fill="#FBBC05" d="M5.28 14.29A7.2 7.2 0 0 1 4.9 12c0-.8.14-1.57.38-2.29V6.61H1.28A12 12 0 0 0 0 12c0 1.94.46 3.77 1.28 5.39l4-3.1z"/>
                     <path fill="#EA4335" d="M12 4.76c1.76 0 3.34.61 4.58 1.8l3.44-3.44C17.95 1.19 15.24 0 12 0A12 12 0 0 0 1.28 6.61l4 3.1C6.23 6.87 8.88 4.76 12 4.76z"/>
                 </svg>
-                <span>Sign up with Google</span>
+                <span>Đăng ký bằng Google</span>
             </a>
 
             <div class="my-6 flex items-center gap-3">
                 <div class="h-px flex-1 bg-outline-variant"></div>
-                <span class="font-label text-label-sm uppercase tracking-wider text-outline">or register with email</span>
+                <span class="font-label text-label-sm uppercase tracking-wider text-outline">hoặc đăng ký bằng email</span>
                 <div class="h-px flex-1 bg-outline-variant"></div>
             </div>
 
             <p class="mb-4 font-body text-label-md text-on-surface-variant">
-                Fields marked with <span class="text-error font-semibold">*</span> are required.
+                Các trường có dấu <span class="text-error font-semibold">*</span> là bắt buộc.
             </p>
 
             <!-- Registration Form (HTML5 validation + Server @Valid RegisterDTO + BindingResult + CSRF via th:action) -->
@@ -42,13 +42,13 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="username" class="block font-label text-label-lg text-on-surface mb-1.5">
-                            Username <span class="text-error" aria-hidden="true">*</span>
+                            Tên đăng nhập <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="username" type="text" th:field="*{username}" autocomplete="username"
                                required minlength="4" maxlength="50"
                                pattern="^[a-zA-Z0-9_.]{4,50}$"
-                               title="4-50 letters, digits, dot or underscore"
-                               placeholder="e.g. nguyen.an"
+                               title="4-50 ký tự gồm chữ cái, chữ số, dấu chấm hoặc gạch dưới"
+                               placeholder="VD: nguyen.an"
                                th:classappend="${#fields.hasErrors('username')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('username')}" th:errors="*{username}"
@@ -57,11 +57,11 @@
 
                     <div>
                         <label for="fullName" class="block font-label text-label-lg text-on-surface mb-1.5">
-                            Full Name <span class="text-error" aria-hidden="true">*</span>
+                            Họ và tên <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="fullName" type="text" th:field="*{fullName}" autocomplete="name"
                                required maxlength="100"
-                               placeholder="e.g. Nguyen Van An"
+                               placeholder="VD: Nguyễn Văn An"
                                th:classappend="${#fields.hasErrors('fullName')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"
@@ -77,25 +77,25 @@
                         <input id="email" type="email" th:field="*{email}" autocomplete="email"
                                required maxlength="100"
                                pattern="^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$"
-                               title="Please enter a valid email address (e.g. you@example.com)"
+                               title="Vui lòng nhập địa chỉ email hợp lệ (VD: you@example.com)"
                                placeholder="you@example.com"
                                th:classappend="${#fields.hasErrors('email')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('email')}" th:errors="*{email}"
                            class="mt-1 text-label-md text-error"></p>
                         <p id="emailClientError" class="hidden mt-1 text-label-md text-error">
-                            Please enter a valid email address (e.g. you@example.com)
+                            Vui lòng nhập địa chỉ email hợp lệ (VD: you@example.com)
                         </p>
                     </div>
 
                     <div>
                         <label for="phone" class="block font-label text-label-lg text-on-surface mb-1.5">
-                            Phone Number <span class="text-error" aria-hidden="true">*</span>
+                            Số điện thoại <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="phone" type="tel" th:field="*{phone}" autocomplete="tel"
                                required maxlength="11"
                                pattern="^0\d{9,10}$"
-                               title="Phone must start with 0 and have 10-11 digits"
+                               title="Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số"
                                placeholder="0901234567"
                                th:classappend="${#fields.hasErrors('phone')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
@@ -107,11 +107,11 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                     <div>
                         <label for="password" class="block font-label text-label-lg text-on-surface mb-1.5">
-                            Password <span class="text-error" aria-hidden="true">*</span>
+                            Mật khẩu <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="password" type="password" th:field="*{password}" autocomplete="new-password"
                                required minlength="6" maxlength="50"
-                               placeholder="6-50 characters"
+                               placeholder="6-50 ký tự"
                                th:classappend="${#fields.hasErrors('password')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('password')}" th:errors="*{password}"
@@ -120,11 +120,11 @@
 
                     <div>
                         <label for="confirmPassword" class="block font-label text-label-lg text-on-surface mb-1.5">
-                            Confirm Password <span class="text-error" aria-hidden="true">*</span>
+                            Xác nhận mật khẩu <span class="text-error" aria-hidden="true">*</span>
                         </label>
                         <input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password"
                                required minlength="6" maxlength="50"
-                               placeholder="Re-enter password"
+                               placeholder="Nhập lại mật khẩu"
                                th:classappend="${#fields.hasErrors('confirmPassword') or #fields.hasErrors('passwordConfirmed')} ? 'border-error' : 'border-outline-variant'"
                                class="w-full rounded border px-4 py-2.5 text-body-md text-on-surface placeholder:text-outline focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"/>
                         <p th:if="${#fields.hasErrors('confirmPassword')}" th:errors="*{confirmPassword}"
@@ -132,25 +132,25 @@
                         <p th:if="${#fields.hasErrors('passwordConfirmed')}" th:errors="*{passwordConfirmed}"
                            class="mt-1 text-label-md text-error"></p>
                         <p id="confirmPasswordClientError" class="hidden mt-1 text-label-md text-error">
-                            Passwords do not match
+                            Mật khẩu không khớp
                         </p>
                     </div>
                 </div>
 
                 <p class="font-body text-label-md text-on-surface-variant">
-                    We will send a verification link to your email address via SMTP to activate your account.
+                    Chúng tôi sẽ gửi liên kết xác minh đến địa chỉ email của bạn để kích hoạt tài khoản.
                 </p>
 
                 <button type="submit"
                         class="w-full rounded-full bg-primary py-3 font-label text-label-lg text-on-primary hover:bg-forest-green focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 transition-colors duration-state-change">
-                    Create Account
+                    Tạo tài khoản
                 </button>
             </form>
 
             <p class="mt-6 text-center font-body text-body-md text-on-surface-variant">
-                Already have an account?
+                Đã có tài khoản?
                 <a th:href="@{/login}" class="font-label text-primary hover:text-forest-green hover:underline">
-                    Sign in
+                    Đăng nhập
                 </a>
             </p>
         </div>
@@ -172,7 +172,7 @@
                     return;
                 }
                 if (!emailRegex.test(val)) {
-                    emailInput.setCustomValidity('Please enter a valid email address (e.g. you@example.com)');
+                    emailInput.setCustomValidity('Vui lòng nhập địa chỉ email hợp lệ (VD: you@example.com)');
                     emailClientError.classList.remove('hidden');
                 } else {
                     emailInput.setCustomValidity('');
@@ -194,7 +194,7 @@
                     return;
                 }
                 if (password.value !== confirmPassword.value) {
-                    confirmPassword.setCustomValidity('Passwords do not match');
+                    confirmPassword.setCustomValidity('Mật khẩu không khớp');
                     clientError.classList.remove('hidden');
                 } else {
                     confirmPassword.setCustomValidity('');

@@ -1,17 +1,17 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title th:text="${isManagerView} ? 'Manager – Reports' : 'Admin – Reports'">Reports</title>
+    <title th:text="${isManagerView} ? 'Quản lý – Báo cáo' : 'Quản trị – Báo cáo'">Báo cáo</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="page-title" th:text="${isManagerView} ? 'Branch Performance Report' : 'Revenue &amp; Operations Reports'">Reports</h1>
+            <h1 class="page-title" th:text="${isManagerView} ? 'Báo cáo hiệu quả chi nhánh' : 'Báo cáo doanh thu &amp; vận hành'">Báo cáo</h1>
             <p class="page-subtitle">
-                <strong class="text-on-surface" th:text="${report.branchName}">All Branches</strong>
+                <strong class="text-on-surface" th:text="${report.branchName}">Tất cả chi nhánh</strong>
                 &bull;
                 <span class="font-mono" th:text="${#temporals.format(from, 'dd/MM/yyyy')}">01/12/2026</span>
                 –
@@ -20,69 +20,69 @@
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.minusDays(6)}, to=${today})}"
-               class="btn btn-secondary">Last 7 Days</a>
+               class="btn btn-secondary">7 ngày qua</a>
             <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.minusDays(29)}, to=${today})}"
-               class="btn btn-secondary">Last 30 Days</a>
+               class="btn btn-secondary">30 ngày qua</a>
             <a th:href="@{${reportAction}(branchId=${selectedBranchId}, from=${today.withDayOfMonth(1)}, to=${today})}"
-               class="btn btn-secondary">This Month</a>
+               class="btn btn-secondary">Tháng này</a>
         </div>
     </header>
 
     <!-- Filter Bar -->
     <form th:action="@{${reportAction}}" method="get" class="card p-4 flex flex-wrap items-end gap-3">
         <div th:if="${!isManagerView}" class="min-w-[220px]">
-            <label for="branchId" class="block font-label text-label-md text-on-surface-variant mb-1">Branch</label>
+            <label for="branchId" class="block font-label text-label-md text-on-surface-variant mb-1">Chi nhánh</label>
             <select id="branchId" name="branchId" class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                <option value="">All Branches (Compare)</option>
+                <option value="">Tất cả chi nhánh (So sánh)</option>
                 <option th:each="b : ${branches}"
                         th:value="${b.branchId}"
                         th:selected="${selectedBranchId != null and selectedBranchId.equals(b.branchId)}"
-                        th:text="${b.status.name() == 'CLOSED'} ? ${b.branchName} + ' (Closed)' : (${b.status.name() == 'TEMPORARILY_CLOSED'} ? ${b.branchName} + ' (Paused)' : ${b.branchName})">
-                    Branch
+                        th:text="${b.status.name() == 'CLOSED'} ? ${b.branchName} + ' (Đã đóng cửa)' : (${b.status.name() == 'TEMPORARILY_CLOSED'} ? ${b.branchName} + ' (Tạm ngưng)' : ${b.branchName})">
+                    Chi nhánh
                 </option>
             </select>
         </div>
         <div>
-            <label for="from" class="block font-label text-label-md text-on-surface-variant mb-1">From Date</label>
+            <label for="from" class="block font-label text-label-md text-on-surface-variant mb-1">Từ ngày</label>
             <input id="from" name="from" type="date" th:value="${from}" required
                    class="rounded border border-outline-variant px-3 py-2 text-body-md"/>
         </div>
         <div>
-            <label for="to" class="block font-label text-label-md text-on-surface-variant mb-1">To Date</label>
+            <label for="to" class="block font-label text-label-md text-on-surface-variant mb-1">Đến ngày</label>
             <input id="to" name="to" type="date" th:value="${to}" required
                    class="rounded border border-outline-variant px-3 py-2 text-body-md"/>
         </div>
         <button type="submit" class="btn btn-primary">
-            <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span> Apply Filter
+            <span class="material-symbols-outlined" aria-hidden="true">filter_alt</span> Áp dụng bộ lọc
         </button>
     </form>
 
     <!-- Primary KPI Cards -->
-    <section aria-label="Revenue and order metrics" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+    <section aria-label="Chỉ số doanh thu và đơn hàng" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
         <article class="card p-5 flex flex-col justify-between gap-1">
-            <span class="stat-label">Net Revenue (Completed)</span>
+            <span class="stat-label">Doanh thu thuần (Hoàn thành)</span>
             <span class="stat-value text-primary" th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
-            <span class="text-label-sm text-on-surface-variant" th:text="${report.completedOrders} + ' completed / ' + ${report.totalOrders} + ' total orders'">0 orders</span>
+            <span class="text-label-sm text-on-surface-variant" th:text="${report.completedOrders} + ' hoàn thành / ' + ${report.totalOrders} + ' tổng đơn hàng'">0 đơn hàng</span>
         </article>
         <article class="card p-5 flex flex-col justify-between gap-1">
-            <span class="stat-label">Total Refunded</span>
+            <span class="stat-label">Tổng tiền hoàn</span>
             <span class="stat-value text-warning" th:text="${@fmt.vnd(report.totalRefunded)}">0 ₫</span>
-            <span class="text-label-sm text-on-surface-variant">Completed refund payouts</span>
+            <span class="text-label-sm text-on-surface-variant">Các khoản hoàn tiền đã hoàn tất</span>
         </article>
         <article class="card p-5 flex flex-col justify-between gap-1">
-            <span class="stat-label">Voucher &amp; Pre-order Discounts</span>
+            <span class="stat-label">Giảm giá Voucher &amp; Đặt trước</span>
             <span class="stat-value text-on-surface" th:text="${@fmt.vnd(report.totalVoucherDiscount.add(report.totalPreOrderDiscount))}">0 ₫</span>
             <span class="text-label-sm text-on-surface-variant">
                 Voucher: <span class="font-mono" th:text="${@fmt.vnd(report.totalVoucherDiscount)}">0 ₫</span>
-                &bull; Pre-order: <span class="font-mono" th:text="${@fmt.vnd(report.totalPreOrderDiscount)}">0 ₫</span>
+                &bull; Đặt trước: <span class="font-mono" th:text="${@fmt.vnd(report.totalPreOrderDiscount)}">0 ₫</span>
             </span>
         </article>
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Operational KPIs</span>
+            <span class="stat-label">KPI vận hành</span>
             <div class="flex flex-wrap gap-2 text-label-md">
                 <span class="badge badge-lime" th:text="'Combo: ' + ${report.comboRate} + '%'">Combo: 0%</span>
-                <span class="badge badge-warning" th:text="'Late: ' + ${report.lateRate} + '%'">Late: 0%</span>
-                <span class="badge badge-danger" th:text="'No-Show: ' + ${report.noShowRate} + '%'">No-Show: 0%</span>
+                <span class="badge badge-warning" th:text="'Trễ: ' + ${report.lateRate} + '%'">Trễ: 0%</span>
+                <span class="badge badge-danger" th:text="'Không đến: ' + ${report.noShowRate} + '%'">Không đến: 0%</span>
             </div>
         </article>
     </section>
@@ -92,8 +92,8 @@
         <!-- Daily Revenue Chart -->
         <article class="lg:col-span-8 card p-5 flex flex-col gap-4">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="font-headline text-headline-sm text-on-surface">Daily Net Revenue (VND)</h2>
-                <span class="badge badge-lime">Completed − Refunds</span>
+                <h2 class="font-headline text-headline-sm text-on-surface">Doanh thu thuần theo ngày (VND)</h2>
+                <span class="badge badge-lime">Hoàn thành − Hoàn tiền</span>
             </div>
             <div class="relative h-72 w-full">
                 <canvas id="revenueChart"></canvas>
@@ -102,9 +102,9 @@
 
         <!-- Orders by Status Chart -->
         <article class="lg:col-span-4 card p-5 flex flex-col gap-4">
-            <h2 class="font-headline text-headline-sm text-on-surface">Orders by Status</h2>
+            <h2 class="font-headline text-headline-sm text-on-surface">Đơn hàng theo trạng thái</h2>
             <p th:if="${#lists.isEmpty(report.statusLabels)}" class="text-body-md text-on-surface-variant py-12 text-center">
-                No orders in this date range.
+                Không có đơn hàng trong khoảng thời gian này.
             </p>
             <div th:if="${!#lists.isEmpty(report.statusLabels)}" class="relative h-72 w-full">
                 <canvas id="statusChart"></canvas>
@@ -116,9 +116,9 @@
     <section class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
         <!-- Orders by Pickup Slot -->
         <article class="lg:col-span-6 card p-5 flex flex-col gap-4">
-            <h2 class="font-headline text-headline-sm text-on-surface">Orders by Pickup Slot</h2>
+            <h2 class="font-headline text-headline-sm text-on-surface">Đơn hàng theo khung giờ nhận</h2>
             <p th:if="${#lists.isEmpty(report.slotLabels)}" class="text-body-md text-on-surface-variant py-12 text-center">
-                No slot activity in this date range.
+                Không có hoạt động khung giờ trong khoảng thời gian này.
             </p>
             <div th:if="${!#lists.isEmpty(report.slotLabels)}" class="relative h-64 w-full">
                 <canvas id="slotChart"></canvas>
@@ -128,21 +128,21 @@
         <!-- Top 5 Dishes & Combos -->
         <article class="lg:col-span-6 card overflow-hidden">
             <div class="card-header">
-                <h2 class="card-title">Top 5 Dishes &amp; Combos</h2>
-                <span class="stat-label">By Quantity Ordered</span>
+                <h2 class="card-title">Top 5 món &amp; combo</h2>
+                <span class="stat-label">Theo số lượng đặt</span>
             </div>
             <table class="data-table">
                 <thead>
                 <tr>
                     <th>#</th>
-                    <th>Item</th>
-                    <th class="text-right">Qty</th>
-                    <th class="text-right">Gross Sales</th>
+                    <th>Món</th>
+                    <th class="text-right">SL</th>
+                    <th class="text-right">Doanh số gộp</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(report.topItems)}">
-                    <td colspan="4" class="table-empty">No items ordered in this period.</td>
+                    <td colspan="4" class="table-empty">Không có món nào được đặt trong kỳ này.</td>
                 </tr>
                 <tr th:each="item, stat : ${report.topItems}">
                     <td class="font-mono text-on-surface-variant" th:text="${stat.count}">1</td>
@@ -163,35 +163,35 @@
     <!-- Branch Comparison (Admin – All Branches) -->
     <section th:if="${!isManagerView and selectedBranchId == null}" class="card overflow-hidden">
         <div class="card-header">
-            <h2 class="card-title">Branch Comparison</h2>
-            <span class="stat-label" th:text="${#lists.size(report.branchRows)} + ' Branch(es) (including closed)'">2 Branches</span>
+            <h2 class="card-title">So sánh chi nhánh</h2>
+            <span class="stat-label" th:text="${#lists.size(report.branchRows)} + ' chi nhánh (bao gồm đã đóng cửa)'">2 chi nhánh</span>
         </div>
         <div class="overflow-x-auto">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Branch</th>
-                    <th>Status</th>
-                    <th class="text-right">Orders</th>
-                    <th class="text-right">Completed</th>
-                    <th class="text-right">No-Show</th>
-                    <th class="text-right">Net Revenue</th>
-                    <th class="text-right">Refunded</th>
+                    <th>Chi nhánh</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Đơn hàng</th>
+                    <th class="text-right">Hoàn thành</th>
+                    <th class="text-right">Không đến</th>
+                    <th class="text-right">Doanh thu thuần</th>
+                    <th class="text-right">Đã hoàn tiền</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(report.branchRows)}">
-                    <td colspan="7" class="table-empty">No branches found.</td>
+                    <td colspan="7" class="table-empty">Không tìm thấy chi nhánh nào.</td>
                 </tr>
                 <tr th:each="b : ${report.branchRows}">
                     <td class="cell-strong">
                         <a th:href="@{/admin/reports(branchId=${b.branchId}, from=${from}, to=${to})}"
-                           class="text-primary hover:underline" th:text="${b.branchName}">Branch</a>
+                           class="text-primary hover:underline" th:text="${b.branchName}">Chi nhánh</a>
                     </td>
                     <td th:switch="${b.status}">
-                        <span th:case="'OPEN'" class="badge badge-success">Open</span>
-                        <span th:case="'TEMPORARILY_CLOSED'" class="badge badge-warning">Paused</span>
-                        <span th:case="*" class="badge badge-danger">Closed</span>
+                        <span th:case="'OPEN'" class="badge badge-success">Đang mở</span>
+                        <span th:case="'TEMPORARILY_CLOSED'" class="badge badge-warning">Tạm ngưng</span>
+                        <span th:case="*" class="badge badge-danger">Đã đóng cửa</span>
                     </td>
                     <td class="text-right font-mono" th:text="${b.orders}">0</td>
                     <td class="text-right font-mono" th:text="${b.completedOrders}">0</td>
@@ -226,7 +226,7 @@
                     data: {
                         labels: dailyLabels,
                         datasets: [{
-                            label: 'Net Revenue (VND)',
+                            label: 'Doanh thu thuần (VND)',
                             data: dailyRevenue,
                             backgroundColor: 'rgba(26, 92, 56, 0.82)',
                             borderColor: '#1A5C38',
@@ -278,7 +278,7 @@
                     data: {
                         labels: slotLabels,
                         datasets: [{
-                            label: 'Orders',
+                            label: 'Đơn hàng',
                             data: slotCounts,
                             backgroundColor: 'rgba(79, 138, 91, 0.85)',
                             borderRadius: 6

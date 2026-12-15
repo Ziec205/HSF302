@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <!--/*
   Back-office pieces of the master page (V1): flash banner and the Admin / Manager / Staff sidebars.
   Pages do NOT include these directly - layouts/backoffice.html puts them around the page content.
@@ -14,23 +14,23 @@
     <div th:if="${success}" role="status" class="alert alert-success">
         <span class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-primary" aria-hidden="true">check_circle</span>
-            <span th:text="${success}">Saved.</span>
+            <span th:text="${success}">Đã lưu.</span>
         </span>
-        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Đóng</button>
     </div>
     <div th:if="${error}" role="alert" class="alert alert-error">
         <span class="flex items-center gap-2.5">
             <span class="material-symbols-outlined text-error" aria-hidden="true">error</span>
-            <span th:text="${error}">Something went wrong.</span>
+            <span th:text="${error}">Đã xảy ra lỗi.</span>
         </span>
-        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Đóng</button>
     </div>
     <div th:if="${info}" role="status" class="alert alert-info">
         <span class="flex items-center gap-2.5">
             <span class="material-symbols-outlined" aria-hidden="true">info</span>
-            <span th:text="${info}">Info.</span>
+            <span th:text="${info}">Thông báo.</span>
         </span>
-        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Dismiss</button>
+        <button type="button" class="alert-close" onclick="this.parentElement.remove()">Đóng</button>
     </div>
 </div>
 
@@ -40,7 +40,7 @@
    th:classappend="${isActive} ? 'active'" th:attr="aria-current=${isActive} ? 'page' : null"
    class="nav-link">
     <span class="material-symbols-outlined" aria-hidden="true" th:text="${icon}">dashboard</span>
-    <span th:text="${label}">Dashboard</span>
+    <span th:text="${label}">Tổng quan</span>
 </a>
 
 <!-- ================= Brand block on top of a sidebar ================= -->
@@ -50,7 +50,7 @@
     </span>
     <span class="flex flex-col min-w-0">
         <span class="font-headline text-headline-sm text-primary leading-tight">Morning Leaf</span>
-        <span class="font-label text-label-sm text-on-surface-variant truncate" th:text="${subtitle}">Admin Console</span>
+        <span class="font-label text-label-sm text-on-surface-variant truncate" th:text="${subtitle}">Quản trị hệ thống</span>
     </span>
 </a>
 
@@ -66,7 +66,7 @@
     </a>
     <form th:action="@{/logout}" method="post">
         <button type="submit" class="nav-link w-full hover:text-error">
-            <span class="material-symbols-outlined" aria-hidden="true">logout</span> Sign out
+            <span class="material-symbols-outlined" aria-hidden="true">logout</span> Đăng xuất
         </button>
     </form>
 </div>
@@ -74,19 +74,19 @@
 <!-- ================= Admin sidebar ================= -->
 <aside th:fragment="adminSidebar" class="sidebar">
     <div class="flex flex-col gap-gutter-lg">
-        <a th:replace="~{fragments/backoffice :: brand('/admin', 'Admin Console')}"></a>
-        <nav aria-label="Admin navigation" class="flex flex-col gap-1">
-            <a th:replace="~{fragments/backoffice :: navLink('/admin', 'dashboard', 'Dashboard', true)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/branches', 'storefront', 'Branches', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/accounts', 'group', 'Accounts', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/categories', 'category', 'Categories', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/dishes', 'bakery_dining', 'Dishes', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/ingredients', 'kitchen', 'Ingredients', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/vouchers', 'confirmation_number', 'Vouchers', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/voucher-campaigns', 'campaign', 'Campaigns', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/reports', 'bar_chart', 'Reports', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/finance', 'account_balance_wallet', 'Finance', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/admin/settings', 'settings', 'Settings', false)}"></a>
+        <a th:replace="~{fragments/backoffice :: brand('/admin', 'Quản trị hệ thống')}"></a>
+        <nav aria-label="Điều hướng quản trị" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/admin', 'dashboard', 'Tổng quan', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/branches', 'storefront', 'Chi nhánh', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/accounts', 'group', 'Tài khoản', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/categories', 'category', 'Danh mục', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/dishes', 'bakery_dining', 'Món ăn', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/ingredients', 'kitchen', 'Nguyên liệu', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/vouchers', 'confirmation_number', 'Mã giảm giá', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/voucher-campaigns', 'campaign', 'Chiến dịch', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/reports', 'bar_chart', 'Báo cáo', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/finance', 'account_balance_wallet', 'Tài chính', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/admin/settings', 'settings', 'Cài đặt', false)}"></a>
         </nav>
     </div>
     <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>
@@ -95,16 +95,16 @@
 <!-- ================= Manager sidebar ================= -->
 <aside th:fragment="managerSidebar" class="sidebar">
     <div class="flex flex-col gap-gutter-lg">
-        <a th:replace="~{fragments/backoffice :: brand('/manager', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Branch Manager')}"></a>
-        <nav aria-label="Manager navigation" class="flex flex-col gap-1">
-            <a th:replace="~{fragments/backoffice :: navLink('/manager', 'dashboard', 'Dashboard', true)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/staff', 'badge', 'Staff', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/flagged', 'flag', 'Flagged Customers', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/menu', 'restaurant_menu', 'Menu', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/combos', 'bento', 'Combos', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/slots', 'schedule', 'Pickup Slots', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/bulk', 'inventory_2', 'Bulk Orders', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/manager/reports', 'bar_chart', 'Reports', false)}"></a>
+        <a th:replace="~{fragments/backoffice :: brand('/manager', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Quản lý chi nhánh')}"></a>
+        <nav aria-label="Điều hướng quản lý" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/manager', 'dashboard', 'Tổng quan', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/staff', 'badge', 'Nhân viên', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/flagged', 'flag', 'Khách hàng bị đánh dấu', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/menu', 'restaurant_menu', 'Thực đơn', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/combos', 'bento', 'Combo', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/slots', 'schedule', 'Khung giờ nhận hàng', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/bulk', 'inventory_2', 'Đơn hàng số lượng lớn', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/manager/reports', 'bar_chart', 'Báo cáo', false)}"></a>
         </nav>
     </div>
     <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>
@@ -113,11 +113,11 @@
 <!-- ================= Staff sidebar ================= -->
 <aside th:fragment="staffSidebar" class="sidebar">
     <div class="flex flex-col gap-gutter-lg">
-        <a th:replace="~{fragments/backoffice :: brand('/staff', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Staff')}"></a>
-        <nav aria-label="Staff navigation" class="flex flex-col gap-1">
-            <a th:replace="~{fragments/backoffice :: navLink('/staff', 'receipt_long', 'Order Queue', true)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/staff/menu', 'no_meals', 'Sold Out', false)}"></a>
-            <a th:replace="~{fragments/backoffice :: navLink('/staff/refunds', 'currency_exchange', 'Refunds', false)}"></a>
+        <a th:replace="~{fragments/backoffice :: brand('/staff', ${currentUser.branch != null} ? ${currentUser.branch.branchName} : 'Nhân viên')}"></a>
+        <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-1">
+            <a th:replace="~{fragments/backoffice :: navLink('/staff', 'receipt_long', 'Hàng chờ đơn', true)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/staff/menu', 'no_meals', 'Hết món', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/staff/refunds', 'currency_exchange', 'Hoàn tiền', false)}"></a>
         </nav>
     </div>
     <div th:replace="~{fragments/backoffice :: sidebarUser}"></div>

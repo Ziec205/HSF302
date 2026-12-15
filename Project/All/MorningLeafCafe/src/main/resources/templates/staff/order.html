@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title th:text="'Order ' + ${order.code}">Staff – Order Detail</title>
+    <title th:text="'Đơn hàng ' + ${order.code}">Nhân viên – Chi tiết đơn hàng</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -17,19 +17,19 @@
                 <span class="badge"
                       th:classappend="${order.fullyPaid} ? 'badge-primary' : 'badge-warning'"
                       th:text="${order.paymentStatus}">UNPAID</span>
-                <span th:if="${order.late}" class="badge badge-danger">LATE</span>
-                <span th:if="${order.preOrder}" class="badge badge-lime">Pre-order</span>
-                <span th:if="${order.recurring}" class="badge badge-primary">Recurring</span>
-                <span th:if="${order.bulk}" class="badge badge-warning">Bulk</span>
-                <span th:if="${order.delivery}" class="badge badge-primary">Delivery</span>
+                <span th:if="${order.late}" class="badge badge-danger">TRỄ GIỜ</span>
+                <span th:if="${order.preOrder}" class="badge badge-lime">Đặt trước</span>
+                <span th:if="${order.recurring}" class="badge badge-primary">Định kỳ</span>
+                <span th:if="${order.bulk}" class="badge badge-warning">Số lượng lớn</span>
+                <span th:if="${order.delivery}" class="badge badge-primary">Giao hàng</span>
             </div>
             <p class="page-subtitle">
-                <span th:text="${order.delivery} ? 'Delivery' : 'Pickup'">Pickup</span> <span class="font-mono" th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}">date</span>
-                &bull; Slot <span class="font-mono" th:text="${order.slotTimeRange}">07:30 – 08:00</span>
+                <span th:text="${order.delivery} ? 'Giao hàng' : 'Nhận tại quán'">Nhận tại quán</span> <span class="font-mono" th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')}">date</span>
+                &bull; Khung giờ <span class="font-mono" th:text="${order.slotTimeRange}">07:30 – 08:00</span>
                 &bull; <span th:text="${order.branchName}">Branch</span>
             </p>
         </div>
-        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Back to Queue</a>
+        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Quay lại hàng đợi</a>
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -37,21 +37,21 @@
         <div class="lg:col-span-7 flex flex-col gap-gutter-lg">
             <!-- Customer & Note -->
             <article class="card p-5 flex flex-col gap-3">
-                <h2 class="font-headline text-headline-sm text-on-surface">Customer &amp; Notes</h2>
+                <h2 class="font-headline text-headline-sm text-on-surface">Khách hàng &amp; Ghi chú</h2>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-body-md">
                     <div>
-                        <span class="text-on-surface-variant">Customer:</span>
+                        <span class="text-on-surface-variant">Khách hàng:</span>
                         <strong class="ml-1 text-on-surface" th:text="${order.customerName}">Name</strong>
                     </div>
                     <div>
-                        <span class="text-on-surface-variant">Phone:</span>
+                        <span class="text-on-surface-variant">Số điện thoại:</span>
                         <strong class="ml-1 font-mono text-on-surface" th:text="${order.customerPhone}">090...</strong>
                     </div>
                 </div>
                 <!-- Delivery: the recipient may be someone other than the buyer -->
                 <div th:if="${order.delivery}" class="rounded border border-primary bg-primary-container/40 p-3 flex flex-col gap-1 text-body-md">
                     <span class="font-label text-label-md text-on-surface-variant flex items-center gap-1">
-                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span> Deliver to
+                        <span class="material-symbols-outlined text-[18px]" aria-hidden="true">local_shipping</span> Giao đến
                     </span>
                     <span>
                         <strong th:text="${order.recipientName}">Recipient</strong> ·
@@ -59,38 +59,38 @@
                     </span>
                     <span th:text="${order.deliveryAddress}">Address</span>
                     <span class="text-label-md text-on-surface-variant">
-                        <span th:text="${order.deliveryDistanceKm} + ' km from the branch'">2.3 km</span> ·
-                        fee <span th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span> ·
+                        <span th:text="'Cách chi nhánh ' + ${order.deliveryDistanceKm} + ' km'">2.3 km</span> ·
+                        phí giao hàng <span th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span> ·
                         <a th:if="${order.deliveryMapUrl != null}" th:href="${order.deliveryMapUrl}" target="_blank" rel="noopener"
-                           class="text-primary hover:underline">Open in Google Maps</a>
+                           class="text-primary hover:underline">Mở trên Google Maps</a>
                     </span>
                     <span th:if="${order.outForDeliveryAt != null}" class="text-label-md text-on-surface-variant"
-                          th:text="'Left the branch at ' + ${#temporals.format(order.outForDeliveryAt, 'HH:mm dd/MM')}">Left at</span>
+                          th:text="'Rời chi nhánh lúc ' + ${#temporals.format(order.outForDeliveryAt, 'HH:mm dd/MM')}">Rời chi nhánh lúc</span>
                     <span th:if="${order.deliveredAt != null}" class="text-label-md text-primary"
-                          th:text="'Delivered at ' + ${#temporals.format(order.deliveredAt, 'HH:mm dd/MM')}">Delivered at</span>
+                          th:text="'Đã giao lúc ' + ${#temporals.format(order.deliveredAt, 'HH:mm dd/MM')}">Đã giao lúc</span>
                 </div>
                 <div th:if="${order.note != null and !#strings.isEmpty(order.note)}"
                      class="rounded bg-surface-container-low border border-outline-variant p-3 text-body-md text-on-surface">
-                    <span class="font-label text-label-md text-on-surface-variant">Customer Note: </span>
+                    <span class="font-label text-label-md text-on-surface-variant">Ghi chú của khách: </span>
                     <span th:text="${order.note}">Less ice</span>
                 </div>
                 <div th:if="${order.statusReason != null and !#strings.isEmpty(order.statusReason)}"
                      class="rounded bg-error-container/50 border border-error/30 p-3 text-body-md text-on-error-container">
-                    <span class="font-label text-label-md">Reason: </span>
+                    <span class="font-label text-label-md">Lý do: </span>
                     <span th:text="${order.statusReason}">Reason</span>
                 </div>
             </article>
 
             <!-- Items -->
             <article class="card p-5 flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface" th:text="'Order Items (' + ${order.totalQuantity} + ')'">Order Items</h2>
+                <h2 class="font-headline text-headline-sm text-on-surface" th:text="'Món trong đơn (' + ${order.totalQuantity} + ')'">Món trong đơn</h2>
                 <table class="data-table">
                     <thead>
                     <tr>
-                        <th>Item</th>
-                        <th class="text-right">Qty</th>
-                        <th class="text-right">Unit Price</th>
-                        <th class="text-right">Total</th>
+                        <th>Món</th>
+                        <th class="text-right">SL</th>
+                        <th class="text-right">Đơn giá</th>
+                        <th class="text-right">Thành tiền</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -108,27 +108,27 @@
 
                 <div class="pt-3 border-t border-outline-variant flex flex-col gap-1.5 text-body-md">
                     <div class="flex justify-between">
-                        <span class="text-on-surface-variant">Subtotal</span>
+                        <span class="text-on-surface-variant">Tạm tính</span>
                         <span class="font-mono" th:text="${@fmt.vnd(order.subTotal)}">0 ₫</span>
                     </div>
                     <div th:if="${order.preOrderDiscount != null and order.preOrderDiscount.signum() > 0}" class="flex justify-between text-primary">
-                        <span>Pre-order Discount</span>
+                        <span>Giảm giá đặt trước</span>
                         <span class="font-mono" th:text="'-' + ${@fmt.vnd(order.preOrderDiscount)}">0 ₫</span>
                     </div>
                     <div th:if="${order.voucherDiscount != null and order.voucherDiscount.signum() > 0}" class="flex justify-between text-primary">
-                        <span th:text="'Voucher (' + ${order.voucherCode} + ')'">Voucher</span>
+                        <span th:text="'Mã giảm giá (' + ${order.voucherCode} + ')'">Mã giảm giá</span>
                         <span class="font-mono" th:text="'-' + ${@fmt.vnd(order.voucherDiscount)}">0 ₫</span>
                     </div>
                     <div class="flex justify-between font-title text-title-md text-on-surface pt-2 border-t border-outline-variant">
-                        <span>Total</span>
+                        <span>Tổng cộng</span>
                         <span class="font-mono text-primary" th:text="${@fmt.vnd(order.totalAmount)}">0 ₫</span>
                     </div>
                     <div class="flex justify-between text-body-md">
-                        <span class="text-on-surface-variant">Paid</span>
+                        <span class="text-on-surface-variant">Đã thanh toán</span>
                         <span class="font-mono text-primary" th:text="${@fmt.vnd(order.paidAmount)}">0 ₫</span>
                     </div>
                     <div class="flex justify-between text-body-md font-semibold">
-                        <span class="text-on-surface-variant">Remaining</span>
+                        <span class="text-on-surface-variant">Còn lại</span>
                         <span class="font-mono" th:classappend="${order.remainingAmount.signum() > 0} ? 'text-warning' : 'text-primary'"
                               th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>
                     </div>
@@ -137,9 +137,9 @@
 
             <!-- Payment History & Transfer Verification -->
             <article class="card p-5 flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface">Payments</h2>
+                <h2 class="font-headline text-headline-sm text-on-surface">Thanh toán</h2>
                 <p th:if="${#lists.isEmpty(order.payments)}" class="text-body-md text-on-surface-variant">
-                    No payments recorded yet.
+                    Chưa có thanh toán nào được ghi nhận.
                 </p>
                 <div th:each="p : ${order.payments}"
                      class="rounded bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-2">
@@ -155,7 +155,7 @@
                     </div>
                     <div class="text-label-md text-on-surface-variant flex flex-wrap gap-3">
                         <span th:if="${p.transactionCode != null and !#strings.isEmpty(p.transactionCode)}">
-                            Ref: <strong class="font-mono text-on-surface" th:text="${p.transactionCode}">TX123</strong>
+                            Mã GD: <strong class="font-mono text-on-surface" th:text="${p.transactionCode}">TX123</strong>
                         </span>
                         <span th:if="${p.note != null and !#strings.isEmpty(p.note)}" th:text="${p.note}">Note</span>
                     </div>
@@ -164,16 +164,16 @@
                     <div th:if="${p.pendingTransfer}" class="pt-2 border-t border-outline-variant flex flex-wrap items-center gap-2">
                         <form th:action="@{/staff/payments/{pid}/confirm(pid=${p.paymentId})}" method="post">
                             <input type="hidden" name="orderId" th:value="${order.orderId}"/>
-                            <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md">Verify Transfer</button>
+                            <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md">Xác nhận chuyển khoản</button>
                         </form>
                         <form th:action="@{/staff/payments/{pid}/reject(pid=${p.paymentId})}" method="post"
                               data-reason-form class="flex items-center gap-2 flex-1">
                             <input type="hidden" name="orderId" th:value="${order.orderId}"/>
-                            <input type="text" name="reason" required placeholder="Reject transfer reason..."
+                            <input type="text" name="reason" required placeholder="Lý do từ chối chuyển khoản..."
                                    data-reason-input
                                    class="flex-1 rounded border border-outline-variant bg-surface px-3 py-1.5 text-label-md"/>
                             <button type="submit" disabled data-reason-submit
-                                    class="btn btn-secondary text-error py-1.5 px-3 text-label-md disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
+                                    class="btn btn-secondary text-error py-1.5 px-3 text-label-md disabled:opacity-40 disabled:cursor-not-allowed">Từ chối</button>
                         </form>
                     </div>
                 </div>
@@ -184,10 +184,10 @@
         <div class="lg:col-span-5 flex flex-col gap-gutter-lg">
             <!-- Status Workflow -->
             <article class="card p-5 flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface">Order Status Actions</h2>
+                <h2 class="font-headline text-headline-sm text-on-surface">Thao tác trạng thái đơn</h2>
 
                 <div th:if="${order.terminal}" class="text-body-md text-on-surface-variant">
-                    This order is in final status (<strong th:text="${order.status}">COMPLETED</strong>).
+                    Đơn hàng này đã ở trạng thái cuối (<strong th:text="${order.status}">COMPLETED</strong>).
                 </div>
 
                 <div th:if="${!order.terminal}" class="flex flex-col gap-3">
@@ -196,52 +196,52 @@
                         <form th:if="${order.status.name() == 'PENDING'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="CONFIRMED"/>
-                            <button type="submit" class="btn btn-primary">Confirm Order</button>
+                            <button type="submit" class="btn btn-primary">Xác nhận đơn</button>
                         </form>
                         <form th:if="${order.status.name() == 'CONFIRMED'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="PREPARING"/>
-                            <button type="submit" class="btn btn-primary">Start Preparing</button>
+                            <button type="submit" class="btn btn-primary">Bắt đầu pha chế</button>
                         </form>
                         <form th:if="${order.status.name() == 'PREPARING'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="READY"/>
-                            <button type="submit" class="btn btn-primary">Mark Ready</button>
+                            <button type="submit" class="btn btn-primary">Đánh dấu sẵn sàng</button>
                         </form>
                         <form th:if="${order.status.name() == 'READY' and order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="OUT_FOR_DELIVERY"/>
                             <button type="submit" th:disabled="${!order.fullyPaid}"
-                                    th:title="${order.fullyPaid ? 'The shipper leaves with the order' : 'The order must be fully paid first'}"
+                                    th:title="${order.fullyPaid ? 'Shipper bắt đầu đi giao đơn hàng' : 'Đơn hàng cần được thanh toán đủ trước'}"
                                     class="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
-                                Start Delivery
+                                Bắt đầu giao hàng
                             </button>
                         </form>
                         <form th:if="${order.status.name() == 'OUT_FOR_DELIVERY'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="DELIVERED"/>
-                            <button type="submit" class="btn btn-primary">Delivered</button>
+                            <button type="submit" class="btn btn-primary">Đã giao hàng</button>
                         </form>
                         <form th:if="${order.status.name() == 'READY' and !order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="COMPLETED"/>
                             <button type="submit" th:disabled="${!order.fullyPaid}"
-                                    th:title="${order.fullyPaid ? 'Complete order' : 'Collect full payment before completing'}"
+                                    th:title="${order.fullyPaid ? 'Hoàn tất đơn hàng' : 'Thu đủ tiền trước khi hoàn tất đơn'}"
                                     class="btn btn-primary disabled:opacity-40 disabled:cursor-not-allowed">
-                                Mark Completed
+                                Hoàn tất đơn
                             </button>
                         </form>
                         <form th:if="${order.status.name() == 'READY' and !order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="NO_SHOW"/>
-                            <button type="submit" class="btn btn-secondary text-error">Mark No-Show</button>
+                            <button type="submit" class="btn btn-secondary text-error">Đánh dấu khách không đến</button>
                         </form>
                     </div>
 
                     <p th:if="${order.status.name() == 'READY' and !order.fullyPaid}"
                        class="text-label-md text-warning">
-                        Collect the remaining balance (<span class="font-mono" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>)
-                        before <span th:text="${order.delivery} ? 'starting the delivery' : 'marking this order as Completed'">marking this order as Completed</span>.
+                        Thu số tiền còn lại (<span class="font-mono" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</span>)
+                        trước khi <span th:text="${order.delivery} ? 'bắt đầu giao hàng' : 'đánh dấu đơn này là Hoàn tất'">đánh dấu đơn này là Hoàn tất</span>.
                     </p>
 
                     <!-- Delivery failed: a reason category (decides the refund) and a description are required -->
@@ -249,19 +249,19 @@
                           th:action="@{/staff/orders/{id}/delivery-failed(id=${order.orderId})}" method="post"
                           data-reason-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
-                        <label for="failReason" class="font-label text-label-md text-error">Delivery Failed (reason required)</label>
+                        <label for="failReason" class="font-label text-label-md text-error">Giao hàng thất bại (bắt buộc nhập lý do)</label>
                         <select id="failReason" name="failReason" required
                                 class="rounded border border-outline-variant px-3 py-2 text-body-md">
-                            <option value="" disabled selected>Why did the delivery fail?</option>
+                            <option value="" disabled selected>Vì sao giao hàng thất bại?</option>
                             <option th:each="r : ${failReasons}" th:value="${r.name()}"
-                                    th:text="${r.label} + (${r.storeFault} ? ' — full refund + voucher' : ' — refund food, keep delivery fee')">Reason</option>
+                                    th:text="${r.label} + (${r.storeFault} ? ' — hoàn tiền 100% + voucher' : ' — hoàn tiền món, giữ phí giao hàng')">Lý do</option>
                         </select>
                         <div class="flex gap-2">
-                            <input type="text" name="detail" required maxlength="400" placeholder="What happened? e.g. called 3 times, no answer"
+                            <input type="text" name="detail" required maxlength="400" placeholder="Chuyện gì đã xảy ra? VD: gọi 3 lần không nghe máy"
                                    data-reason-input
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
                             <button type="submit" disabled data-reason-submit
-                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Delivery Failed</button>
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Giao hàng thất bại</button>
                         </div>
                     </form>
 
@@ -272,19 +272,19 @@
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
                         <input type="hidden" name="target" value="REJECTED"/>
                         <label for="rejectReasonCode" class="font-label text-label-md text-on-surface">
-                            Reject Order (Refund + Compensation Voucher except Nghi đơn ảo)
+                            Từ chối đơn (Hoàn tiền + Voucher đền bù trừ Nghi đơn ảo)
                         </label>
                         <select id="rejectReasonCode" name="rejectReasonCode" required data-reject-select
                                 class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                            <option value="">-- Select rejection reason --</option>
+                            <option value="">-- Chọn lý do từ chối --</option>
                             <option th:each="r : ${rejectReasons}" th:value="${r}" th:text="${r.label}">Hết nguyên liệu</option>
                         </select>
                         <div class="flex gap-2">
                             <input type="text" name="reason" data-reject-note
-                                   placeholder="Additional note (required if Khác)..."
+                                   placeholder="Ghi chú thêm (bắt buộc nếu chọn Khác)..."
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
                             <button type="submit" disabled data-reject-submit
-                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Reject</button>
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Từ chối</button>
                         </div>
                     </form>
 
@@ -293,13 +293,13 @@
                           th:action="@{/staff/orders/{id}/cancel-store(id=${order.orderId})}" method="post"
                           data-reason-form
                           class="pt-3 border-t border-outline-variant flex flex-col gap-2">
-                        <label class="font-label text-label-md text-error">Cancel by Store (Full Refund + Voucher)</label>
+                        <label class="font-label text-label-md text-error">Cửa hàng hủy đơn (Hoàn tiền 100% + Voucher)</label>
                         <div class="flex gap-2">
-                            <input type="text" name="reason" required placeholder="e.g. Ingredient out of stock..."
+                            <input type="text" name="reason" required placeholder="VD: Hết nguyên liệu..."
                                    data-reason-input
                                    class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
                             <button type="submit" disabled data-reason-submit
-                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Cancel Store</button>
+                                    class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">Hủy đơn (Cửa hàng)</button>
                         </div>
                     </form>
                 </div>
@@ -308,25 +308,25 @@
             <!-- Collect Payment at Counter -->
             <article th:if="${!order.terminal and !order.fullyPaid and order.remainingAmount.signum() > 0}"
                      class="card p-5 flex flex-col gap-4">
-                <h2 class="font-headline text-headline-sm text-on-surface">Collect Payment at Counter</h2>
+                <h2 class="font-headline text-headline-sm text-on-surface">Thu tiền tại quầy</h2>
                 <p class="text-body-md text-on-surface-variant">
-                    Remaining due: <strong class="font-mono text-primary" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</strong>
+                    Số tiền còn lại cần thu: <strong class="font-mono text-primary" th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</strong>
                 </p>
                 <form th:action="@{/staff/orders/{id}/collect(id=${order.orderId})}" method="post" class="flex flex-col gap-3">
                     <div>
-                        <label for="collectMethod" class="block font-label text-label-md text-on-surface mb-1">Method</label>
+                        <label for="collectMethod" class="block font-label text-label-md text-on-surface mb-1">Phương thức</label>
                         <select id="collectMethod" name="method"
                                 class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
                             <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${m}">CASH</option>
                         </select>
                     </div>
                     <div>
-                        <label for="txCode" class="block font-label text-label-md text-on-surface mb-1">Transfer Code (optional for CASH)</label>
-                        <input id="txCode" name="transactionCode" type="text" maxlength="50" placeholder="e.g. VCB123456"
+                        <label for="txCode" class="block font-label text-label-md text-on-surface mb-1">Mã giao dịch chuyển khoản (không bắt buộc với tiền mặt)</label>
+                        <input id="txCode" name="transactionCode" type="text" maxlength="50" placeholder="VD: VCB123456"
                                class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
                     </div>
                     <button type="submit" class="btn btn-primary w-full justify-center">
-                        <span class="material-symbols-outlined" aria-hidden="true">payments</span> Collect Remaining Balance
+                        <span class="material-symbols-outlined" aria-hidden="true">payments</span> Thu số tiền còn lại
                     </button>
                 </form>
             </article>

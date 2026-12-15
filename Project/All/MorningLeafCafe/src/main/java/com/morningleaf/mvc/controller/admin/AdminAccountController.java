@@ -7,6 +7,7 @@ import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AccountService;
 import jakarta.validation.Valid;
 import java.security.Principal;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -30,12 +31,14 @@ public class AdminAccountController {
     }
 
     @GetMapping
-    public String list(@RequestParam(required = false) Role role, @RequestParam(required = false) String q, Model model) {
+    public String list(@RequestParam(required = false) Role role, @RequestParam(required = false) String q,
+                       Principal principal, Model model) {
         model.addAttribute("accounts", accountService.search(role, q));
         model.addAttribute("roles", Role.values());
         model.addAttribute("selectedRole", role);
         model.addAttribute("q", q);
         model.addAttribute("branches", accountService.findActiveBranches());
+        model.addAttribute("currentUsername", principal != null ? principal.getName() : "");
         return "admin/accounts";
     }
 
@@ -67,25 +70,70 @@ public class AdminAccountController {
         return "admin/account-form";
     }
 
+    @PostMapping("/{id}/update")
+    public String update(@PathVariable Integer id,
+                         @RequestParam String fullName,
+                         @RequestParam String email,
+                         @RequestParam(required = false) String phone,
+                         @RequestParam(required = false) String address,
+                         @RequestParam(required = false) String newPassword,
+                         Principal principal, RedirectAttributes ra) {
+        try {
+            Account updated = accountService.adminUpdateAccount(
+                    accountService.getByUsername(principal.getName()),
+                    id, fullName, email, phone, address, newPassword);
+            ra.addFlashAttribute("success", "Đã cập nhật thông tin tài khoản " + updated.getFullName());
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/accounts";
+    }
+
     @PostMapping("/{id}/lock")
     public String lock(@PathVariable Integer id, Principal principal, RedirectAttributes ra) {
-        accountService.setLocked(accountService.getByUsername(principal.getName()), id, true);
-        ra.addFlashAttribute("success", accountService.getById(id).getFullName() + " has been locked");
+        try {
+            accountService.setLocked(accountService.getByUsername(principal.getName()), id, true);
+            ra.addFlashAttribute("success", "Đã khóa tài khoản " + accountService.getById(id).getFullName());
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
         return "redirect:/admin/accounts";
     }
 
     @PostMapping("/{id}/unlock")
     public String unlock(@PathVariable Integer id, Principal principal, RedirectAttributes ra) {
-        accountService.setLocked(accountService.getByUsername(principal.getName()), id, false);
-        ra.addFlashAttribute("success", accountService.getById(id).getFullName() + " has been unlocked");
+        try {
+            accountService.setLocked(accountService.getByUsername(principal.getName()), id, false);
+            ra.addFlashAttribute("success", "Đã mở khóa tài khoản " + accountService.getById(id).getFullName());
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/accounts";
+    }
+
+    @PostMapping("/{id}/delete")
+    public String delete(@PathVariable Integer id, Principal principal, RedirectAttributes ra) {
+        try {
+            String name = accountService.getById(id).getFullName();
+            accountService.deleteAccount(accountService.getByUsername(principal.getName()), id);
+            ra.addFlashAttribute("success", "Đã xóa tài khoản " + name);
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        } catch (DataIntegrityViolationException ex) {
+            ra.addFlashAttribute("error", "Không thể xóa tài khoản này vì đã có dữ liệu đơn hàng hoặc giao dịch liên quan. Vui lòng dùng chức năng Khóa tài khoản.");
+        }
         return "redirect:/admin/accounts";
     }
 
     @PostMapping("/{id}/transfer")
     public String transfer(@PathVariable Integer id, @RequestParam Integer branchId, Principal principal, RedirectAttributes ra) {
-        accountService.transferStaff(accountService.getByUsername(principal.getName()), id, branchId);
-        Account staff = accountService.getById(id);
-        ra.addFlashAttribute("success", staff.getFullName() + " now works at " + staff.getBranch().getBranchName());
+        try {
+            accountService.transferStaff(accountService.getByUsername(principal.getName()), id, branchId);
+            Account staff = accountService.getById(id);
+            ra.addFlashAttribute("success", "Đã điều chuyển " + staff.getFullName() + " sang chi nhánh " + staff.getBranch().getBranchName());
+        } catch (BusinessException ex) {
+            ra.addFlashAttribute("error", ex.getMessage());
+        }
         return "redirect:/admin/accounts?role=STAFF";
     }
 }

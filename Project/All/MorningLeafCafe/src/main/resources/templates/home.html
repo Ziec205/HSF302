@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/customer}">
 
 <head>
-    <title>Homepage</title>
+    <title>Trang chủ</title>
 </head>
 
 <body>
@@ -17,40 +17,38 @@
                         <span role="status"
                             class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label">
                             <span class="material-symbols-outlined text-label-md" aria-hidden="true">wb_sunny</span>
-                            <span th:if="${openCount == 0}" class="text-label-md">No branch is taking orders right
-                                now</span>
-                            <span th:if="${openCount == 1}" class="text-label-md">Open at 1 Morning Branch</span>
+                            <span th:if="${openCount == 0}" class="text-label-md">Hiện không có chi nhánh nào đang nhận đơn</span>
+                            <span th:if="${openCount == 1}" class="text-label-md">Đang mở tại 1 chi nhánh buổi sáng</span>
                             <span th:if="${openCount > 1}" class="text-label-md"
-                                th:text="'Open Across ' + ${openCount} + ' Morning Branches'">Open Across 3 Morning
-                                Branches</span>
+                                th:text="'Đang mở tại ' + ${openCount} + ' chi nhánh buổi sáng'">Đang mở tại 3 chi nhánh buổi sáng</span>
                         </span>
                     </div>
 
                     <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-                        Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
+                        Cà phê sáng tươi mới &amp; bữa sáng nóng hổi, sẵn sàng khi bạn đến
                     </h1>
 
                     <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
-                        Pick your nearest Morning Leaf Branch, choose your Pickup Slot for fresh-baked combos or
-                        signature drinks, and pay in seconds with instant QR Payment.
+                        Chọn chi nhánh Morning Leaf Cafe gần bạn nhất, chọn khung giờ nhận cho các combo mới nướng hoặc
+                        đồ uống đặc trưng, và thanh toán trong vài giây qua mã QR tức thì.
                     </p>
 
                     <div class="flex flex-wrap items-center gap-gutter-md pt-1">
                         <a th:href="@{/menu}"
                             class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
-                            <span class="text-label-lg">Browse Menu</span>
+                            <span class="text-label-lg">Xem thực đơn</span>
                         </a>
 
                         <a th:href="@{/cart}"
                             class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
-                            <span class="text-label-lg">View Cart</span>
+                            <span class="text-label-lg">Xem giỏ hàng</span>
                         </a>
 
                         <a th:href="@{/orders}"
                             class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-full text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change">
-                            <span class="text-label-lg">Check Orders</span>
+                            <span class="text-label-lg">Kiểm tra đơn hàng</span>
                         </a>
                     </div>
                 </div>
@@ -61,7 +59,7 @@
                         <canvas id="scroll-scene" class="hidden w-full h-full" aria-hidden="true"></canvas>
                         <img id="scroll-scene-fallback"
                             src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
-                            alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
+                            alt="Bàn cà phê sáng tràn ngập ánh nắng với matcha latte đá, cà phê pour-over, bánh sừng bò giòn và bánh mì nướng bơ"
                             class="w-full h-72 md:h-96 object-cover">
                     </div>
                 </div>
@@ -71,15 +69,13 @@
         <!-- Quick Branch Selector: real branches, a click opens that branch's menu -->
         <section>
             <div class="mb-gutter-lg">
-                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Quick Branch
-                    Selector</h2>
-                <p class="font-body text-body-md text-on-surface-variant">Pick a branch to see its menu, today's
-                    portions and pickup slots.</p>
+                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Chọn nhanh chi nhánh</h2>
+                <p class="font-body text-body-md text-on-surface-variant">Chọn một chi nhánh để xem thực đơn, số lượng món hôm nay và các khung giờ nhận.</p>
             </div>
 
             <p th:if="${#lists.isEmpty(branches)}"
                 class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
-                No branches yet. Please check back soon.
+                Chưa có chi nhánh nào. Vui lòng quay lại sau.
             </p>
 
             <div th:unless="${#lists.isEmpty(branches)}"
@@ -92,7 +88,7 @@
                             <div>
                                 <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
                                     <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
-                                    Open for orders
+                                    Đang nhận đơn
                                 </span>
                                 <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning
                                     Leaf - District 1</h3>
@@ -108,8 +104,7 @@
                         class="bg-surface-container rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md h-full opacity-75">
                         <div>
                             <span
-                                class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-1">Temporarily
-                                closed</span>
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-1">Tạm đóng cửa</span>
                             <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning Leaf
                                 - District 3</h3>
                         </div>
@@ -124,15 +119,14 @@
         <section th:unless="${#lists.isEmpty(featured)}">
             <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
                 <div>
-                    <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Featured
-                        Morning Combos &amp; Drinks</h2>
+                    <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Combo sáng &amp; Đồ uống nổi bật</h2>
                     <p class="font-body text-body-md text-on-surface-variant"
-                        th:text="'Available today at ' + ${featuredBranch.branchName} + '.'">Available today at Morning
-                        Leaf - District 1.</p>
+                        th:text="'Phục vụ hôm nay tại ' + ${featuredBranch.branchName} + '.'">Phục vụ hôm nay tại Morning
+                        Leaf - Quận 1.</p>
                 </div>
                 <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
                     class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:text-forest-green">
-                    <span>View full branch menu</span>
+                    <span>Xem toàn bộ thực đơn chi nhánh</span>
                     <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
                 </a>
             </div>
@@ -154,7 +148,7 @@
                             <div>
                                 <span
                                     class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2"
-                                    th:text="${e.combo} ? 'Morning Combo' : ${e.categoryName}">Coffee</span>
+                                    th:text="${e.combo} ? 'Combo sáng' : ${e.categoryName}">Cà phê</span>
                                 <h3 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Sunrise Combo
                                 </h3>
                             </div>
@@ -162,11 +156,11 @@
                                 th:text="${@fmt.vnd(e.price)}">85.000 ₫</span>
                         </div>
                         <p class="font-body text-body-md text-on-surface-variant text-pretty"
-                            th:text="${e.description}">Description</p>
+                            th:text="${e.description}">Mô tả</p>
                     </div>
                     <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
-                        <span class="font-label text-label-md text-primary" th:text="${e.remaining} + ' left today'">60
-                            left today</span>
+                        <span class="font-label text-label-md text-primary" th:text="'Còn ' + ${e.remaining} + ' phần hôm nay'">Còn 60
+                            phần hôm nay</span>
                         <!-- Same POST as the menu's Add to cart; the cart checks everything again -->
                         <form th:action="@{/cart/add}" method="post">
                             <input type="hidden" name="branchId" th:value="${featuredBranch.branchId}">
@@ -175,7 +169,7 @@
                             <input type="hidden" name="quantity" value="1">
                             <button type="submit"
                                 class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
-                                <span class="text-label-lg">Add to cart</span>
+                                <span class="text-label-lg">Thêm vào giỏ</span>
                             </button>
                         </form>
                     </footer>

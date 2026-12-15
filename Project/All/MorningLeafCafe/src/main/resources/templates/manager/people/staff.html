@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Branch Staff</title>
+    <title>Quản lý – Nhân viên chi nhánh</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -10,35 +10,35 @@
     <header class="pb-4 border-b border-outline-variant">
         <th:block th:if="${branch != null}">
             <span th:classappend="${branch.open} ? 'badge-success' : 'badge-warning'" class="badge"
-                  th:text="(${branch.open} ? 'Open' : 'Closed') + ' • ' + ${branch.hoursLabel}">Open • 06:30 AM – 02:00 PM</span>
-            <h1 class="page-title mt-2" th:text="${branch.branchName}">Morning Leaf - District 1</h1>
+                  th:text="(${branch.open} ? 'Đang mở cửa' : 'Đã đóng cửa') + ' • ' + ${branch.hoursLabel}">Đang mở cửa • 06:30 – 14:00</span>
+            <h1 class="page-title mt-2" th:text="${branch.branchName}">Morning Leaf Cafe - Quận 1</h1>
         </th:block>
-        <h1 th:if="${branch == null}" class="page-title">Branch Staff</h1>
-        <p class="page-subtitle">Manage baristas and kitchen staff assigned to your branch.</p>
+        <h1 th:if="${branch == null}" class="page-title">Nhân viên chi nhánh</h1>
+        <p class="page-subtitle">Quản lý nhân viên pha chế và bếp được phân công tại chi nhánh của bạn.</p>
     </header>
 
-    <div th:if="${branch == null}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+    <div th:if="${branch == null}" class="alert alert-info">Bạn chưa được phân công vào chi nhánh nào. Vui lòng liên hệ Quản trị viên để được phân công.</div>
 
     <div th:if="${branch != null}" class="grid grid-cols-12 gap-gutter-md items-start">
         <!-- Left: branch staff table -->
         <section class="col-span-9 card overflow-hidden">
             <div class="card-header">
-                <h2 class="card-title" th:text="'Branch Staff (' + ${#lists.size(staffList)} + ')'">Branch Staff (4)</h2>
+                <h2 class="card-title" th:text="'Nhân viên chi nhánh (' + ${#lists.size(staffList)} + ')'">Nhân viên chi nhánh (4)</h2>
             </div>
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Full Name</th>
-                    <th>Username</th>
-                    <th>Phone</th>
+                    <th>Họ và tên</th>
+                    <th>Tên đăng nhập</th>
+                    <th>Số điện thoại</th>
                     <th>Email</th>
-                    <th>Status</th>
-                    <th class="text-right">Actions</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(staffList)}">
-                    <td colspan="6" class="table-empty">No staff yet. Add the first one on the right.</td>
+                    <td colspan="6" class="table-empty">Chưa có nhân viên nào. Hãy thêm nhân viên đầu tiên ở khung bên phải.</td>
                 </tr>
                 <tr th:each="s : ${staffList}">
                     <td class="cell-strong whitespace-nowrap" th:text="${s.fullName}">Khanh Pham</td>
@@ -46,13 +46,13 @@
                     <td class="cell-mono whitespace-nowrap" th:text="${s.phone}">0912550119</td>
                     <td class="truncate max-w-[160px]" th:text="${s.email}">khanh.pham@morningleaf.co</td>
                     <td>
-                        <span th:if="${!s.locked}" class="badge badge-success">Active</span>
-                        <span th:if="${s.locked}" class="badge badge-danger">Locked</span>
+                        <span th:if="${!s.locked}" class="badge badge-success">Đang hoạt động</span>
+                        <span th:if="${s.locked}" class="badge badge-danger">Đã khóa</span>
                     </td>
                     <td class="cell-actions">
                         <form th:action="@{/manager/staff/{id}/{op}(id=${s.accountId}, op=(${s.locked} ? 'unlock' : 'lock'))}" method="post">
                             <button type="submit" class="btn btn-sm" th:classappend="${s.locked} ? 'btn-secondary' : 'btn-danger'"
-                                    th:text="${s.locked} ? 'Unlock' : 'Lock'">Lock</button>
+                                    th:text="${s.locked} ? 'Mở khóa' : 'Khóa'">Khóa</button>
                         </form>
                     </td>
                 </tr>
@@ -62,34 +62,34 @@
 
         <!-- Right: add staff card -->
         <aside class="col-span-3 card-cream p-5 flex flex-col gap-gutter-md">
-            <h2 class="card-title">Add Staff</h2>
+            <h2 class="card-title">Thêm nhân viên</h2>
             <form th:action="@{/manager/staff}" th:object="${form}" method="post" novalidate class="flex flex-col gap-3">
                 <div>
-                    <label for="username" class="form-label">Username</label>
-                    <input id="username" type="text" th:field="*{username}" placeholder="e.g. tuan.barista" class="form-input font-mono" th:errorclass="is-invalid">
-                    <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="field-error">Username is required</span>
+                    <label for="username" class="form-label">Tên đăng nhập</label>
+                    <input id="username" type="text" th:field="*{username}" placeholder="VD: tuan.barista" class="form-input font-mono" th:errorclass="is-invalid">
+                    <span th:if="${#fields.hasErrors('username')}" th:errors="*{username}" class="field-error">Vui lòng nhập tên đăng nhập</span>
                 </div>
                 <div>
-                    <label for="password" class="form-label">Password</label>
-                    <input id="password" type="password" th:field="*{password}" placeholder="Temporary password" class="form-input" th:errorclass="is-invalid">
-                    <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error">Password is required</span>
+                    <label for="password" class="form-label">Mật khẩu</label>
+                    <input id="password" type="password" th:field="*{password}" placeholder="Mật khẩu tạm thời" class="form-input" th:errorclass="is-invalid">
+                    <span th:if="${#fields.hasErrors('password')}" th:errors="*{password}" class="field-error">Vui lòng nhập mật khẩu</span>
                 </div>
                 <div>
-                    <label for="fullName" class="form-label">Full Name</label>
-                    <input id="fullName" type="text" th:field="*{fullName}" placeholder="e.g. Tuan Ngo" class="form-input" th:errorclass="is-invalid">
-                    <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Full name is required</span>
+                    <label for="fullName" class="form-label">Họ và tên</label>
+                    <input id="fullName" type="text" th:field="*{fullName}" placeholder="VD: Ngô Tuấn" class="form-input" th:errorclass="is-invalid">
+                    <span th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}" class="field-error">Vui lòng nhập họ và tên</span>
                 </div>
                 <div>
                     <label for="email" class="form-label">Email</label>
                     <input id="email" type="email" th:field="*{email}" placeholder="tuan.ngo@morningleaf.vn" class="form-input" th:errorclass="is-invalid">
-                    <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="field-error">Email is not valid</span>
+                    <span th:if="${#fields.hasErrors('email')}" th:errors="*{email}" class="field-error">Email không hợp lệ</span>
                 </div>
                 <div>
-                    <label for="phone" class="form-label">Phone</label>
+                    <label for="phone" class="form-label">Số điện thoại</label>
                     <input id="phone" type="tel" th:field="*{phone}" placeholder="0905112889" class="form-input font-mono" th:errorclass="is-invalid">
-                    <span th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Phone is not valid</span>
+                    <span th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}" class="field-error">Số điện thoại không hợp lệ</span>
                 </div>
-                <button type="submit" class="btn btn-primary w-full mt-2">Create</button>
+                <button type="submit" class="btn btn-primary w-full mt-2">Tạo tài khoản</button>
             </form>
         </aside>
     </div>

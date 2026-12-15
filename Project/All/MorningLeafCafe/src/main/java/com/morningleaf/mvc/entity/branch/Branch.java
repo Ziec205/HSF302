@@ -18,6 +18,7 @@ import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
+import java.time.temporal.ChronoUnit;
 
 /** A cafe branch. Never hard-deleted: closing sets status CLOSED so history stays (BR27). */
 @Entity
@@ -83,6 +84,27 @@ public class Branch {
     /** Flat delivery fee added to every delivery order of this branch. */
     @Column(name = "delivery_fee", nullable = false, precision = 12, scale = 2)
     private BigDecimal deliveryFee = BigDecimal.valueOf(15000);
+
+    /** Grace period (in days) after closing a branch before staff accounts are permanently purged. */
+    public static final int RESTORE_WINDOW_DAYS = 7;
+
+    public boolean isRestorable() {
+        return status == BranchStatus.CLOSED
+                && closedAt != null
+                && LocalDateTime.now().isBefore(closedAt.plusDays(RESTORE_WINDOW_DAYS));
+    }
+
+    public LocalDateTime getPurgeAt() {
+        return closedAt != null ? closedAt.plusDays(RESTORE_WINDOW_DAYS) : null;
+    }
+
+    public long getDaysUntilPurge() {
+        if (!isRestorable()) {
+            return 0;
+        }
+        long hours = ChronoUnit.HOURS.between(LocalDateTime.now(), closedAt.plusDays(RESTORE_WINDOW_DAYS));
+        return Math.max(1, (hours + 23) / 24);
+    }
 
     public Integer getBranchId() {
         return branchId;

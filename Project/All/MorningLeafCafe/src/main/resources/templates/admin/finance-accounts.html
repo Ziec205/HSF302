@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Admin – Receiving Accounts</title>
+    <title>Quản trị – Tài khoản nhận tiền</title>
     <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
 </head>
 <body>
@@ -10,33 +10,33 @@
 
     <header>
         <a th:href="@{/admin/finance}" class="back-link">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Back to Finance
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Quay lại Tài chính
         </a>
-        <h1 class="page-title">Receiving Accounts</h1>
-        <p class="page-subtitle">QR payments land in the active bank account behind PayOS; cash paid at a counter goes to that branch's cash drawer. Every payment and refund is recorded against one of these accounts.</p>
+        <h1 class="page-title">Tài khoản nhận tiền</h1>
+        <p class="page-subtitle">Thanh toán QR được chuyển vào tài khoản ngân hàng đang hoạt động liên kết với PayOS; tiền mặt thu tại quầy được ghi vào ngăn kéo tiền mặt của chi nhánh đó. Mọi giao dịch thanh toán và hoàn tiền đều được ghi nhận vào một trong các tài khoản này.</p>
     </header>
 
-    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Receiving accounts" tabindex="0">
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Tài khoản nhận tiền" tabindex="0">
         <table class="data-table admin-list-table">
             <thead><tr>
-                <th scope="col">Name</th><th scope="col">Type</th><th scope="col">Bank</th><th scope="col">Account number</th>
-                <th scope="col">Holder / Branch</th><th scope="col">Status</th><th scope="col" class="text-right">Actions</th>
+                <th scope="col">Tên tài khoản</th><th scope="col">Loại</th><th scope="col">Ngân hàng</th><th scope="col">Số tài khoản</th>
+                <th scope="col">Chủ tài khoản / Chi nhánh</th><th scope="col">Trạng thái</th><th scope="col" class="text-right">Thao tác</th>
             </tr></thead>
             <tbody>
             <tr th:each="a : ${accounts}">
                 <td class="cell-strong" th:text="${a.accountName}">PayOS</td>
-                <td><span class="badge" th:classappend="${a.cash} ? 'badge-lime' : 'badge-primary'" th:text="${a.cash} ? 'Cash drawer' : 'Bank (QR)'">Bank</span></td>
+                <td><span class="badge" th:classappend="${a.cash} ? 'badge-lime' : 'badge-primary'" th:text="${a.cash} ? 'Ngăn kéo tiền mặt' : 'Ngân hàng (QR)'">Ngân hàng</span></td>
                 <td th:text="${a.bankName != null} ? ${a.bankName} : '—'">—</td>
                 <td class="cell-mono" th:text="${a.accountNumber != null} ? ${a.accountNumber} : '—'">—</td>
                 <td th:text="${a.cash} ? ${a.branch != null ? a.branch.branchName : '—'} : (${a.accountHolder != null} ? ${a.accountHolder} : '—')">—</td>
                 <td>
-                    <span th:if="${a.active}" class="badge badge-success">Active</span>
-                    <span th:unless="${a.active}" class="badge badge-outline">Off</span>
+                    <span th:if="${a.active}" class="badge badge-success">Đang hoạt động</span>
+                    <span th:unless="${a.active}" class="badge badge-outline">Tắt</span>
                 </td>
                 <td class="cell-actions"><div class="inline-flex items-center justify-end gap-2">
-                    <a th:href="@{/admin/finance/accounts(edit=${a.accountId})}" class="btn btn-secondary btn-sm">Edit</a>
+                    <a th:href="@{/admin/finance/accounts(edit=${a.accountId})}" class="btn btn-secondary btn-sm">Chỉnh sửa</a>
                     <form th:action="@{/admin/finance/accounts/{id}/toggle(id=${a.accountId})}" method="post">
-                        <button type="submit" class="btn btn-sm" th:classappend="${a.active} ? 'btn-danger' : 'btn-secondary'" th:text="${a.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                        <button type="submit" class="btn btn-sm" th:classappend="${a.active} ? 'btn-danger' : 'btn-secondary'" th:text="${a.active} ? 'Tắt' : 'Bật'">Tắt</button>
                     </form>
                 </div></td>
             </tr>
@@ -44,37 +44,37 @@
         </table>
     </div></section>
 
-    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Error</p>
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Lỗi</p>
 
     <form th:action="@{/admin/finance/accounts}" th:object="${form}" method="post" novalidate class="card card-body max-w-3xl flex flex-col gap-gutter-md">
-        <h2 class="card-title" th:text="${form.accountId == null} ? 'Add account' : 'Edit ' + ${form.accountName}">Add account</h2>
+        <h2 class="card-title" th:text="${form.accountId == null} ? 'Thêm tài khoản' : 'Chỉnh sửa ' + ${form.accountName}">Thêm tài khoản</h2>
         <input type="hidden" th:field="*{accountId}">
         <div class="grid grid-cols-2 gap-gutter-md">
-            <div><label for="accountType" class="form-label">Type</label>
+            <div><label for="accountType" class="form-label">Loại</label>
                 <select id="accountType" th:field="*{accountType}" class="form-select">
-                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name() == 'CASH'} ? 'Cash drawer (one per branch)' : 'Bank account (PayOS QR)'">Bank</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name() == 'CASH'} ? 'Ngăn kéo tiền mặt (mỗi chi nhánh một tài khoản)' : 'Tài khoản ngân hàng (PayOS QR)'">Ngân hàng</option>
                 </select></div>
-            <div><label for="accountName" class="form-label">Name</label>
+            <div><label for="accountName" class="form-label">Tên tài khoản</label>
                 <input id="accountName" type="text" th:field="*{accountName}" maxlength="100" class="form-input" th:errorclass="is-invalid">
                 <span th:if="${#fields.hasErrors('accountName')}" th:errors="*{accountName}" class="field-error"></span></div>
         </div>
         <div class="grid grid-cols-3 gap-gutter-md">
-            <div><label for="bankName" class="form-label">Bank (bank account)</label>
-                <input id="bankName" type="text" th:field="*{bankName}" maxlength="100" class="form-input" placeholder="e.g. Vietcombank"></div>
-            <div><label for="accountNumber" class="form-label">Account number</label>
+            <div><label for="bankName" class="form-label">Ngân hàng (tài khoản ngân hàng)</label>
+                <input id="bankName" type="text" th:field="*{bankName}" maxlength="100" class="form-input" placeholder="VD: Vietcombank"></div>
+            <div><label for="accountNumber" class="form-label">Số tài khoản</label>
                 <input id="accountNumber" type="text" inputmode="numeric" th:field="*{accountNumber}" class="form-input font-mono" th:errorclass="is-invalid">
                 <span th:if="${#fields.hasErrors('accountNumber')}" th:errors="*{accountNumber}" class="field-error"></span></div>
-            <div><label for="accountHolder" class="form-label">Account holder</label>
+            <div><label for="accountHolder" class="form-label">Chủ tài khoản</label>
                 <input id="accountHolder" type="text" th:field="*{accountHolder}" maxlength="100" class="form-input"></div>
         </div>
-        <div><label for="branchId" class="form-label">Branch (cash drawer)</label>
+        <div><label for="branchId" class="form-label">Chi nhánh (ngăn kéo tiền mặt)</label>
             <select id="branchId" th:field="*{branchId}" class="form-select">
                 <option value="">—</option>
-                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}">District 1</option>
+                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}">Quận 1</option>
             </select></div>
         <div class="form-actions">
-            <a th:href="@{/admin/finance/accounts}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save Account</button>
+            <a th:href="@{/admin/finance/accounts}" class="btn btn-secondary">Hủy</a>
+            <button type="submit" class="btn btn-primary">Lưu tài khoản</button>
         </div>
     </form>
 </section>

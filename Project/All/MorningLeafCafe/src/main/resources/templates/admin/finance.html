@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Admin – Finance</title>
+    <title>Quản trị – Tài chính</title>
     <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
 </head>
 <body>
@@ -10,78 +10,78 @@
 
     <header class="admin-list-header">
         <div>
-            <h1 class="page-title">Finance &amp; Reconciliation</h1>
-            <p class="page-subtitle">Where the money really landed, what counts as revenue, and a daily check of every account against the bank statement or the counted cash.</p>
+            <h1 class="page-title">Tài chính &amp; Đối soát</h1>
+            <p class="page-subtitle">Theo dõi dòng tiền thực nhận, doanh thu được ghi nhận và đối soát hằng ngày từng tài khoản với sao kê ngân hàng hoặc tiền mặt kiểm đếm.</p>
         </div>
         <a th:href="@{/admin/finance/accounts}" class="btn btn-secondary">
-            <span class="material-symbols-outlined" aria-hidden="true">account_balance</span> Receiving Accounts
+            <span class="material-symbols-outlined" aria-hidden="true">account_balance</span> Tài khoản nhận tiền
         </a>
     </header>
 
     <!-- Period + branch filter -->
     <form th:action="@{/admin/finance}" method="get" class="card card-body flex flex-wrap items-end gap-gutter-md">
-        <div><label for="from" class="form-label">From</label>
+        <div><label for="from" class="form-label">Từ ngày</label>
             <input id="from" type="date" name="from" th:value="${summary.from}" class="form-input"></div>
-        <div><label for="to" class="form-label">To</label>
+        <div><label for="to" class="form-label">Đến ngày</label>
             <input id="to" type="date" name="to" th:value="${summary.to}" class="form-input"></div>
-        <div><label for="branchId" class="form-label">Branch</label>
+        <div><label for="branchId" class="form-label">Chi nhánh</label>
             <select id="branchId" name="branchId" class="form-select">
-                <option value="">All branches</option>
-                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}" th:selected="${b.branchId == branchId}">District 1</option>
+                <option value="">Tất cả chi nhánh</option>
+                <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}" th:selected="${b.branchId == branchId}">Quận 1</option>
             </select></div>
-        <button type="submit" class="btn btn-primary">Apply</button>
+        <button type="submit" class="btn btn-primary">Áp dụng</button>
     </form>
 
     <!-- Key figures -->
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-gutter-md">
         <div class="card card-body flex flex-col gap-1">
-            <span class="stat-label">Money received</span>
+            <span class="stat-label">Tiền đã thu</span>
             <span class="stat-value text-on-surface" th:text="${@fmt.vnd(summary.totalIn)}">0 ₫</span>
-            <span class="cell-muted" th:text="'Refunds paid out: ' + ${@fmt.vnd(summary.totalRefunds)}">Refunds</span>
+            <span class="cell-muted" th:text="'Đã hoàn tiền: ' + ${@fmt.vnd(summary.totalRefunds)}">Hoàn tiền</span>
         </div>
         <div class="card card-body flex flex-col gap-1">
-            <span class="stat-label">Net received</span>
+            <span class="stat-label">Thực thu ròng</span>
             <span class="stat-value text-primary" th:text="${@fmt.vnd(summary.netReceived)}">0 ₫</span>
-            <span class="cell-muted">Received minus refunds, all accounts</span>
+            <span class="cell-muted">Tiền thu trừ hoàn tiền, tất cả tài khoản</span>
         </div>
         <div class="card card-body flex flex-col gap-1">
-            <span class="stat-label">Recognized revenue</span>
+            <span class="stat-label">Doanh thu ghi nhận</span>
             <span class="stat-value text-on-surface" th:text="${@fmt.vnd(summary.recognizedRevenue.add(summary.keptDeposits))}">0 ₫</span>
-            <span class="cell-muted" th:text="${summary.completedOrders} + ' completed orders + ' + ${@fmt.vnd(summary.keptDeposits)} + ' kept deposits'">orders</span>
+            <span class="cell-muted" th:text="${summary.completedOrders} + ' đơn hoàn tất + ' + ${@fmt.vnd(summary.keptDeposits)} + ' tiền cọc giữ lại'">đơn hàng</span>
         </div>
         <div class="card card-body flex flex-col gap-1">
-            <span class="stat-label">Customer advances (now)</span>
+            <span class="stat-label">Khách trả trước (hiện tại)</span>
             <span class="stat-value text-on-surface" th:text="${@fmt.vnd(summary.customerAdvances)}">0 ₫</span>
-            <span class="cell-muted">Paid for orders not finished yet</span>
+            <span class="cell-muted">Đã thanh toán cho các đơn chưa hoàn tất</span>
         </div>
     </div>
     <p th:if="${summary.unassigned > 0}" class="alert alert-error"
-       th:text="${summary.unassigned} + ' payment(s) in this period have no receiving account. Add an active bank account under Receiving Accounts.'">Unassigned</p>
+       th:text="${summary.unassigned} + ' giao dịch thanh toán trong kỳ này chưa có tài khoản nhận tiền. Hãy thêm tài khoản ngân hàng đang hoạt động trong mục Tài khoản nhận tiền.'">Chưa gán tài khoản</p>
 
     <!-- Refunds still owed to customers; staff pay them too, Admin covers closed branches -->
     <section th:if="${!#lists.isEmpty(pendingRefunds)}" class="card admin-table-card">
-        <div class="card-header"><h2 class="card-title">Refunds waiting to be paid</h2>
+        <div class="card-header"><h2 class="card-title">Khoản hoàn tiền đang chờ thanh toán</h2>
             <span class="badge badge-danger" th:text="${#lists.size(pendingRefunds)}">3</span></div>
-        <div class="admin-table-scroll" role="region" aria-label="Refunds waiting to be paid" tabindex="0">
+        <div class="admin-table-scroll" role="region" aria-label="Khoản hoàn tiền đang chờ thanh toán" tabindex="0">
         <table class="data-table admin-list-table">
             <thead><tr>
-                <th scope="col">Order</th><th scope="col">Branch</th><th scope="col">Customer</th><th scope="col">Reason</th>
-                <th scope="col" class="text-right">Amount</th><th scope="col" class="text-right">Pay by transfer</th>
+                <th scope="col">Đơn hàng</th><th scope="col">Chi nhánh</th><th scope="col">Khách hàng</th><th scope="col">Lý do</th>
+                <th scope="col" class="text-right">Số tiền</th><th scope="col" class="text-right">Thanh toán chuyển khoản</th>
             </tr></thead>
             <tbody>
             <tr th:each="p : ${pendingRefunds}">
                 <td class="cell-mono" th:text="${p.order.code}">ML-0001</td>
-                <td><span th:text="${p.order.branch.branchName}">District 1</span>
-                    <span th:if="${p.order.branch.status.name() == 'CLOSED'}" class="badge badge-outline">Closed</span></td>
-                <td><span th:text="${p.order.displayCustomerName}">Customer</span>
+                <td><span th:text="${p.order.branch.branchName}">Quận 1</span>
+                    <span th:if="${p.order.branch.status.name() == 'CLOSED'}" class="badge badge-outline">Đã đóng cửa</span></td>
+                <td><span th:text="${p.order.displayCustomerName}">Khách hàng</span>
                     <span class="cell-mono cell-muted" th:text="${p.order.displayCustomerPhone}">0900000000</span></td>
-                <td class="cell-muted" th:text="${p.note}">Branch closing</td>
+                <td class="cell-muted" th:text="${p.note}">Chi nhánh đóng cửa</td>
                 <td class="money text-right" th:text="${@fmt.vnd(p.amount)}">0 ₫</td>
                 <td class="cell-actions">
                     <form th:action="@{/admin/finance/refunds/{id}/complete(id=${p.paymentId})}" method="post" class="inline-flex items-center justify-end gap-2">
                         <input type="text" name="transactionCode" maxlength="50" required class="form-input font-mono w-40"
-                               placeholder="Transaction code" th:attr="aria-label=${'Transaction code for ' + p.order.code}">
-                        <button type="submit" class="btn btn-primary btn-sm">Refunded</button>
+                               placeholder="Mã giao dịch" th:attr="aria-label=${'Mã giao dịch cho ' + p.order.code}">
+                        <button type="submit" class="btn btn-primary btn-sm">Đã hoàn tiền</button>
                     </form>
                 </td>
             </tr>
@@ -90,16 +90,16 @@
     </div></section>
 
     <!-- Per account + reconcile -->
-    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Money per account" tabindex="0">
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Dòng tiền theo tài khoản" tabindex="0">
         <table class="data-table admin-list-table">
             <thead><tr>
-                <th scope="col">Receiving account</th><th scope="col">Type</th><th scope="col" class="text-right">Money in</th>
-                <th scope="col" class="text-right">Refunds out</th><th scope="col" class="text-right">Net</th><th scope="col" class="text-right">Transactions</th>
+                <th scope="col">Tài khoản nhận tiền</th><th scope="col">Loại</th><th scope="col" class="text-right">Tiền vào</th>
+                <th scope="col" class="text-right">Hoàn ra</th><th scope="col" class="text-right">Ròng</th><th scope="col" class="text-right">Giao dịch</th>
             </tr></thead>
             <tbody>
             <tr th:each="row : ${summary.accounts}">
-                <td class="cell-strong" th:text="${row.account.displayName}">PayOS settlement account</td>
-                <td><span class="badge" th:classappend="${row.account.cash} ? 'badge-lime' : 'badge-primary'" th:text="${row.account.cash} ? 'Cash drawer' : 'Bank (QR)'">Bank</span></td>
+                <td class="cell-strong" th:text="${row.account.displayName}">Tài khoản thanh toán PayOS</td>
+                <td><span class="badge" th:classappend="${row.account.cash} ? 'badge-lime' : 'badge-primary'" th:text="${row.account.cash} ? 'Ngăn kéo tiền mặt' : 'Ngân hàng (QR)'">Ngân hàng</span></td>
                 <td class="money text-right" th:text="${@fmt.vnd(row.moneyIn)}">0 ₫</td>
                 <td class="money text-right" th:text="${@fmt.vnd(row.refunds)}">0 ₫</td>
                 <td class="money text-right cell-strong" th:text="${@fmt.vnd(row.net)}">0 ₫</td>
@@ -112,30 +112,30 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-gutter-lg items-start">
         <!-- Reconcile form -->
         <form th:action="@{/admin/finance/reconcile}" method="post" class="card card-body flex flex-col gap-gutter-md">
-            <h2 class="card-title">Reconcile a day</h2>
-            <p class="page-subtitle">Enter what the bank statement (or the cash count) really shows. The system compares it with the payments it recorded for that account and day.</p>
-            <div><label for="day" class="form-label">Day</label>
+            <h2 class="card-title">Đối soát trong ngày</h2>
+            <p class="page-subtitle">Nhập số tiền thực tế trên sao kê ngân hàng (hoặc tiền mặt kiểm đếm). Hệ thống sẽ so sánh với các giao dịch đã ghi nhận cho tài khoản và ngày đó.</p>
+            <div><label for="day" class="form-label">Ngày</label>
                 <input id="day" type="date" name="day" th:value="${summary.to}" th:max="${today}" class="form-input" required></div>
-            <div><label for="accountId" class="form-label">Account</label>
+            <div><label for="accountId" class="form-label">Tài khoản</label>
                 <select id="accountId" name="accountId" class="form-select" required>
                     <option th:each="a : ${accounts}" th:if="${a.active}" th:value="${a.accountId}" th:text="${a.displayName}">PayOS</option>
                 </select></div>
-            <div><label for="actualAmount" class="form-label">Real amount (₫)</label>
+            <div><label for="actualAmount" class="form-label">Số tiền thực tế (₫)</label>
                 <input id="actualAmount" type="number" step="1" name="actualAmount" class="form-input font-mono" required></div>
-            <div><label for="note" class="form-label">Note</label>
-                <input id="note" type="text" name="note" maxlength="500" class="form-input" placeholder="e.g. bank fee, cash short 10.000 ₫"></div>
-            <button type="submit" class="btn btn-primary">Reconcile</button>
+            <div><label for="note" class="form-label">Ghi chú</label>
+                <input id="note" type="text" name="note" maxlength="500" class="form-input" placeholder="VD: phí ngân hàng, thiếu tiền mặt 10.000 ₫"></div>
+            <button type="submit" class="btn btn-primary">Đối soát</button>
         </form>
 
         <!-- Reconciliation history -->
-        <section class="card admin-table-card lg:col-span-2"><div class="admin-table-scroll" role="region" aria-label="Reconciliations" tabindex="0">
+        <section class="card admin-table-card lg:col-span-2"><div class="admin-table-scroll" role="region" aria-label="Lịch sử đối soát" tabindex="0">
             <table class="data-table admin-list-table">
                 <thead><tr>
-                    <th scope="col">Day</th><th scope="col">Account</th><th scope="col" class="text-right">Expected</th>
-                    <th scope="col" class="text-right">Real</th><th scope="col" class="text-right">Difference</th><th scope="col">Status</th><th scope="col">By</th>
+                    <th scope="col">Ngày</th><th scope="col">Tài khoản</th><th scope="col" class="text-right">Dự kiến</th>
+                    <th scope="col" class="text-right">Thực tế</th><th scope="col" class="text-right">Chênh lệch</th><th scope="col">Trạng thái</th><th scope="col">Người thực hiện</th>
                 </tr></thead>
                 <tbody>
-                <tr th:if="${#lists.isEmpty(reconciliations)}"><td colspan="7" class="table-empty">No reconciliation in this period yet.</td></tr>
+                <tr th:if="${#lists.isEmpty(reconciliations)}"><td colspan="7" class="table-empty">Chưa có bản đối soát nào trong kỳ này.</td></tr>
                 <tr th:each="r : ${reconciliations}">
                     <td class="cell-mono" th:text="${#temporals.format(r.reconDate, 'dd/MM/yyyy')}">01/12/2026</td>
                     <td th:text="${r.account.displayName}">PayOS</td>
@@ -143,10 +143,10 @@
                     <td class="money text-right" th:text="${@fmt.vnd(r.actualAmount)}">0 ₫</td>
                     <td class="money text-right" th:text="${@fmt.vnd(r.difference)}">0 ₫</td>
                     <td>
-                        <span th:if="${r.status.name() == 'MATCHED'}" class="badge badge-success">Matched</span>
-                        <span th:unless="${r.status.name() == 'MATCHED'}" class="badge badge-danger" th:title="${r.note}">Mismatch</span>
+                        <span th:if="${r.status.name() == 'MATCHED'}" class="badge badge-success">Khớp</span>
+                        <span th:unless="${r.status.name() == 'MATCHED'}" class="badge badge-danger" th:title="${r.note}">Chênh lệch</span>
                     </td>
-                    <td class="cell-muted" th:text="${r.reconciledBy.fullName}">Admin</td>
+                    <td class="cell-muted" th:text="${r.reconciledBy.fullName}">Quản trị viên</td>
                 </tr>
                 </tbody>
             </table>
@@ -154,18 +154,18 @@
     </div>
 
     <!-- Ledger -->
-    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Payment ledger" tabindex="0">
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Sổ cái thanh toán" tabindex="0">
         <table class="data-table admin-list-table">
             <thead><tr>
-                <th scope="col">Time</th><th scope="col">Order</th><th scope="col">Branch</th><th scope="col">Type</th>
-                <th scope="col">Method</th><th scope="col">Account</th><th scope="col">Transaction code</th><th scope="col" class="text-right">Amount</th>
+                <th scope="col">Thời gian</th><th scope="col">Đơn hàng</th><th scope="col">Chi nhánh</th><th scope="col">Loại</th>
+                <th scope="col">Phương thức</th><th scope="col">Tài khoản</th><th scope="col">Mã giao dịch</th><th scope="col" class="text-right">Số tiền</th>
             </tr></thead>
             <tbody>
-            <tr th:if="${#lists.isEmpty(summary.ledger)}"><td colspan="8" class="table-empty">No money moved in this period.</td></tr>
+            <tr th:if="${#lists.isEmpty(summary.ledger)}"><td colspan="8" class="table-empty">Không có phát sinh dòng tiền trong kỳ này.</td></tr>
             <tr th:each="p : ${summary.ledger}">
                 <td class="cell-mono whitespace-nowrap" th:text="${#temporals.format(p.paidAt, 'dd/MM HH:mm')}">01/12 08:00</td>
                 <td class="cell-mono" th:text="${p.order.code}">ML-0001</td>
-                <td th:text="${p.order.branch.branchName}">District 1</td>
+                <td th:text="${p.order.branch.branchName}">Quận 1</td>
                 <td><span class="badge" th:classappend="${p.paymentType.name() == 'REFUND'} ? 'badge-danger' : 'badge-neutral'" th:text="${p.paymentType.name()}">FULL</span></td>
                 <td class="cell-muted" th:text="${p.paymentMethod.name()}">BANK_TRANSFER</td>
                 <td th:text="${p.receivingAccount != null} ? ${p.receivingAccount.displayName} : '—'">PayOS</td>

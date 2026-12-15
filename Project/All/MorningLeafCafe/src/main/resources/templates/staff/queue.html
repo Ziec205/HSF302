@@ -1,73 +1,73 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Staff – Order Queue</title>
+    <title>Nhân viên – Hàng đợi đơn hàng</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Order Queue' : 'Order Queue'}">Order Queue</h1>
+            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Hàng đợi đơn hàng' : 'Hàng đợi đơn hàng'}">Hàng đợi đơn hàng</h1>
             <p class="page-subtitle">
-                <span th:if="${day == null}">All branch orders</span>
+                <span th:if="${day == null}">Tất cả đơn hàng của chi nhánh</span>
                 <span th:if="${day != null}">
-                    Orders for <span class="font-mono text-on-surface" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">today</span>
+                    Đơn hàng ngày <span class="font-mono text-on-surface" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">hôm nay</span>
                 </span>
-                &bull; <strong th:text="${totalOrders}">0</strong> order(s)
-                <span th:if="${lateCount > 0}" class="ml-2 badge badge-danger" th:text="${lateCount} + ' Late'">1 Late</span>
+                &bull; <strong th:text="${totalOrders}">0</strong> đơn hàng
+                <span th:if="${lateCount > 0}" class="ml-2 badge badge-danger" th:text="${lateCount} + ' đơn trễ'">1 đơn trễ</span>
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a th:if="${!noBranch}" th:href="@{/staff/orders/new}" class="btn btn-primary">
-                <span class="material-symbols-outlined" aria-hidden="true">add_shopping_cart</span> New Order
+                <span class="material-symbols-outlined" aria-hidden="true">add_shopping_cart</span> Tạo đơn mới
             </a>
             <a th:href="@{/staff/refunds}" class="btn btn-secondary">
-                <span class="material-symbols-outlined" aria-hidden="true">currency_exchange</span> Pending Refunds
+                <span class="material-symbols-outlined" aria-hidden="true">currency_exchange</span> Hoàn tiền chờ xử lý
             </a>
         </div>
     </header>
 
     <div th:if="${noBranch}" class="card-cream p-6 text-body-md text-on-surface-variant">
-        Your staff account is not assigned to any branch yet. Please contact your Branch Manager.
+        Tài khoản nhân viên của bạn chưa được gán cho chi nhánh nào. Vui lòng liên hệ Quản lý chi nhánh.
     </div>
 
     <!-- Filter Bar -->
     <form th:if="${!noBranch}" th:action="@{/staff}" method="get"
           class="card p-4 flex flex-wrap items-end gap-3">
         <div>
-            <label for="day" class="block font-label text-label-md text-on-surface-variant mb-1">Pickup Date (Optional)</label>
+            <label for="day" class="block font-label text-label-md text-on-surface-variant mb-1">Ngày nhận hàng (Tùy chọn)</label>
             <input id="day" name="day" type="date" th:value="${dayIso}"
                    class="rounded border border-outline-variant px-3 py-2 text-body-md"/>
         </div>
         <div class="flex-1 min-w-[200px]">
-            <label for="q" class="block font-label text-label-md text-on-surface-variant mb-1">Search Order Code / Phone / Name</label>
-            <input id="q" name="q" type="text" th:value="${q}" placeholder="e.g. ML-0001 or 090..."
+            <label for="q" class="block font-label text-label-md text-on-surface-variant mb-1">Tìm theo Mã đơn / SĐT / Tên khách</label>
+            <input id="q" name="q" type="text" th:value="${q}" placeholder="VD: ML-0001 hoặc 090..."
                    class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
         </div>
         <div>
-            <label for="status" class="block font-label text-label-md text-on-surface-variant mb-1">Status</label>
+            <label for="status" class="block font-label text-label-md text-on-surface-variant mb-1">Trạng thái</label>
             <select id="status" name="status" class="rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                <option value="">All Statuses</option>
+                <option value="">Tất cả trạng thái</option>
                 <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == status}">PENDING</option>
             </select>
         </div>
         <button type="submit" class="btn btn-primary">
-            <span class="material-symbols-outlined" aria-hidden="true">search</span> Filter
+            <span class="material-symbols-outlined" aria-hidden="true">search</span> Lọc
         </button>
         <a th:href="@{/staff}" class="btn btn-secondary"
-           th:classappend="${day == null} ? ' border-primary text-primary' : ''">All Days</a>
+           th:classappend="${day == null} ? ' border-primary text-primary' : ''">Tất cả các ngày</a>
         <a th:href="@{/staff(day=${todayIso})}" class="btn btn-secondary"
-           th:classappend="${day != null and day.equals(today)} ? ' border-primary text-primary' : ''">Today</a>
+           th:classappend="${day != null and day.equals(today)} ? ' border-primary text-primary' : ''">Hôm nay</a>
     </form>
 
     <!-- Empty State -->
     <div th:if="${!noBranch and #lists.isEmpty(orders)}"
          class="card-cream p-10 text-center text-body-md text-on-surface-variant">
-        <span th:if="${day == null}">No orders match your filter.</span>
+        <span th:if="${day == null}">Không có đơn hàng nào khớp với bộ lọc.</span>
         <span th:if="${day != null}">
-            No orders match your filter for <span class="font-mono" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">today</span>.
+            Không có đơn hàng nào khớp với bộ lọc cho ngày <span class="font-mono" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">hôm nay</span>.
         </span>
     </div>
 
@@ -77,13 +77,13 @@
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Order</th>
-                    <th>Pickup</th>
-                    <th>Customer</th>
-                    <th>Items &amp; Total</th>
-                    <th>Status</th>
-                    <th>Payment</th>
-                    <th class="text-right">Actions</th>
+                    <th>Đơn hàng</th>
+                    <th>Nhận hàng</th>
+                    <th>Khách hàng</th>
+                    <th>Món &amp; Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thanh toán</th>
+                    <th class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -93,11 +93,11 @@
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
                                class="font-mono font-semibold text-primary hover:underline" th:text="${o.code}">#ML-0001</a>
                             <div class="flex flex-wrap gap-1">
-                                <span th:if="${o.late}" class="badge badge-danger">LATE</span>
-                                <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
-                                <span th:if="${o.recurring}" class="badge badge-primary">Recurring</span>
-                                <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
-                                <span th:if="${o.delivery}" class="badge badge-primary">Delivery</span>
+                                <span th:if="${o.late}" class="badge badge-danger">TRỄ GIỜ</span>
+                                <span th:if="${o.preOrder}" class="badge badge-lime">Đặt trước</span>
+                                <span th:if="${o.recurring}" class="badge badge-primary">Định kỳ</span>
+                                <span th:if="${o.bulk}" class="badge badge-warning">Số lượng lớn</span>
+                                <span th:if="${o.delivery}" class="badge badge-primary">Giao hàng</span>
                             </div>
                         </div>
                     </td>
@@ -111,7 +111,7 @@
                     </td>
                     <td>
                         <p class="font-mono text-body-md text-on-surface" th:text="${@fmt.vnd(o.totalAmount)}">0 ₫</p>
-                        <p class="text-label-md text-on-surface-variant" th:text="${o.totalQuantity} + ' item(s)'">2 item(s)</p>
+                        <p class="text-label-md text-on-surface-variant" th:text="${o.totalQuantity} + ' món'">2 món</p>
                     </td>
                     <td>
                         <span class="badge"
@@ -134,16 +134,16 @@
                                 <input type="hidden" name="back" value="queue"/>
                                 <input type="hidden" name="page" th:value="${currentPage}"/>
                                 <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md"
-                                        th:text="${o.nextQuickLabel}">Confirm</button>
+                                        th:text="${o.nextQuickLabel}">Xác nhận</button>
                             </form>
                             <button th:if="${o.status.name() == 'READY' and !o.fullyPaid}"
                                     type="button" disabled
-                                    title="Cannot complete: payment is not paid yet. Open Details to collect payment."
+                                    title="Không thể hoàn tất: đơn chưa được thanh toán đủ. Mở Chi tiết để thu tiền."
                                     class="btn btn-primary py-1.5 px-3 text-label-md opacity-40 cursor-not-allowed">
-                                Complete
+                                Hoàn tất
                             </button>
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
-                               class="btn btn-secondary py-1.5 px-3 text-label-md">Details</a>
+                               class="btn btn-secondary py-1.5 px-3 text-label-md">Chi tiết</a>
                         </div>
                     </td>
                 </tr>
@@ -159,19 +159,19 @@
                 <span class="material-symbols-outlined text-primary" aria-hidden="true">schedule</span>
                 <h2 class="font-headline text-headline-sm text-on-surface font-mono" th:text="${entry.key}">07:30 – 08:00</h2>
             </div>
-            <span class="badge badge-lime" th:text="${#lists.size(entry.value)} + ' order(s)'">2 order(s)</span>
+            <span class="badge badge-lime" th:text="${#lists.size(entry.value)} + ' đơn hàng'">2 đơn hàng</span>
         </div>
 
         <div class="overflow-x-auto">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Order</th>
-                    <th>Customer</th>
-                    <th>Items &amp; Total</th>
-                    <th>Status</th>
-                    <th>Payment</th>
-                    <th class="text-right">Actions</th>
+                    <th>Đơn hàng</th>
+                    <th>Khách hàng</th>
+                    <th>Món &amp; Tổng tiền</th>
+                    <th>Trạng thái</th>
+                    <th>Thanh toán</th>
+                    <th class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -181,11 +181,11 @@
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
                                class="font-mono font-semibold text-primary hover:underline" th:text="${o.code}">#ML-0001</a>
                             <div class="flex flex-wrap gap-1">
-                                <span th:if="${o.late}" class="badge badge-danger">LATE</span>
-                                <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
-                                <span th:if="${o.recurring}" class="badge badge-primary">Recurring</span>
-                                <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
-                                <span th:if="${o.delivery}" class="badge badge-primary">Delivery</span>
+                                <span th:if="${o.late}" class="badge badge-danger">TRỄ GIỜ</span>
+                                <span th:if="${o.preOrder}" class="badge badge-lime">Đặt trước</span>
+                                <span th:if="${o.recurring}" class="badge badge-primary">Định kỳ</span>
+                                <span th:if="${o.bulk}" class="badge badge-warning">Số lượng lớn</span>
+                                <span th:if="${o.delivery}" class="badge badge-primary">Giao hàng</span>
                             </div>
                         </div>
                     </td>
@@ -195,7 +195,7 @@
                     </td>
                     <td>
                         <p class="font-mono text-body-md text-on-surface" th:text="${@fmt.vnd(o.totalAmount)}">0 ₫</p>
-                        <p class="text-label-md text-on-surface-variant" th:text="${o.totalQuantity} + ' item(s)'">2 item(s)</p>
+                        <p class="text-label-md text-on-surface-variant" th:text="${o.totalQuantity} + ' món'">2 món</p>
                     </td>
                     <td>
                         <span class="badge"
@@ -219,16 +219,16 @@
                                 <input type="hidden" name="day" th:value="${dayIso}"/>
                                 <input type="hidden" name="page" th:value="${currentPage}"/>
                                 <button type="submit" class="btn btn-primary py-1.5 px-3 text-label-md"
-                                        th:text="${o.nextQuickLabel}">Confirm</button>
+                                        th:text="${o.nextQuickLabel}">Xác nhận</button>
                             </form>
                             <button th:if="${o.status.name() == 'READY' and !o.fullyPaid}"
                                     type="button" disabled
-                                    title="Cannot complete: payment is not paid yet. Open Details to collect payment."
+                                    title="Không thể hoàn tất: đơn chưa được thanh toán đủ. Mở Chi tiết để thu tiền."
                                     class="btn btn-primary py-1.5 px-3 text-label-md opacity-40 cursor-not-allowed">
-                                Complete
+                                Hoàn tất
                             </button>
                             <a th:href="@{/staff/orders/{id}(id=${o.orderId})}"
-                               class="btn btn-secondary py-1.5 px-3 text-label-md">Details</a>
+                               class="btn btn-secondary py-1.5 px-3 text-label-md">Chi tiết</a>
                         </div>
                     </td>
                 </tr>
@@ -238,33 +238,33 @@
     </section>
 
     <!-- Pagination Bar -->
-    <nav th:if="${!noBranch and totalOrders > 0}" aria-label="Order pagination"
+    <nav th:if="${!noBranch and totalOrders > 0}" aria-label="Phân trang đơn hàng"
          class="card p-4 flex flex-wrap items-center justify-between gap-3">
         <p class="text-body-sm text-on-surface-variant">
-            Showing <strong class="text-on-surface" th:text="${pageStart}">1</strong>–<strong class="text-on-surface" th:text="${pageEnd}">10</strong>
-            of <strong class="text-on-surface" th:text="${totalOrders}">10</strong> order(s)
+            Hiển thị <strong class="text-on-surface" th:text="${pageStart}">1</strong>–<strong class="text-on-surface" th:text="${pageEnd}">10</strong>
+            trong tổng số <strong class="text-on-surface" th:text="${totalOrders}">10</strong> đơn hàng
         </p>
         <div class="flex items-center gap-2">
             <a th:if="${hasPrev}"
                th:href="@{/staff(day=${dayIso}, q=${#strings.isEmpty(q) ? null : q}, status=${status}, page=${currentPage - 1}, size=${pageSize})}"
                class="btn btn-secondary py-1.5 px-3 text-label-md">
-                <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_left</span> Previous
+                <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_left</span> Trước
             </a>
             <span th:if="${!hasPrev}" class="btn btn-secondary py-1.5 px-3 text-label-md opacity-50 pointer-events-none">
-                <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_left</span> Previous
+                <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_left</span> Trước
             </span>
 
             <span class="font-mono text-label-md text-on-surface px-2">
-                Page <span th:text="${currentPage + 1}">1</span> / <span th:text="${totalPages}">1</span>
+                Trang <span th:text="${currentPage + 1}">1</span> / <span th:text="${totalPages}">1</span>
             </span>
 
             <a th:if="${hasNext}"
                th:href="@{/staff(day=${dayIso}, q=${#strings.isEmpty(q) ? null : q}, status=${status}, page=${currentPage + 1}, size=${pageSize})}"
                class="btn btn-secondary py-1.5 px-3 text-label-md">
-                Next <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
+                Sau <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
             </a>
             <span th:if="${!hasNext}" class="btn btn-secondary py-1.5 px-3 text-label-md opacity-50 pointer-events-none">
-                Next <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
+                Sau <span class="material-symbols-outlined text-base" aria-hidden="true">chevron_right</span>
             </span>
         </div>
     </nav>

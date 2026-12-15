@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Staff – Create Counter Order</title>
+    <title>Nhân viên – Tạo đơn tại quầy</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -10,19 +10,19 @@
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
             <a th:href="@{/staff}" class="inline-flex items-center gap-1 text-label-md text-primary hover:underline mb-2">
-                <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span> Back to Order Queue
+                <span class="material-symbols-outlined text-base" aria-hidden="true">arrow_back</span> Quay lại hàng đợi đơn
             </a>
-            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Create Order' : 'Create Counter Order'}">Create Counter Order</h1>
-            <p class="page-subtitle">Place an order for a registered customer (search by phone) or a walk-in guest.</p>
+            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Tạo đơn hàng' : 'Tạo đơn tại quầy'}">Tạo đơn tại quầy</h1>
+            <p class="page-subtitle">Tạo đơn cho khách hàng đã đăng ký (tìm theo số điện thoại) hoặc khách vãng lai.</p>
         </div>
     </header>
 
     <div th:if="${noBranch}" class="card-cream p-6 text-body-md text-on-surface-variant">
-        Your staff account is not assigned to any branch yet. Please contact your Branch Manager.
+        Tài khoản nhân viên của bạn chưa được phân công vào chi nhánh nào. Vui lòng liên hệ Quản lý chi nhánh.
     </div>
 
     <div th:if="${error}" class="card border border-error bg-error-container/30 p-4 text-body-md text-error"
-         th:text="${error}">Error message</div>
+         th:text="${error}">Thông báo lỗi</div>
 
     <form th:if="${!noBranch}" th:action="@{/staff/orders/new}" th:object="${form}" method="post"
           id="staffCreateOrderForm" class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
@@ -33,20 +33,20 @@
             <!-- 1. Customer Selection -->
             <section class="card p-5 flex flex-col gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-outline-variant">
-                    <h2 class="font-headline text-headline-sm text-on-surface">1. Customer</h2>
+                    <h2 class="font-headline text-headline-sm text-on-surface">1. Khách hàng</h2>
                     <div class="inline-flex rounded-lg border border-outline-variant p-1 bg-surface-container-low gap-1">
                         <label class="cursor-pointer">
                             <input type="radio" th:field="*{customerMode}" value="REGISTERED" class="sr-only peer" id="modeRegistered"/>
                             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-label-md font-label peer-checked:bg-primary peer-checked:text-on-primary text-on-surface-variant transition">
                                 <span class="material-symbols-outlined text-base" aria-hidden="true">person_search</span>
-                                Registered (Phone)
+                                Đã đăng ký (SĐT)
                             </span>
                         </label>
                         <label class="cursor-pointer">
                             <input type="radio" th:field="*{customerMode}" value="GUEST" class="sr-only peer" id="modeGuest"/>
                             <span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-label-md font-label peer-checked:bg-primary peer-checked:text-on-primary text-on-surface-variant transition">
                                 <span class="material-symbols-outlined text-base" aria-hidden="true">person_outline</span>
-                                Walk-in Guest
+                                Khách vãng lai
                             </span>
                         </label>
                     </div>
@@ -58,15 +58,15 @@
                     <div class="flex flex-wrap gap-2">
                         <div class="flex-1 min-w-[220px]">
                             <label for="phoneSearchInput" class="block font-label text-label-md text-on-surface-variant mb-1">
-                                Search Registered Customer by Phone
+                                Tìm khách hàng đã đăng ký theo số điện thoại
                             </label>
-                            <input id="phoneSearchInput" type="text" placeholder="Enter at least 3 digits, e.g. 090..."
+                            <input id="phoneSearchInput" type="text" placeholder="Nhập ít nhất 3 chữ số, ví dụ: 090..."
                                    autocomplete="off"
                                    class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
                         </div>
                         <div class="flex items-end">
                             <button type="button" id="phoneSearchBtn" class="btn btn-secondary">
-                                <span class="material-symbols-outlined" aria-hidden="true">search</span> Search
+                                <span class="material-symbols-outlined" aria-hidden="true">search</span> Tìm kiếm
                             </button>
                         </div>
                     </div>
@@ -81,12 +81,12 @@
                             <span class="material-symbols-outlined text-primary" aria-hidden="true">verified_user</span>
                             <div>
                                 <p id="selectedCustomerName" class="font-label text-label-lg text-on-surface"
-                                   th:text="${selectedCustomer != null ? selectedCustomer.fullName : ''}">Customer Name</p>
+                                   th:text="${selectedCustomer != null ? selectedCustomer.fullName : ''}">Tên khách hàng</p>
                                 <p id="selectedCustomerMeta" class="font-mono text-label-md text-on-surface-variant"
                                    th:text="${selectedCustomer != null ? selectedCustomer.phone + ' · ' + selectedCustomer.email : ''}">0900000000</p>
                             </div>
                         </div>
-                        <button type="button" id="clearCustomerBtn" class="btn btn-secondary py-1 px-2.5 text-label-md">Change</button>
+                        <button type="button" id="clearCustomerBtn" class="btn btn-secondary py-1 px-2.5 text-label-md">Đổi</button>
                     </div>
 
                     <!-- Search Results List -->
@@ -97,20 +97,20 @@
                 <div id="guestPanel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                         <label for="guestName" class="block font-label text-label-md text-on-surface-variant mb-1">
-                            Guest Name (Optional)
+                            Tên khách (Không bắt buộc)
                         </label>
-                        <input id="guestName" type="text" th:field="*{guestName}" placeholder="e.g. Minh"
+                        <input id="guestName" type="text" th:field="*{guestName}" placeholder="ví dụ: Minh"
                                class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
                     </div>
                     <div>
                         <label for="guestPhone" class="block font-label text-label-md text-on-surface-variant mb-1">
-                            Guest Phone (Optional)
+                            SĐT khách (Không bắt buộc)
                         </label>
-                        <input id="guestPhone" type="text" th:field="*{guestPhone}" placeholder="e.g. 0912345678"
+                        <input id="guestPhone" type="text" th:field="*{guestPhone}" placeholder="ví dụ: 0912345678"
                                class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
                     </div>
                     <p class="sm:col-span-2 text-label-md text-on-surface-variant">
-                        Walk-in orders do not require an account. Guest name and phone are saved on the order so staff can find it in the queue.
+                        Đơn của khách vãng lai không cần tài khoản. Tên và số điện thoại của khách được lưu trên đơn để nhân viên có thể tìm trong hàng đợi.
                     </p>
                 </div>
             </section>
@@ -119,19 +119,19 @@
             <section class="card p-5 flex flex-col gap-4">
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-outline-variant">
                     <div>
-                        <h2 class="font-headline text-headline-sm text-on-surface">2. Select Items</h2>
-                        <p class="text-label-md text-on-surface-variant">Available menu items &amp; combos at your branch</p>
+                        <h2 class="font-headline text-headline-sm text-on-surface">2. Chọn món</h2>
+                        <p class="text-label-md text-on-surface-variant">Các món &amp; combo hiện có tại chi nhánh của bạn</p>
                     </div>
                     <div class="flex flex-wrap gap-1.5" id="menuGroupTabs">
-                        <button type="button" data-group="ALL" class="menu-tab btn btn-primary py-1 px-3 text-label-md">All</button>
-                        <button type="button" data-group="DRINK" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Drinks</button>
-                        <button type="button" data-group="FOOD" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Food</button>
-                        <button type="button" data-group="COMBO" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Combos</button>
+                        <button type="button" data-group="ALL" class="menu-tab btn btn-primary py-1 px-3 text-label-md">Tất cả</button>
+                        <button type="button" data-group="DRINK" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Đồ uống</button>
+                        <button type="button" data-group="FOOD" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Đồ ăn</button>
+                        <button type="button" data-group="COMBO" class="menu-tab btn btn-secondary py-1 px-3 text-label-md">Combo</button>
                     </div>
                 </div>
 
                 <div th:if="${#lists.isEmpty(menuItems)}" class="card-cream p-6 text-center text-body-md text-on-surface-variant">
-                    No available dishes or combos at this branch for the selected date.
+                    Không có món hoặc combo nào khả dụng tại chi nhánh này cho ngày đã chọn.
                 </div>
 
                 <div th:if="${!#lists.isEmpty(menuItems)}" class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="menuItemsGrid">
@@ -141,17 +141,17 @@
                         <div class="min-w-0 flex-1">
                             <div class="flex items-center gap-1.5 mb-0.5">
                                 <span th:if="${item.combo}" class="badge badge-lime text-[11px]">Combo</span>
-                                <span th:if="${!item.combo}" class="text-label-sm text-on-surface-variant" th:text="${item.categoryName}">Category</span>
+                                <span th:if="${!item.combo}" class="text-label-sm text-on-surface-variant" th:text="${item.categoryName}">Danh mục</span>
                             </div>
                             <p class="font-label text-label-lg text-on-surface truncate" th:text="${item.name}">Latte</p>
                             <div class="flex items-center gap-2 mt-0.5">
                                 <span class="font-mono text-body-md font-semibold text-primary" th:text="${@fmt.vnd(item.price)}">35,000 ₫</span>
-                                <span class="text-label-sm text-on-surface-variant" th:text="'Left: ' + ${item.remaining}">Left: 20</span>
+                                <span class="text-label-sm text-on-surface-variant" th:text="'Còn lại: ' + ${item.remaining}">Còn lại: 20</span>
                             </div>
                         </div>
 
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" class="qty-dec w-8 h-8 rounded border border-outline-variant flex items-center justify-center hover:bg-surface-container-high" aria-label="Decrease">−</button>
+                            <button type="button" class="qty-dec w-8 h-8 rounded border border-outline-variant flex items-center justify-center hover:bg-surface-container-high" aria-label="Giảm">−</button>
                             <input th:if="${!item.combo}"
                                    type="number" min="0" th:max="${item.remaining}"
                                    th:name="'dishQty[' + ${item.id} + ']'"
@@ -162,7 +162,7 @@
                                    th:name="'comboQty[' + ${item.id} + ']'"
                                    th:value="${form.comboQty[item.id] != null ? form.comboQty[item.id] : 0}"
                                    class="qty-input w-14 text-center font-mono rounded border border-outline-variant py-1 text-body-md"/>
-                            <button type="button" class="qty-inc w-8 h-8 rounded border border-outline-variant flex items-center justify-center hover:bg-surface-container-high" aria-label="Increase">+</button>
+                            <button type="button" class="qty-inc w-8 h-8 rounded border border-outline-variant flex items-center justify-center hover:bg-surface-container-high" aria-label="Tăng">+</button>
                         </div>
                     </div>
                 </div>
@@ -171,14 +171,14 @@
 
         <!-- Right column: Pickup, Payment & Summary -->
         <aside class="card p-5 flex flex-col gap-4 lg:sticky lg:top-6">
-            <h2 class="font-headline text-headline-sm text-on-surface pb-3 border-b border-outline-variant">3. Order Details</h2>
+            <h2 class="font-headline text-headline-sm text-on-surface pb-3 border-b border-outline-variant">3. Chi tiết đơn hàng</h2>
 
             <div>
-                <label for="pickupDate" class="block font-label text-label-md text-on-surface-variant mb-1">Pickup Date</label>
+                <label for="pickupDate" class="block font-label text-label-md text-on-surface-variant mb-1">Ngày nhận</label>
                 <div class="flex gap-2">
                     <input id="pickupDate" type="date" name="pickupDate" th:value="${dayIso}" th:min="${todayIso}" required
                            class="flex-1 rounded border border-outline-variant px-3 py-2 text-body-md"/>
-                    <button type="button" id="reloadDayBtn" class="btn btn-secondary px-3 text-label-md" title="Reload slots &amp; quota for date">
+                    <button type="button" id="reloadDayBtn" class="btn btn-secondary px-3 text-label-md" title="Tải lại khung giờ &amp; định mức theo ngày">
                         <span class="material-symbols-outlined text-base" aria-hidden="true">refresh</span>
                     </button>
                 </div>
@@ -187,37 +187,37 @@
 
             <div>
                 <div class="flex items-center justify-between gap-2 mb-1">
-                    <label for="slotId" class="block font-label text-label-md text-on-surface-variant">Pickup Slot</label>
+                    <label for="slotId" class="block font-label text-label-md text-on-surface-variant">Khung giờ nhận</label>
                     <span th:if="${branchHours != null}" class="text-label-sm font-mono text-on-surface-variant"
-                          th:text="'Hours: ' + ${branchHours}">Hours: 06:30 – 17:00</span>
+                          th:text="'Giờ mở cửa: ' + ${branchHours}">Giờ mở cửa: 06:30 – 17:00</span>
                 </div>
                 <select th:if="${!#lists.isEmpty(slots)}" id="slotId" th:field="*{slotId}" required
                         class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                    <option value="" disabled>-- Choose a pickup slot --</option>
+                    <option value="" disabled>-- Chọn khung giờ nhận --</option>
                     <option th:each="sv : ${slots}"
                             th:value="${sv.slot.slotId}"
-                            th:text="${sv.slot.label + ' (' + sv.remainingOrders + ' orders / ' + sv.remainingItems + ' items left)'}">
+                            th:text="${sv.slot.label + ' (' + sv.remainingOrders + ' đơn / ' + sv.remainingItems + ' món còn lại)'}">
                         07:30 - 08:00
                     </option>
                 </select>
                 <div th:if="${#lists.isEmpty(slots)}"
                      class="rounded border border-outline-variant bg-surface-container-low p-3 text-body-sm text-on-surface-variant flex flex-col gap-2">
-                    <span th:if="${!branchOpen}">This branch is currently not open for orders.</span>
+                    <span th:if="${!branchOpen}">Chi nhánh này hiện chưa nhận đơn.</span>
                     <span th:if="${branchOpen}">
-                        No open pickup slots left for <span class="font-mono" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">today</span>
-                        (working hours: <span class="font-mono" th:text="${branchHours}">06:30 – 17:00</span>).
+                        Không còn khung giờ nhận nào cho ngày <span class="font-mono" th:text="${#temporals.format(day, 'dd/MM/yyyy')}">hôm nay</span>
+                        (giờ làm việc: <span class="font-mono" th:text="${branchHours}">06:30 – 17:00</span>).
                     </span>
                     <a th:if="${branchOpen and dayIso == todayIso}"
                        th:href="@{/staff/orders/new(day=${tomorrowIso})}"
                        class="btn btn-secondary py-1 px-3 text-label-md w-fit">
-                        Switch to Tomorrow
+                        Chuyển sang ngày mai
                     </a>
                 </div>
                 <p th:if="${#fields.hasErrors('slotId')}" th:errors="*{slotId}" class="text-label-sm text-error mt-1"></p>
             </div>
 
             <div>
-                <label for="paymentMethod" class="block font-label text-label-md text-on-surface-variant mb-1">Payment Method</label>
+                <label for="paymentMethod" class="block font-label text-label-md text-on-surface-variant mb-1">Phương thức thanh toán</label>
                 <select id="paymentMethod" th:field="*{paymentMethod}"
                         class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
                     <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}">CASH</option>
@@ -227,47 +227,47 @@
             <label class="flex items-center gap-2.5 cursor-pointer select-none">
                 <input type="checkbox" th:field="*{paidNow}" id="paidNowCheckbox"
                        class="w-4 h-4 rounded border-outline-variant text-primary"/>
-                <span class="text-body-md text-on-surface">Customer paid now at counter</span>
+                <span class="text-body-md text-on-surface">Khách đã thanh toán tại quầy</span>
             </label>
 
             <div id="txCodeWrapper" class="hidden">
                 <label for="transactionCode" class="block font-label text-label-md text-on-surface-variant mb-1">
-                    Transfer / E-Wallet Transaction Code
+                    Mã giao dịch chuyển khoản / ví điện tử
                 </label>
-                <input id="transactionCode" type="text" th:field="*{transactionCode}" placeholder="e.g. FT261208..."
+                <input id="transactionCode" type="text" th:field="*{transactionCode}" placeholder="ví dụ: FT261208..."
                        class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
             </div>
 
             <div id="voucherWrapper">
                 <label for="voucherCode" class="block font-label text-label-md text-on-surface-variant mb-1">
-                    Voucher Code (Optional, Registered Only)
+                    Mã giảm giá (Không bắt buộc, chỉ khách đã đăng ký)
                 </label>
-                <input id="voucherCode" type="text" th:field="*{voucherCode}" placeholder="e.g. MORNING10"
+                <input id="voucherCode" type="text" th:field="*{voucherCode}" placeholder="ví dụ: MORNING10"
                        class="w-full rounded border border-outline-variant px-3 py-2 text-body-md uppercase"/>
             </div>
 
             <div>
-                <label for="note" class="block font-label text-label-md text-on-surface-variant mb-1">Order Note</label>
-                <textarea id="note" th:field="*{note}" rows="2" placeholder="Less ice, extra sugar..."
+                <label for="note" class="block font-label text-label-md text-on-surface-variant mb-1">Ghi chú đơn hàng</label>
+                <textarea id="note" th:field="*{note}" rows="2" placeholder="Ít đá, thêm đường..."
                           class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"></textarea>
             </div>
 
             <!-- Live Summary -->
             <div class="card-cream p-4 flex flex-col gap-2">
                 <div class="flex items-center justify-between text-body-md">
-                    <span class="text-on-surface-variant">Selected Items</span>
+                    <span class="text-on-surface-variant">Số món đã chọn</span>
                     <strong id="summaryCount" class="font-mono text-on-surface">0</strong>
                 </div>
                 <div class="flex items-center justify-between text-body-lg">
-                    <span class="font-label text-on-surface">Estimated Subtotal</span>
+                    <span class="font-label text-on-surface">Tạm tính</span>
                     <strong id="summarySubtotal" class="font-mono text-primary">0 ₫</strong>
                 </div>
-                <p class="text-label-sm text-on-surface-variant">Final total (including any pre-order or voucher discount) is calculated on the server.</p>
+                <p class="text-label-sm text-on-surface-variant">Tổng tiền cuối cùng (bao gồm giảm giá đặt trước hoặc mã giảm giá) được tính trên máy chủ.</p>
             </div>
 
             <button type="submit" th:disabled="${#lists.isEmpty(slots)}"
                     class="btn btn-primary w-full justify-center py-2.5 disabled:opacity-50 disabled:pointer-events-none">
-                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Create Order
+                <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Tạo đơn hàng
             </button>
         </aside>
     </form>
@@ -331,23 +331,23 @@
             async function runPhoneSearch() {
                 const q = (phoneInput.value || '').trim();
                 if (q.length < 3) {
-                    phoneHint.textContent = 'Type at least 3 digits of the phone number to search.';
+                    phoneHint.textContent = 'Nhập ít nhất 3 chữ số của số điện thoại để tìm kiếm.';
                     resultsBox.innerHTML = '';
                     resultsBox.classList.add('hidden');
                     return;
                 }
-                phoneHint.textContent = 'Searching...';
+                phoneHint.textContent = 'Đang tìm kiếm...';
                 try {
                     const resp = await fetch('/staff/customers/search?phone=' + encodeURIComponent(q));
                     if (!resp.ok) throw new Error('Search failed');
                     const list = await resp.json();
                     resultsBox.innerHTML = '';
                     if (!list.length) {
-                        phoneHint.textContent = 'No registered customer found for "' + q + '". You can switch to Walk-in Guest.';
+                        phoneHint.textContent = 'Không tìm thấy khách hàng đã đăng ký cho "' + q + '". Bạn có thể chuyển sang Khách vãng lai.';
                         resultsBox.classList.add('hidden');
                         return;
                     }
-                    phoneHint.textContent = 'Found ' + list.length + ' customer(s). Click one to select:';
+                    phoneHint.textContent = 'Tìm thấy ' + list.length + ' khách hàng. Nhấn để chọn:';
                     list.forEach(function (c) {
                         const btn = document.createElement('button');
                         btn.type = 'button';
@@ -355,7 +355,7 @@
                         btn.innerHTML =
                             '<span><strong class="text-on-surface">' + escapeHtml(c.fullName) + '</strong>' +
                             ' <span class="font-mono text-label-md text-on-surface-variant">(' + escapeHtml(c.phone) + ')</span></span>' +
-                            '<span class="text-label-sm text-primary">Select</span>';
+                            '<span class="text-label-sm text-primary">Chọn</span>';
                         btn.addEventListener('click', function () {
                             customerIdInput.value = c.accountId;
                             selectedName.textContent = c.fullName;
@@ -368,7 +368,7 @@
                     });
                     resultsBox.classList.remove('hidden');
                 } catch (e) {
-                    phoneHint.textContent = 'Could not search customers right now. Please try again.';
+                    phoneHint.textContent = 'Hiện không thể tìm khách hàng. Vui lòng thử lại.';
                 }
             }
 

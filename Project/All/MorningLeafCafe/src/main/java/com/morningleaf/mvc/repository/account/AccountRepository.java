@@ -6,6 +6,7 @@ import com.morningleaf.mvc.entity.branch.Branch;
 import java.util.List;
 import java.util.Optional;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
@@ -62,4 +63,12 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             + "and a.status = com.morningleaf.mvc.entity.account.AccountStatus.ACTIVE "
             + "and a.username <> :walkInUsername order by a.accountId asc")
     List<Account> findActiveRegisteredCustomers(@Param("walkInUsername") String walkInUsername);
+
+    @Modifying
+    @Query("update Account a set a.manager = null where a.manager.accountId = :accountId")
+    void clearManagerReference(@Param("accountId") Integer accountId);
+
+    @Modifying
+    @Query("update Account a set a.createdBy = null where a.createdBy.accountId = :accountId")
+    void clearCreatedByReference(@Param("accountId") Integer accountId);
 }

@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Admin – Vouchers</title>
+    <title>Quản trị – Voucher</title>
     <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
 </head>
 <body>
@@ -10,83 +10,83 @@
 
     <header class="admin-list-header">
         <div>
-            <h1 class="page-title">Vouchers</h1>
-            <p class="page-subtitle">Public codes anyone can enter at checkout, and personal vouchers given to chosen customers.</p>
+            <h1 class="page-title">Voucher</h1>
+            <p class="page-subtitle">Mã công khai ai cũng có thể nhập khi thanh toán và voucher cá nhân dành tặng cho khách hàng được chọn.</p>
         </div>
         <div class="inline-flex gap-2">
             <a th:href="@{/admin/vouchers/issue}" class="btn btn-secondary">
-                <span class="material-symbols-outlined" aria-hidden="true">redeem</span> Issue Personal Voucher
+                <span class="material-symbols-outlined" aria-hidden="true">redeem</span> Cấp voucher cá nhân
             </a>
             <a th:href="@{/admin/vouchers/new}" class="btn btn-primary">
-                <span class="material-symbols-outlined" aria-hidden="true">add</span> New Voucher
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> Tạo voucher mới
             </a>
         </div>
     </header>
 
     <!-- Type filter tabs + search -->
     <div class="admin-list-filters">
-        <nav aria-label="Filter by type" class="tab-group">
-            <a th:href="@{/admin/vouchers(q=${q})}" th:classappend="${selectedType == null} ? 'active'" class="tab">All</a>
+        <nav aria-label="Lọc theo loại" class="tab-group">
+            <a th:href="@{/admin/vouchers(q=${q})}" th:classappend="${selectedType == null} ? 'active'" class="tab">Tất cả</a>
             <a th:each="t : ${types}" th:href="@{/admin/vouchers(type=${t}, q=${q})}"
                th:classappend="${selectedType == t} ? 'active'" class="tab"
-               th:text="${#strings.capitalize(#strings.toLowerCase(t.name()))}">Public</a>
+               th:text="${t.name() == 'PUBLIC' ? 'Công khai' : (t.name() == 'PERSONAL' ? 'Cá nhân' : #strings.capitalize(#strings.toLowerCase(t.name())))}">Công khai</a>
         </nav>
         <form th:action="@{/admin/vouchers}" method="get" class="search-box w-80">
             <input type="hidden" name="type" th:if="${selectedType != null}" th:value="${selectedType}">
             <span class="material-symbols-outlined" aria-hidden="true">search</span>
-            <input type="search" name="q" th:value="${q}" placeholder="Search code or name…" aria-label="Search vouchers" class="form-input">
+            <input type="search" name="q" th:value="${q}" placeholder="Tìm theo mã hoặc tên…" aria-label="Tìm kiếm voucher" class="form-input">
         </form>
     </div>
 
-    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Vouchers" tabindex="0">
+    <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Danh sách voucher" tabindex="0">
         <table class="data-table admin-list-table">
             <thead>
             <tr>
-                <th scope="col">No.</th>
-                <th scope="col">Code</th>
-                <th scope="col">Name</th>
-                <th scope="col">Type</th>
-                <th scope="col">Purpose</th>
-                <th scope="col">Discount</th>
-                <th scope="col">Min Order</th>
-                <th scope="col">Used / Limit</th>
-                <th scope="col">Validity</th>
-                <th scope="col">Status</th>
-                <th scope="col" class="text-right">Actions</th>
+                <th scope="col">STT</th>
+                <th scope="col">Mã</th>
+                <th scope="col">Tên</th>
+                <th scope="col">Loại</th>
+                <th scope="col">Mục đích</th>
+                <th scope="col">Giảm giá</th>
+                <th scope="col">Đơn tối thiểu</th>
+                <th scope="col">Đã dùng / Giới hạn</th>
+                <th scope="col">Hiệu lực</th>
+                <th scope="col">Trạng thái</th>
+                <th scope="col" class="text-right">Thao tác</th>
             </tr>
             </thead>
             <tbody>
             <tr th:if="${#lists.isEmpty(vouchers)}">
-                <td colspan="11" class="table-empty">No vouchers match your filter. Select New Voucher to add one.</td>
+                <td colspan="11" class="table-empty">Không có voucher nào khớp với bộ lọc. Chọn Tạo voucher mới để thêm.</td>
             </tr>
             <tr th:each="v, row : ${vouchers}">
                 <td class="admin-row-number" th:text="${row.count}">1</td>
                 <td class="cell-mono cell-strong" th:text="${v.code}">WELCOME10</td>
                 <td>
                     <span th:text="${v.voucherName}">Welcome 10%</span>
-                    <span class="block cell-muted text-label-sm" th:text="${v.branch != null} ? ${v.branch.branchName} : 'All branches'">All branches</span>
+                    <span class="block cell-muted text-label-sm" th:text="${v.branch != null} ? ${v.branch.branchName} : 'Tất cả chi nhánh'">Tất cả chi nhánh</span>
                 </td>
                 <td>
                     <span class="badge" th:classappend="${v.voucherType.name() == 'PUBLIC'} ? 'badge-primary' : 'badge-lime'"
-                          th:text="${#strings.capitalize(#strings.toLowerCase(v.voucherType.name()))}">Public</span>
+                          th:text="${v.voucherType.name() == 'PUBLIC' ? 'Công khai' : 'Cá nhân'}">Công khai</span>
                 </td>
                 <td th:switch="${v.purpose.name()}">
-                    <span th:case="'GENERAL'" class="badge badge-neutral">General</span>
-                    <span th:case="'PRE_ORDER'" class="badge badge-neutral">Pre-order</span>
-                    <span th:case="'LATE_COMPENSATION'" class="badge badge-neutral">Late order</span>
-                    <span th:case="*" class="badge badge-neutral">Store cancel</span>
+                    <span th:case="'GENERAL'" class="badge badge-neutral">Chung</span>
+                    <span th:case="'PRE_ORDER'" class="badge badge-neutral">Đặt trước</span>
+                    <span th:case="'LATE_COMPENSATION'" class="badge badge-neutral">Đơn trễ</span>
+                    <span th:case="*" class="badge badge-neutral">Cửa hàng hủy</span>
                 </td>
                 <td class="money whitespace-nowrap">
                     <span th:if="${v.discountType.name() == 'PERCENT'}" th:text="${#numbers.formatDecimal(v.discountValue, 1, 0)} + '%'">10%</span>
                     <span th:unless="${v.discountType.name() == 'PERCENT'}" th:text="${@fmt.vnd(v.discountValue)}">20.000 ₫</span>
                     <span th:if="${v.maxDiscount != null}" class="block cell-muted text-label-sm"
-                          th:text="'max ' + ${@fmt.vnd(v.maxDiscount)}">max 30.000 ₫</span>
+                          th:text="'tối đa ' + ${@fmt.vnd(v.maxDiscount)}">tối đa 30.000 ₫</span>
                 </td>
                 <td class="money whitespace-nowrap" th:text="${@fmt.vnd(v.minOrderAmount)}">0 ₫</td>
                 <td class="cell-mono" th:text="${v.usedCount} + ' / ' + (${v.usageLimit != null} ? ${v.usageLimit} : '∞')">3 / 100</td>
                 <td class="cell-mono whitespace-nowrap">
                     <th:block th:if="${v.voucherType.name() == 'PERSONAL'}">
-                        <span th:text="${v.validDays} + ' days after issue'">30 days after issue</span>
+                        <span th:text="${v.validDays} + ' ngày sau khi cấp'">30 ngày sau khi cấp</span>
                     </th:block>
                     <th:block th:unless="${v.voucherType.name() == 'PERSONAL'}">
                         <span th:text="${v.startAt != null} ? ${#temporals.format(v.startAt, 'yyyy-MM-dd')} : '—'">2026-12-01</span>
@@ -95,15 +95,15 @@
                     </th:block>
                 </td>
                 <td>
-                    <span th:if="${v.active}" class="badge badge-success">Active</span>
-                    <span th:unless="${v.active}" class="badge badge-outline">Off</span>
+                    <span th:if="${v.active}" class="badge badge-success">Đang bật</span>
+                    <span th:unless="${v.active}" class="badge badge-outline">Đang tắt</span>
                 </td>
                 <td class="cell-actions">
                     <div class="inline-flex items-center justify-end gap-2">
-                        <a th:href="@{/admin/vouchers/{id}/edit(id=${v.voucherId})}" class="btn btn-secondary btn-sm">Edit</a>
+                        <a th:href="@{/admin/vouchers/{id}/edit(id=${v.voucherId})}" class="btn btn-secondary btn-sm">Sửa</a>
                         <form th:action="@{/admin/vouchers/{id}/toggle(id=${v.voucherId})}" method="post">
                             <button type="submit" class="btn btn-sm" th:classappend="${v.active} ? 'btn-danger' : 'btn-secondary'"
-                                    th:text="${v.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                                    th:text="${v.active} ? 'Tắt' : 'Bật'">Tắt</button>
                         </form>
                     </div>
                 </td>

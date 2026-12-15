@@ -1,45 +1,45 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Dish Recipe</title>
+    <title>Công thức món</title>
     <link rel="stylesheet" th:href="@{/css/dish-recipe.css}">
 </head>
 <body>
 <section layout:fragment="content" class="recipe-page">
     <header class="recipe-header">
         <div>
-            <a th:href="@{/admin/dishes}" class="back-link">Back to dishes</a>
-            <h1 class="page-title" th:text="${'Recipe — ' + dish.dishName}">Recipe</h1>
+            <a th:href="@{/admin/dishes}" class="back-link">Quay lại danh sách món</a>
+            <h1 class="page-title" th:text="${'Công thức — ' + dish.dishName}">Công thức</h1>
             <p class="page-subtitle">
-                Define how much of each ingredient one portion of <strong th:text="${dish.dishName}">Dish</strong> consumes.
-                Quantities automatically convert to each ingredient's base unit for branch stock tracking.
+                Xác định lượng từng nguyên liệu mà một phần <strong th:text="${dish.dishName}">Món</strong> sử dụng.
+                Số lượng được tự động quy đổi sang đơn vị cơ sở của từng nguyên liệu để theo dõi tồn kho chi nhánh.
             </p>
         </div>
-        <a th:href="@{/admin/ingredients}" class="btn btn-secondary btn-sm">Manage ingredients &amp; units</a>
+        <a th:href="@{/admin/ingredients}" class="btn btn-secondary btn-sm">Quản lý nguyên liệu &amp; đơn vị</a>
     </header>
 
     <form id="recipe-form" th:action="@{/admin/dishes/{id}/recipe(id=${dish.dishId})}" method="post" class="card card-body recipe-card">
         <div class="recipe-toolbar">
             <div>
-                <h2 class="card-title">Ingredients per portion</h2>
-                <p class="page-subtitle">Select an ingredient, enter the quantity, and choose any compatible global or packaging unit.</p>
+                <h2 class="card-title">Nguyên liệu cho mỗi phần</h2>
+                <p class="page-subtitle">Chọn nguyên liệu, nhập số lượng và chọn đơn vị chung hoặc đơn vị đóng gói phù hợp.</p>
             </div>
             <button type="button" id="add-recipe-line" class="btn btn-secondary btn-sm">
-                <span class="material-symbols-outlined" aria-hidden="true">add</span> Add ingredient
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> Thêm nguyên liệu
             </button>
         </div>
 
-        <div class="recipe-table-wrap" role="region" aria-label="Recipe ingredients" tabindex="0">
+        <div class="recipe-table-wrap" role="region" aria-label="Nguyên liệu công thức" tabindex="0">
             <table class="data-table recipe-table">
                 <thead>
                 <tr>
-                    <th scope="col" class="num-col">No.</th>
-                    <th scope="col">Ingredient</th>
-                    <th scope="col">Quantity</th>
-                    <th scope="col">Unit</th>
-                    <th scope="col">Base Equivalent</th>
-                    <th scope="col" class="cell-actions">Remove</th>
+                    <th scope="col" class="num-col">STT</th>
+                    <th scope="col">Nguyên liệu</th>
+                    <th scope="col">Số lượng</th>
+                    <th scope="col">Đơn vị</th>
+                    <th scope="col">Quy đổi cơ sở</th>
+                    <th scope="col" class="cell-actions">Xóa</th>
                 </tr>
                 </thead>
                 <tbody id="recipe-lines-body">
@@ -47,10 +47,10 @@
                     <td class="num-col row-index" th:text="${row.count}">1</td>
                     <td>
                         <select class="form-select line-ingredient" th:name="${'lines[' + row.index + '].ingredientId'}" required>
-                            <option value="">-- Choose ingredient --</option>
+                            <option value="">-- Chọn nguyên liệu --</option>
                             <option th:each="ing : ${ingredients}"
                                     th:value="${ing.ingredientId}"
-                                    th:text="${ing.active ? ing.ingredientName : ing.ingredientName + ' (hidden)'}"
+                                    th:text="${ing.active ? ing.ingredientName : ing.ingredientName + ' (đã ẩn)'}"
                                     th:selected="${line.ingredientId != null and line.ingredientId == ing.ingredientId}"></option>
                         </select>
                     </td>
@@ -58,17 +58,17 @@
                         <input type="number" step="any" min="0.001" class="form-input line-qty"
                                th:name="${'lines[' + row.index + '].quantity'}"
                                th:value="${line.quantity != null ? line.quantity.stripTrailingZeros().toPlainString() : ''}"
-                               placeholder="e.g. 18" required>
+                               placeholder="VD: 18" required>
                     </td>
                     <td>
                         <select class="form-select line-unit" th:name="${'lines[' + row.index + '].unitKey'}"
                                 th:attr="data-selected=${line.unitKey}" required>
-                            <option value="">-- Choose unit --</option>
+                            <option value="">-- Chọn đơn vị --</option>
                         </select>
                     </td>
                     <td class="font-mono line-base-preview">—</td>
                     <td class="cell-actions">
-                        <button type="button" class="btn btn-secondary btn-sm remove-line" aria-label="Remove ingredient line">Remove</button>
+                        <button type="button" class="btn btn-secondary btn-sm remove-line" aria-label="Xóa dòng nguyên liệu">Xóa</button>
                     </td>
                 </tr>
                 </tbody>
@@ -76,12 +76,12 @@
         </div>
 
         <p id="recipe-empty-note" class="page-subtitle" th:if="${#lists.isEmpty(form.lines)}">
-            No ingredients configured yet. Click "Add ingredient" to build this dish's recipe.
+            Chưa có nguyên liệu nào. Nhấn "Thêm nguyên liệu" để xây dựng công thức cho món này.
         </p>
 
         <div class="form-actions">
-            <a th:href="@{/admin/dishes}" class="btn btn-secondary">Cancel</a>
-            <button type="submit" class="btn btn-primary">Save recipe</button>
+            <a th:href="@{/admin/dishes}" class="btn btn-secondary">Hủy</a>
+            <button type="submit" class="btn btn-primary">Lưu công thức</button>
         </div>
     </form>
 
@@ -91,22 +91,22 @@
             <td class="num-col row-index">1</td>
             <td>
                 <select class="form-select line-ingredient" required>
-                    <option value="">-- Choose ingredient --</option>
+                    <option value="">-- Chọn nguyên liệu --</option>
                     <option th:each="ing : ${ingredients}" th:if="${ing.active}"
                             th:value="${ing.ingredientId}" th:text="${ing.ingredientName}"></option>
                 </select>
             </td>
             <td>
-                <input type="number" step="0.001" min="0.001" class="form-input line-qty" placeholder="e.g. 18" required>
+                <input type="number" step="0.001" min="0.001" class="form-input line-qty" placeholder="VD: 18" required>
             </td>
             <td>
                 <select class="form-select line-unit" required>
-                    <option value="">-- Choose unit --</option>
+                    <option value="">-- Chọn đơn vị --</option>
                 </select>
             </td>
             <td class="font-mono line-base-preview">—</td>
             <td class="cell-actions">
-                <button type="button" class="btn btn-secondary btn-sm remove-line" aria-label="Remove ingredient line">Remove</button>
+                <button type="button" class="btn btn-secondary btn-sm remove-line" aria-label="Xóa dòng nguyên liệu">Xóa</button>
             </td>
         </tr>
     </template>
@@ -156,7 +156,7 @@
                 const ingId = row.querySelector('.line-ingredient').value;
                 const unitSelect = row.querySelector('.line-unit');
                 const current = preferredKey !== undefined ? preferredKey : unitSelect.value;
-                unitSelect.innerHTML = '<option value="">-- Choose unit --</option>';
+                unitSelect.innerHTML = '<option value="">-- Chọn đơn vị --</option>';
                 const opts = unitMap.get(ingId) || [];
                 opts.forEach(opt => {
                     const el = document.createElement('option');

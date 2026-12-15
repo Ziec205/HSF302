@@ -182,7 +182,8 @@ public class AdminBranchController {
                     form.getStaffTargetBranch().values().removeIf(value -> value == null);
                 }
                 branchService.closeBranch(accountService.getByUsername(principal.getName()), form);
-                redirect.addFlashAttribute("success", "Branch permanently closed");
+                redirect.addFlashAttribute("success",
+                        "Đã đóng cửa chi nhánh. Tài khoản nhân viên chưa điều chuyển đã bị khóa và sẽ tự động xóa sau 7 ngày (có thể khôi phục trong 7 ngày để kiểm tra log).");
                 return "redirect:/admin/branches";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
@@ -190,6 +191,20 @@ public class AdminBranchController {
         }
         populateClosePage(model, branch, 3);
         return "admin/branch-close";
+    }
+
+    @PostMapping("/{id}/restore")
+    public String restore(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
+        try {
+            Branch branch = branchService.getById(id);
+            branchService.restoreBranch(accountService.getByUsername(principal.getName()), id);
+            redirect.addFlashAttribute("success",
+                    "Đã khôi phục chi nhánh " + branch.getBranchName()
+                            + " về trạng thái Tạm đóng cửa và mở khóa tài khoản nhân sự liên quan để kiểm tra log hoạt động.");
+        } catch (BusinessException ex) {
+            redirect.addFlashAttribute("error", ex.getMessage());
+        }
+        return "redirect:/admin/branches";
     }
 
     private void populateManagers(Model model, Branch branch) {

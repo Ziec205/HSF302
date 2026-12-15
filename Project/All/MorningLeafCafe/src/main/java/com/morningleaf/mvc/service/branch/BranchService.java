@@ -29,11 +29,23 @@ public interface BranchService {
     BranchCancelOrdersResult cancelOpenOrdersForClose(Account admin, Integer branchId, String reason);
 
     /**
-     * BR27 - close a branch for good (soft delete, the row is never removed):
-     * requires the branch to be TEMPORARILY_CLOSED with zero active orders; stops recurring plans,
-     * deactivates combos and slots, unassigns the Manager, moves or locks Staff.
+     * BR27 - close a branch: requires TEMPORARILY_CLOSED with zero active orders; stops recurring plans,
+     * deactivates combos and slots, moves transferred staff, and locks remaining branch staff/manager
+     * for automatic permanent deletion after 7 days (restorable within 7 days for admin audit).
      */
     void closeBranch(Account admin, BranchCloseDTO dto);
+
+    /**
+     * Restores a CLOSED branch within 7 days of closure back to TEMPORARILY_CLOSED so Admin can
+     * inspect activity logs and reopen if needed; unlocks its locked staff/manager accounts.
+     */
+    void restoreBranch(Account admin, Integer branchId);
+
+    /**
+     * Scheduled job: permanently deletes staff/manager accounts belonging to branches that have been
+     * CLOSED for more than 7 days. Returns the number of accounts deleted or detached.
+     */
+    int purgeClosedBranchStaffAccounts();
 
     BranchDTO toDto(Branch branch);
 

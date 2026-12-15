@@ -154,17 +154,17 @@ public class AccountServiceImpl implements AccountService {
         accountRepository.save(staff);
     }
 
-    /** BR04, F-BM05: Admin locks anyone but admins / himself; Manager only own staff and customers. */
+    /** BR04, F-BM05: Admin locks anyone except himself; Manager only own staff and customers. */
     @Override
     @Transactional
     public void setLocked(Account actor, Integer accountId, boolean locked) {
         Account target = getById(accountId);
         if (target.getAccountId().equals(actor.getAccountId())) {
-            throw new BusinessException("You cannot lock or unlock your own account");
+            throw new BusinessException("Không thể tự khóa hoặc mở khóa tài khoản đang đăng nhập");
         }
         if (actor.getRole() == Role.ADMIN) {
-            if (target.getRole() == Role.ADMIN) {
-                throw new BusinessException("Admin accounts cannot be locked here");
+            if (locked && target.getRole() == Role.ADMIN && accountRepository.countByRole(Role.ADMIN) <= 1) {
+                throw new BusinessException("Không thể khóa tài khoản Quản trị viên duy nhất của hệ thống");
             }
         } else if (actor.getRole() == Role.MANAGER) {
             boolean ownStaff = target.getRole() == Role.STAFF && target.getBranch() != null && actor.getBranch() != null
@@ -177,6 +177,74 @@ public class AccountServiceImpl implements AccountService {
         }
         target.setStatus(locked ? AccountStatus.LOCKED : AccountStatus.ACTIVE);
         accountRepository.save(target);
+    }
+
+    @Override
+    @Transactional
+    public Account adminUpdateAccount(Account admin, Integer accountId, String fullName, String email,
+                                      String phone, String address, String newPassword) {
+        requireRole(admin, Role.ADMIN, "Chỉ Quản trị viên mới được cập nhật tài khoản");
+        Account target = getById(accountId);
+        String cleanName = fullName == null ? "" : fullName.trim();
+        String cleanEmail = email == null ? "" : email.trim();
+        String cleanPhone = phone == null || phone.isBlank() ? null : phone.trim();
+        String cleanAddress = address == null || address.isBlank() ? null : address.trim();
+
+        if (cleanName.isEmpty()) {
+            throw new BusinessException("Họ và tên không được để trống");
+        }
+        if (cleanEmail.isEmpty()) {
+            throw new BusinessException("Email không được để trống");
+        }
+        if (accountRepository.existsByEmailAndAccountIdNot(cleanEmail, target.getAccountId())) {
+            throw new BusinessException("Email đã được sử dụng bởi tài khoản khác");
+        }
+        if (cleanPhone != null && accountRepository.existsByPhoneAndAccountIdNot(cleanPhone, target.getAccountId())) {
+            throw new BusinessException("Số điện thoại đã được sử dụng bởi tài khoản khác");
+        }
+
+        target.setFullName(cleanName);
+        target.setEmail(cleanEmail);
+        target.setPhone(cleanPhone);
+        target.setAddress(cleanAddress);
+
+        if (newPassword != null && !newPassword.isBlank()) {
+            if (newPassword.length() < 6) {
+                throw new BusinessException("Mật khẩu mới phải có ít nhất 6 ký tự");
+            }
+            target.setPassword(passwordEncoder.encode(newPassword));
+        }
+        return accountRepository.save(target);
+    }
+
+    @Override
+    @Transactional
+    public void deleteAccount(Account admin, Integer accountId) {
+        requireRole(admin, Role.ADMIN, "Chỉ Quản trị viên mới được xóa tài khoản");
+        Account target = getById(accountId);
+        if (target.getAccountId().equals(admin.getAccountId())) {
+            throw new BusinessException("Không thể xóa tài khoản quản trị đang đăng nhập");
+        }
+        if (WALKIN_USERNAME.equalsIgnoreCase(target.getUsername())) {
+            throw new BusinessException("Không thể xóa tài khoản hệ thống khách vãng lai");
+        }
+        if (target.getRole() == Role.ADMIN && accountRepository.countByRole(Role.ADMIN) <= 1) {
+            throw new BusinessException("Không thể xóa tài khoản Quản trị viên duy nhất của hệ thống");
+        }
+
+        // Detach branch manager link if this account manages a branch
+        for (Branch b : branchRepository.findAll()) {
+            if (b.getManager() != null && b.getManager().getAccountId().equals(target.getAccountId())) {
+                b.setManager(null);
+                branchRepository.save(b);
+            }
+        }
+        // Detach manager & createdBy self-references on other accounts
+        accountRepository.clearManagerReference(target.getAccountId());
+        accountRepository.clearCreatedByReference(target.getAccountId());
+
+        accountRepository.delete(target);
+        accountRepository.flush();
     }
 
     @Override

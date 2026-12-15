@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Flagged Customers</title>
+    <title>Quản lý – Khách hàng bị đánh dấu</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -11,33 +11,33 @@
     <div class="card-cream px-5 py-4 flex items-start gap-3">
         <span class="material-symbols-outlined text-warning mt-0.5" aria-hidden="true">info</span>
         <div>
-            <p class="font-title text-title-md text-on-surface">Flagged Customers Policy</p>
-            <p class="page-subtitle">Customers listed here have recorded multiple pickup no-shows or cancellations.
-                Accounts with 2 or more no-shows must prepay and are highlighted for review; 3 no-shows lock the account automatically.</p>
+            <p class="font-title text-title-md text-on-surface">Chính sách khách hàng bị đánh dấu</p>
+            <p class="page-subtitle">Khách hàng trong danh sách này đã nhiều lần không đến nhận đơn hoặc hủy đơn.
+                Tài khoản có từ 2 lần không đến nhận trở lên phải thanh toán trước và được đánh dấu để xem xét; 3 lần không đến nhận sẽ tự động bị khóa tài khoản.</p>
         </div>
     </div>
 
     <header>
-        <h1 class="page-title">Flagged Customers</h1>
-        <p class="page-subtitle">Review no-show and cancellation history before locking or unlocking ordering privileges.</p>
+        <h1 class="page-title">Khách hàng bị đánh dấu</h1>
+        <p class="page-subtitle">Xem lại lịch sử không đến nhận và hủy đơn trước khi khóa hoặc mở khóa quyền đặt hàng.</p>
     </header>
 
     <section class="card overflow-hidden">
         <table class="data-table">
             <thead>
             <tr>
-                <th>Customer</th>
-                <th>Phone</th>
-                <th>No-Show Count</th>
-                <th>Cancel Count</th>
-                <th>Completed Orders</th>
-                <th>Status</th>
-                <th class="text-right">Actions</th>
+                <th>Khách hàng</th>
+                <th>Số điện thoại</th>
+                <th>Số lần không nhận</th>
+                <th>Số lần hủy</th>
+                <th>Đơn đã hoàn thành</th>
+                <th>Trạng thái</th>
+                <th class="text-right">Thao tác</th>
             </tr>
             </thead>
             <tbody>
             <tr th:if="${#lists.isEmpty(customers)}">
-                <td colspan="7" class="table-empty">No flagged customers right now.</td>
+                <td colspan="7" class="table-empty">Hiện chưa có khách hàng nào bị đánh dấu.</td>
             </tr>
             <tr th:each="c : ${customers}">
                 <td class="cell-strong whitespace-nowrap" th:text="${c.fullName}">Anh Vo</td>
@@ -49,13 +49,13 @@
                 <td class="money" th:text="${c.cancelCount}">3</td>
                 <td class="money" th:text="${c.completedOrders}">2</td>
                 <td>
-                    <span th:if="${!c.locked}" class="badge badge-success">Active</span>
-                    <span th:if="${c.locked}" class="badge badge-danger">Locked</span>
+                    <span th:if="${!c.locked}" class="badge badge-success">Đang hoạt động</span>
+                    <span th:if="${c.locked}" class="badge badge-danger">Đã khóa</span>
                 </td>
                 <td class="cell-actions">
                     <form th:action="@{/manager/flagged/{id}/{op}(id=${c.accountId}, op=(${c.locked} ? 'unlock' : 'lock'))}" method="post">
                         <button type="submit" class="btn btn-sm" th:classappend="${c.locked} ? 'btn-secondary' : 'btn-danger'"
-                                th:text="${c.locked} ? 'Unlock' : 'Lock'">Lock</button>
+                                th:text="${c.locked} ? 'Mở khóa' : 'Khóa'">Khóa</button>
                     </form>
                 </td>
             </tr>

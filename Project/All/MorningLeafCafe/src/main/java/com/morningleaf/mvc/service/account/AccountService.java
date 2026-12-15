@@ -33,8 +33,14 @@ public interface AccountService {
     /** Admin moves a staff to another branch; the staff then reports to that branch's manager. */
     void transferStaff(Account admin, Integer staffId, Integer newBranchId);
 
-    /** Lock or unlock; Admin: anyone except admins, Manager: own staff and customers (F-BM05). */
+    /** Lock or unlock; Admin: anyone except self, Manager: own staff and customers (F-BM05). */
     void setLocked(Account actor, Integer accountId, boolean locked);
+
+    /** Admin updates account basic info and optional new password. */
+    Account adminUpdateAccount(Account admin, Integer accountId, String fullName, String email, String phone, String address, String newPassword);
+
+    /** Admin deletes an account (except self and system walk-in account). */
+    void deleteAccount(Account admin, Integer accountId);
 
     List<Account> findAll();
 

@@ -22,9 +22,16 @@ import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 
 import java.util.List;
 import java.util.Map;
@@ -37,6 +44,8 @@ import java.time.LocalDateTime;
 @Transactional(readOnly = true)
 public class BranchServiceImpl implements BranchService {
 
+    private static final Logger log = LoggerFactory.getLogger(BranchServiceImpl.class);
+
     private final BranchRepository branchRepository;
     private final AccountRepository accountRepository;
     private final OrderRepository orderRepository;
@@ -46,12 +55,14 @@ public class BranchServiceImpl implements BranchService {
     private final AccountService accountService;
     private final ObjectProvider<OrderService> orderServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final PlatformTransactionManager transactionManager;
 
     public BranchServiceImpl(BranchRepository branchRepository, AccountRepository accountRepository,
                              OrderRepository orderRepository, RecurringOrderRepository recurringOrderRepository,
                              PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
                              AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
-                             ObjectProvider<VoucherService> voucherServiceProvider) {
+                             ObjectProvider<VoucherService> voucherServiceProvider,
+                             PlatformTransactionManager transactionManager) {
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
         this.orderRepository = orderRepository;
@@ -61,6 +72,7 @@ public class BranchServiceImpl implements BranchService {
         this.accountService = accountService;
         this.orderServiceProvider = orderServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.transactionManager = transactionManager;
     }
     @Override
     public List<Branch> findAll() {
@@ -237,18 +249,119 @@ public class BranchServiceImpl implements BranchService {
         for (Account member : staff) {
             Integer targetId = transfers.get(member.getAccountId());
             if (targetId == null) {
+                // Lock immediately; permanently purged after 7 days if branch is not restored.
                 accountService.setLocked(admin, member.getAccountId(), true);
             } else {
                 accountService.transferStaff(admin, member.getAccountId(), targetId);
             }
         }
         if (branch.getManager() != null) {
-            branch.getManager().setBranch(null);
-            branch.setManager(null);
+            // Keep manager linked and locked during the 7-day grace window so restore recovers them;
+            // after 7 days, the purge job removes or detaches remaining closed-branch accounts.
+            accountService.setLocked(admin, branch.getManager().getAccountId(), true);
         }
         branch.setStatus(BranchStatus.CLOSED);
         branch.setClosedAt(LocalDateTime.now());
         branch.setClosedReason(dto.getReason());
+    }
+
+    @Override
+    @Transactional
+    public void restoreBranch(Account admin, Integer branchId) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Chỉ Quản trị viên đang hoạt động mới có thể khôi phục chi nhánh");
+        }
+        Branch branch = getById(branchId);
+        if (branch.getStatus() != BranchStatus.CLOSED) {
+            throw new BusinessException("Chi nhánh này không ở trạng thái đã đóng cửa");
+        }
+        if (!branch.isRestorable()) {
+            throw new BusinessException("Đã quá thời hạn " + Branch.RESTORE_WINDOW_DAYS
+                    + " ngày kể từ khi đóng cửa, không thể khôi phục chi nhánh này.");
+        }
+
+        // Restore branch to TEMPORARILY_CLOSED (safe inspection mode; Admin can reopen manually when ready)
+        branch.setStatus(BranchStatus.TEMPORARILY_CLOSED);
+        branch.setClosedAt(null);
+        branch.setClosedReason(null);
+        branchRepository.save(branch);
+
+        // Unlock staff and manager that were locked during the 7-day grace window
+        for (Account member : accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF)) {
+            if (member.isLocked()) {
+                member.setStatus(AccountStatus.ACTIVE);
+                accountRepository.save(member);
+            }
+        }
+        if (branch.getManager() != null && branch.getManager().isLocked()) {
+            branch.getManager().setStatus(AccountStatus.ACTIVE);
+            accountRepository.save(branch.getManager());
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public int purgeClosedBranchStaffAccounts() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(Branch.RESTORE_WINDOW_DAYS);
+        List<Branch> closedBranches = branchRepository.findByStatusOrderByBranchNameAsc(BranchStatus.CLOSED);
+        int processed = 0;
+
+        TransactionTemplate txNew = new TransactionTemplate(transactionManager);
+        txNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        for (Branch branch : closedBranches) {
+            if (branch.getClosedAt() == null || !branch.getClosedAt().isBefore(cutoff)) {
+                continue;
+            }
+            List<Account> branchStaff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
+            List<Account> branchManagers = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.MANAGER);
+            if (branchStaff.isEmpty() && branchManagers.isEmpty() && branch.getManager() == null) {
+                continue;
+            }
+
+            // First detach branch.manager link if still set
+            if (branch.getManager() != null) {
+                Integer bId = branch.getBranchId();
+                txNew.executeWithoutResult(status -> {
+                    Branch b = branchRepository.findById(bId).orElse(null);
+                    if (b != null && b.getManager() != null) {
+                        b.setManager(null);
+                        branchRepository.save(b);
+                    }
+                });
+            }
+
+            List<Integer> targetIds = new java.util.ArrayList<>();
+            branchStaff.forEach(a -> targetIds.add(a.getAccountId()));
+            branchManagers.forEach(a -> targetIds.add(a.getAccountId()));
+
+            for (Integer accountId : targetIds) {
+                try {
+                    txNew.executeWithoutResult(status -> {
+                        accountRepository.clearManagerReference(accountId);
+                        accountRepository.clearCreatedByReference(accountId);
+                        accountRepository.deleteById(accountId);
+                        accountRepository.flush();
+                    });
+                    processed++;
+                    log.info("[purge] Permanently deleted account #{} of closed branch #{}", accountId, branch.getBranchId());
+                } catch (DataIntegrityViolationException ex) {
+                    // Account has historical order/transaction references: keep locked and unlink from branch
+                    txNew.executeWithoutResult(status -> {
+                        accountRepository.findById(accountId).ifPresent(acc -> {
+                            acc.setStatus(AccountStatus.LOCKED);
+                            acc.setBranch(null);
+                            acc.setManager(null);
+                            accountRepository.save(acc);
+                        });
+                    });
+                    processed++;
+                    log.info("[purge] Detached & kept locked account #{} (has historical records) of closed branch #{}",
+                            accountId, branch.getBranchId());
+                }
+            }
+        }
+        return processed;
     }
 
     @Override
