@@ -24,6 +24,7 @@ import com.morningleaf.mvc.entity.order.OrderDish;
 import com.morningleaf.mvc.entity.order.OrderPaymentStatus;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.order.OrderType;
+import com.morningleaf.mvc.entity.order.RejectReason;
 import com.morningleaf.mvc.entity.payment.Payment;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.entity.payment.PaymentStatus;
@@ -906,6 +907,10 @@ public class OrderServiceImpl implements OrderService {
                 String why = requireReason(reason, "Please give a reason for rejecting the order");
                 refundAll(order, user, "Rejected: " + why);
                 closeOrder(order, OrderStatus.REJECTED, "Rejected: " + why, now);
+                if (!RejectReason.isSuspectedFakeReason(why)) {
+                    issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION,
+                            "Sorry, order " + order.getCode() + " was rejected: " + why);
+                }
             }
             default -> throw new BusinessException("Order cannot be moved to " + target.getLabel());
         }

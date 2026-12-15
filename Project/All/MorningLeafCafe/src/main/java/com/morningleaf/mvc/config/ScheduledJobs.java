@@ -2,6 +2,7 @@ package com.morningleaf.mvc.config;
 
 import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.order.RecurringOrderService;
+import com.morningleaf.mvc.service.voucher.VoucherCampaignService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -25,13 +26,16 @@ public class ScheduledJobs {
     private final AppSettings settings;
     /** Optional until VoucherServiceImpl (F9) is merged: the job is skipped while it is missing. */
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final ObjectProvider<VoucherCampaignService> voucherCampaignServiceProvider;
 
     public ScheduledJobs(OrderService orderService, RecurringOrderService recurringOrderService,
-                         AppSettings settings, ObjectProvider<VoucherService> voucherServiceProvider) {
+                         AppSettings settings, ObjectProvider<VoucherService> voucherServiceProvider,
+                         ObjectProvider<VoucherCampaignService> voucherCampaignServiceProvider) {
         this.orderService = orderService;
         this.recurringOrderService = recurringOrderService;
         this.settings = settings;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.voucherCampaignServiceProvider = voucherCampaignServiceProvider;
     }
 
     /** S4: unpaid orders past their payment deadline become EXPIRED (every minute). */
@@ -87,6 +91,24 @@ public class ScheduledJobs {
             }
         } catch (Exception e) {
             log.error("[job] expireVouchers failed", e);
+        }
+    }
+
+    /** F16: at 00:10 every day, evaluate active voucher campaigns and issue 1 voucher per customer/event/year. */
+    @Scheduled(cron = "0 10 0 * * *")
+    public void runVoucherCampaigns() {
+        VoucherCampaignService campaignService = voucherCampaignServiceProvider.getIfAvailable();
+        if (campaignService == null) {
+            return;
+        }
+        LocalDate today = LocalDate.now();
+        try {
+            int count = campaignService.runDailyCampaigns(today);
+            if (count > 0) {
+                log.info("[job] runVoucherCampaigns: {} voucher(s) issued for {}", count, today);
+            }
+        } catch (Exception e) {
+            log.error("[job] runVoucherCampaigns failed for {}", today, e);
         }
     }
 }

@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Admin – Voucher Campaigns</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="page-title">Automated Voucher Campaigns</h1>
+            <p class="page-subtitle">
+                Schedule birthday, holiday, and promotional voucher drops. Each customer receives at most 1 voucher per campaign per year.
+            </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/admin/vouchers}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">confirmation_number</span> Voucher Templates
+            </a>
+            <form th:action="@{/admin/voucher-campaigns/run-now}" method="post" class="inline">
+                <button type="submit" class="btn btn-primary">
+                    <span class="material-symbols-outlined" aria-hidden="true">play_arrow</span> Run Today's Campaigns
+                </button>
+            </form>
+        </div>
+    </header>
+
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
+        <!-- Create Campaign Form -->
+        <article class="lg:col-span-5 card p-6 flex flex-col gap-4">
+            <h2 class="font-headline text-headline-sm text-on-surface">Create New Campaign</h2>
+
+            <form th:action="@{/admin/voucher-campaigns}" th:object="${campaignForm}" method="post" class="flex flex-col gap-4">
+                <div>
+                    <label for="campaignName" class="block font-label text-label-md text-on-surface mb-1">
+                        Campaign Name <span class="text-error">*</span>
+                    </label>
+                    <input id="campaignName" type="text" th:field="*{campaignName}" required maxlength="120"
+                           placeholder="e.g. Happy Birthday Gift 2026"
+                           class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    <p th:if="${#fields.hasErrors('campaignName')}" th:errors="*{campaignName}" class="mt-1 text-label-sm text-error"></p>
+                </div>
+
+                <div>
+                    <label for="triggerType" class="block font-label text-label-md text-on-surface mb-1">
+                        Trigger Type <span class="text-error">*</span>
+                    </label>
+                    <select id="triggerType" th:field="*{triggerType}"
+                            class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                        <option th:each="t : ${triggerTypes}" th:value="${t}" th:text="${t.label}">Birthday</option>
+                    </select>
+                </div>
+
+                <!-- Holiday Month/Day -->
+                <div id="holiday-fields" class="hidden grid-cols-2 gap-3">
+                    <div>
+                        <label for="eventDay" class="block font-label text-label-md text-on-surface mb-1">Day (1–31)</label>
+                        <input id="eventDay" type="number" th:field="*{eventDay}" min="1" max="31" placeholder="30"
+                               class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    </div>
+                    <div>
+                        <label for="eventMonth" class="block font-label text-label-md text-on-surface mb-1">Month (1–12)</label>
+                        <input id="eventMonth" type="number" th:field="*{eventMonth}" min="1" max="12" placeholder="4"
+                               class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    </div>
+                </div>
+
+                <!-- Promo Date Range -->
+                <div id="range-fields" class="hidden grid-cols-2 gap-3">
+                    <div>
+                        <label for="startDate" class="block font-label text-label-md text-on-surface mb-1">Start Date</label>
+                        <input id="startDate" type="date" th:field="*{startDate}"
+                               class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    </div>
+                    <div>
+                        <label for="endDate" class="block font-label text-label-md text-on-surface mb-1">End Date</label>
+                        <input id="endDate" type="date" th:field="*{endDate}"
+                               class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    </div>
+                </div>
+
+                <div>
+                    <label for="audienceType" class="block font-label text-label-md text-on-surface mb-1">
+                        Target Audience <span class="text-error">*</span>
+                    </label>
+                    <select id="audienceType" th:field="*{audienceType}"
+                            class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                        <option th:each="a : ${audienceTypes}" th:value="${a}" th:text="${a.label}">All Customers</option>
+                    </select>
+                </div>
+
+                <div id="min-orders-field" class="hidden">
+                    <label for="minCompletedOrders" class="block font-label text-label-md text-on-surface mb-1">
+                        Minimum Completed Orders <span class="text-error">*</span>
+                    </label>
+                    <input id="minCompletedOrders" type="number" th:field="*{minCompletedOrders}" min="1" placeholder="5"
+                           class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                </div>
+
+                <div>
+                    <label for="voucherId" class="block font-label text-label-md text-on-surface mb-1">
+                        PERSONAL Voucher Template <span class="text-error">*</span>
+                    </label>
+                    <select id="voucherId" th:field="*{voucherId}" required
+                            class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                        <option value="">-- Choose PERSONAL voucher --</option>
+                        <option th:each="v : ${templates}" th:value="${v.voucherId}"
+                                th:text="${v.code} + ' — ' + ${v.voucherName}">VIP-FREE-COFFEE</option>
+                    </select>
+                    <p th:if="${#lists.isEmpty(templates)}" class="mt-1 text-label-sm text-warning">
+                        No active PERSONAL voucher templates found. Create one in Vouchers first.
+                    </p>
+                </div>
+
+                <div>
+                    <label for="validDays" class="block font-label text-label-md text-on-surface mb-1">
+                        Valid Days After Issue <span class="text-error">*</span>
+                    </label>
+                    <input id="validDays" type="number" th:field="*{validDays}" required min="1" max="365"
+                           class="w-full rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                </div>
+
+                <button type="submit" class="btn btn-primary justify-center">
+                    <span class="material-symbols-outlined" aria-hidden="true">campaign</span> Save Campaign
+                </button>
+            </form>
+        </article>
+
+        <!-- Existing Campaigns List -->
+        <article class="lg:col-span-7 card overflow-hidden">
+            <div class="card-header">
+                <h2 class="card-title">Configured Campaigns</h2>
+                <span class="stat-label" th:text="${#lists.size(campaigns)} + ' Campaign(s)'">0</span>
+            </div>
+            <div class="overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Campaign</th>
+                        <th>Trigger</th>
+                        <th>Audience</th>
+                        <th>Voucher / Expiry</th>
+                        <th class="text-right">Issued</th>
+                        <th>Status</th>
+                        <th class="text-right">Action</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(campaigns)}">
+                        <td colspan="7" class="table-empty">No voucher campaigns yet.</td>
+                    </tr>
+                    <tr th:each="c : ${campaigns}">
+                        <td class="cell-strong" th:text="${c.campaignName}">Birthday Gift</td>
+                        <td>
+                            <span class="badge badge-lime" th:text="${c.triggerType}">BIRTHDAY</span>
+                            <p th:if="${c.triggerType.name() == 'HOLIDAY'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
+                               th:text="${#numbers.formatInteger(c.eventDay, 2)} + '/' + ${#numbers.formatInteger(c.eventMonth, 2)}">30/04</p>
+                            <p th:if="${c.triggerType.name() == 'PROMO_RANGE'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
+                               th:text="${#temporals.format(c.startDate, 'dd/MM/yy')} + ' – ' + ${#temporals.format(c.endDate, 'dd/MM/yy')}">01/12 – 15/12</p>
+                        </td>
+                        <td class="text-body-sm">
+                            <span th:if="${c.audienceType.name() == 'ALL_CUSTOMERS'}">All Customers</span>
+                            <span th:if="${c.audienceType.name() == 'MIN_COMPLETED_ORDERS'}"
+                                  th:text="'≥ ' + ${c.minCompletedOrders} + ' completed'">≥ 5 completed</span>
+                        </td>
+                        <td>
+                            <p class="font-mono text-label-md text-primary" th:text="${c.voucher.code}">CODE</p>
+                            <p class="text-label-sm text-on-surface-variant" th:text="${c.validDays} + ' days'">30 days</p>
+                        </td>
+                        <td class="text-right font-mono" th:text="${claimCounts.get(c.campaignId)} ?: 0">0</td>
+                        <td>
+                            <span th:if="${c.active}" class="badge badge-success">Active</span>
+                            <span th:unless="${c.active}" class="badge badge-danger">Paused</span>
+                        </td>
+                        <td class="text-right">
+                            <form th:action="@{/admin/voucher-campaigns/{id}/toggle(id=${c.campaignId})}" method="post" class="inline">
+                                <button type="submit" class="btn btn-secondary py-1 px-3 text-label-md"
+                                        th:text="${c.active} ? 'Pause' : 'Activate'">Pause</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </article>
+    </div>
+
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            var trigger = document.getElementById('triggerType');
+            var audience = document.getElementById('audienceType');
+            var holidayBox = document.getElementById('holiday-fields');
+            var rangeBox = document.getElementById('range-fields');
+            var minOrdersBox = document.getElementById('min-orders-field');
+
+            function syncForm() {
+                if (trigger) {
+                    var t = trigger.value;
+                    holidayBox.classList.toggle('hidden', t !== 'HOLIDAY');
+                    holidayBox.classList.toggle('grid', t === 'HOLIDAY');
+                    rangeBox.classList.toggle('hidden', t !== 'PROMO_RANGE');
+                    rangeBox.classList.toggle('grid', t === 'PROMO_RANGE');
+                }
+                if (audience) {
+                    minOrdersBox.classList.toggle('hidden', audience.value !== 'MIN_COMPLETED_ORDERS');
+                }
+            }
+
+            if (trigger) trigger.addEventListener('change', syncForm);
+            if (audience) audience.addEventListener('change', syncForm);
+            syncForm();
+        })();
+    </script>
+</th:block>
+</body>
+</html>

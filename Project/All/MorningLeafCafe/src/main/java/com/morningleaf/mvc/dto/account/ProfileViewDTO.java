@@ -3,6 +3,7 @@ package com.morningleaf.mvc.dto.account;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** Read-only view DTO for the Profile Hub (F11) — avoids exposing Account entity directly to views. */
@@ -13,6 +14,7 @@ public class ProfileViewDTO {
     private String email;
     private String phone;
     private String address;
+    private LocalDate dateOfBirth;
     private String role;
     private String status;
     private String authProvider;
@@ -68,6 +70,14 @@ public class ProfileViewDTO {
 
     public void setAddress(String address) {
         this.address = address;
+    }
+
+    public LocalDate getDateOfBirth() {
+        return dateOfBirth;
+    }
+
+    public void setDateOfBirth(LocalDate dateOfBirth) {
+        this.dateOfBirth = dateOfBirth;
     }
 
     public String getRole() {
@@ -192,6 +202,7 @@ public class ProfileViewDTO {
         dto.setEmail(account.getEmail());
         dto.setPhone(account.getPhone());
         dto.setAddress(account.getAddress());
+        dto.setDateOfBirth(account.getDateOfBirth());
         dto.setRole(account.getRole() != null ? account.getRole().name() : null);
         dto.setStatus(account.getStatus() != null ? account.getStatus().name() : null);
         dto.setAuthProvider(account.getAuthProvider());

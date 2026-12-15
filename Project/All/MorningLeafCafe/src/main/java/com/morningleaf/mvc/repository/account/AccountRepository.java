@@ -56,4 +56,10 @@ public interface AccountRepository extends JpaRepository<Account, Integer> {
             + "and a.username <> :walkInUsername and a.phone like :phoneLike order by a.fullName asc")
     List<Account> searchActiveCustomersByPhone(@Param("phoneLike") String phoneLike,
                                                @Param("walkInUsername") String walkInUsername);
+
+    /** Active registered customers (excludes walk-in guest) for automated voucher campaigns (F16). */
+    @Query("select a from Account a where a.role = com.morningleaf.mvc.entity.account.Role.CUSTOMER "
+            + "and a.status = com.morningleaf.mvc.entity.account.AccountStatus.ACTIVE "
+            + "and a.username <> :walkInUsername order by a.accountId asc")
+    List<Account> findActiveRegisteredCustomers(@Param("walkInUsername") String walkInUsername);
 }
