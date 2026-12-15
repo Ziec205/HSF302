@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Stock</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <h1 class="page-title" th:text="${noBranch} ? 'Stock' : ${branchName} + ' – Stock'">Morning Leaf - District 1 – Stock</h1>
+        <p class="page-subtitle">Ingredients your branch holds. Open one to import, dispose or adjust it.</p>
+    </header>
+
+    <div th:if="${noBranch}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+
+    <th:block th:unless="${noBranch}">
+        <!-- Low-stock alert -->
+        <div th:unless="${#lists.isEmpty(lowRows)}" class="alert alert-error mt-gutter-md" role="alert">
+            <div>
+                <strong th:text="${#lists.size(lowRows)} + ' ingredient(s) below the minimum level:'">2 ingredient(s) below the minimum level:</strong>
+                <span th:each="low, it : ${lowRows}">
+                    <a th:href="@{/manager/stock/{id}(id=${low.ingredientId})}" class="underline"
+                       th:text="${low.ingredientName} + ' (' + ${low.quantityText} + ')'">Avocado (5 pcs)</a><span th:unless="${it.last}">, </span>
+                </span>
+            </div>
+        </div>
+
+        <section class="card overflow-hidden mt-gutter-md">
+            <div class="card-header">
+                <h2 class="card-title" th:text="'Ingredients (' + ${#lists.size(rows)} + ')'">Ingredients (15)</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Ingredient</th>
+                    <th scope="col">In stock</th>
+                    <th scope="col">Minimum level</th>
+                    <th scope="col">Status</th>
+                    <th scope="col" class="text-right">Actions</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(rows)}">
+                    <td colspan="5" class="table-empty">The Admin has not added any ingredient yet.</td>
+                </tr>
+                <tr th:each="r : ${rows}">
+                    <td class="cell-strong" th:text="${r.ingredientName}">Coffee Beans</td>
+                    <td class="cell-mono" th:text="${r.quantityText}">6840 g</td>
+                    <td class="cell-mono" th:text="${r.minQuantityText}">2280 g</td>
+                    <td>
+                        <span th:if="${r.outOfStock}" class="badge badge-danger">Out of stock</span>
+                        <span th:if="${!r.outOfStock and r.low}" class="badge badge-warning">Low</span>
+                        <span th:if="${!r.outOfStock and !r.low}" class="badge badge-success">OK</span>
+                    </td>
+                    <td class="cell-actions">
+                        <a th:href="@{/manager/stock/{id}(id=${r.ingredientId})}" class="btn btn-secondary btn-sm">Manage</a>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section class="card overflow-x-auto mt-gutter-md">
+            <div class="card-header">
+                <h2 class="card-title">Recent changes</h2>
+            </div>
+            <table th:replace="~{manager/stock/detail :: historyTable(${history}, true)}"></table>
+        </section>
+    </th:block>
+</section>
+</body>
+</html>
