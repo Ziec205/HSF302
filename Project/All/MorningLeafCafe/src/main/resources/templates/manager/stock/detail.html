@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Manager – Ingredient Stock</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <a th:href="@{/manager/stock}" class="form-hint">&larr; Back to stock</a>
+        <h1 class="page-title" th:text="${row.ingredientName}">Coffee Beans</h1>
+        <p class="page-subtitle" th:text="${branchName}">Morning Leaf - District 1</p>
+    </header>
+
+    <div th:if="${branchClosed}" class="alert alert-info mt-gutter-md">This branch is closed. Its stock can no longer be changed.</div>
+
+    <div class="grid grid-cols-12 gap-gutter-md items-start mt-gutter-md">
+        <!-- Left: current stock and history -->
+        <section class="col-span-12 lg:col-span-8 flex flex-col gap-gutter-md">
+            <div class="card card-body flex flex-wrap gap-gutter-md items-center">
+                <div>
+                    <span class="form-label">In stock</span>
+                    <span class="card-title font-mono" th:text="${row.quantityText}">6840 g</span>
+                </div>
+                <div>
+                    <span class="form-label">Minimum level</span>
+                    <span class="card-title font-mono" th:text="${row.minQuantityText}">2280 g</span>
+                </div>
+                <span th:if="${row.outOfStock}" class="badge badge-danger">Out of stock</span>
+                <span th:if="${!row.outOfStock and row.low}" class="badge badge-warning">Low</span>
+                <span th:if="${!row.outOfStock and !row.low}" class="badge badge-success">OK</span>
+            </div>
+
+            <section class="card overflow-x-auto">
+                <div class="card-header">
+                    <h2 class="card-title">History</h2>
+                </div>
+                <table th:fragment="historyTable(history, showIngredient)" class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">When</th>
+                        <th scope="col" th:if="${showIngredient}">Ingredient</th>
+                        <th scope="col">What</th>
+                        <th scope="col">Change</th>
+                        <th scope="col">After</th>
+                        <th scope="col">Note</th>
+                        <th scope="col">By</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(history)}">
+                        <td th:colspan="${showIngredient} ? 7 : 6" class="table-empty">No changes yet.</td>
+                    </tr>
+                    <tr th:each="h : ${history}">
+                        <td class="cell-mono whitespace-nowrap" th:text="${@fmt.dateTime(h.createdAt)}">15/12/2026 09:30</td>
+                        <td th:if="${showIngredient}" th:text="${h.ingredientName}">Coffee Beans</td>
+                        <td>
+                            <span th:text="${h.typeLabel}">Import</span>
+                            <span th:if="${h.orderCode != null}" class="cell-muted" th:text="'#' + ${h.orderCode}">#ML0001</span>
+                        </td>
+                        <td class="cell-mono whitespace-nowrap">
+                            <span th:text="${h.changeText}">+1000 g</span>
+                            <span th:if="${h.inputText != null}" class="block text-xs" th:text="'(' + ${h.inputText} + ')'">(2 Bag 500g)</span>
+                        </td>
+                        <td class="cell-mono whitespace-nowrap" th:text="${h.balanceText}">7840 g</td>
+                        <td class="cell-muted" th:text="${h.note}">Weekly delivery</td>
+                        <td th:text="${h.byName}">Manager One</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </section>
+
+        <!-- Right: forms -->
+        <aside th:unless="${branchClosed}" class="col-span-12 lg:col-span-4 flex flex-col gap-gutter-md">
+            <div class="card-cream p-5 flex flex-col gap-gutter-md">
+                <h2 class="card-title">Record a change</h2>
+                <form th:action="@{/manager/stock/change}" th:object="${form}" method="post" class="flex flex-col gap-3">
+                    <input type="hidden" th:field="*{ingredientId}">
+                    <div>
+                        <label for="movementType" class="form-label">What happened</label>
+                        <select id="movementType" th:field="*{movementType}" required class="form-select">
+                            <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}">Import</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="quantity" class="form-label">Quantity</label>
+                        <input id="quantity" type="number" th:field="*{quantity}" min="0" step="0.001" required class="form-input font-mono">
+                    </div>
+                    <div>
+                        <label for="unitKey" class="form-label">Unit</label>
+                        <select id="unitKey" th:field="*{unitKey}" required class="form-select">
+                            <option th:each="u : ${units}" th:value="${u.key}" th:text="${u.label}">g (Gram)</option>
+                        </select>
+                    </div>
+                    <span class="form-hint">Import / dispose: how much came in or went out. Adjust: how much is really on the shelf now.</span>
+                    <div>
+                        <label for="note" class="form-label">Note</label>
+                        <input id="note" type="text" th:field="*{note}" maxlength="255" class="form-input"
+                               placeholder="Supplier, reason, ... (required for Adjust)">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full mt-2">Save</button>
+                </form>
+            </div>
+
+            <div class="card-cream p-5 flex flex-col gap-3">
+                <h2 class="card-title">Minimum level</h2>
+                <form th:action="@{/manager/stock/{id}/min(id=${row.ingredientId})}" method="post" class="flex flex-col gap-3">
+                    <div>
+                        <label for="minQuantity" class="form-label" th:text="'Warn when below (' + ${row.baseSymbol} + ')'">Warn when below (g)</label>
+                        <input id="minQuantity" type="number" name="minQuantity" min="0" step="0.001" required
+                               th:value="${row.minQuantity.stripTrailingZeros().toPlainString()}" class="form-input font-mono">
+                        <span class="form-hint">0 turns the low-stock warning off.</span>
+                    </div>
+                    <button type="submit" class="btn btn-secondary w-full">Update minimum</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+</section>
+</body>
+</html>
