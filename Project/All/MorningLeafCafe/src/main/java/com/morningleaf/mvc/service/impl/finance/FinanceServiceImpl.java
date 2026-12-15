@@ -13,6 +13,7 @@ import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.payment.Payment;
 import com.morningleaf.mvc.entity.payment.PaymentMethod;
+import com.morningleaf.mvc.entity.payment.PaymentStatus;
 import com.morningleaf.mvc.entity.payment.PaymentType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
@@ -156,7 +157,8 @@ public class FinanceServiceImpl implements FinanceService {
             if (branchId != null && !Objects.equals(o.getBranch().getBranchId(), branchId)) {
                 continue;
             }
-            BigDecimal paid = o.getPaidAmount();
+            // Money waiting to be refunded is neither income nor an advance any more.
+            BigDecimal paid = o.getPaidAmount().subtract(pendingRefund(o));
             if (paid.signum() <= 0) {
                 continue;
             }
@@ -172,6 +174,13 @@ public class FinanceServiceImpl implements FinanceService {
         view.setKeptDeposits(kept);
         view.setCustomerAdvances(advances);
         return view;
+    }
+
+    private static BigDecimal pendingRefund(Order order) {
+        return order.getPayments().stream()
+                .filter(p -> p.getPaymentType() == PaymentType.REFUND && p.getStatus() == PaymentStatus.PENDING)
+                .map(Payment::getAmount)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
     }
 
     // ------------------------------------------------------------------ reconciliation
