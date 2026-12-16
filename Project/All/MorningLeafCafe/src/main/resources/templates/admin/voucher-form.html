@@ -87,7 +87,9 @@
             </div>
         </div>
 
-        <div id="buy-x-get-y-fields" class="grid grid-cols-2 gap-gutter-md p-4 rounded-xl bg-surface-container-low border border-outline-variant/40" hidden>
+        <div id="buy-x-get-y-fields"
+             th:style="${form.discountType != null and form.discountType.name() == 'BUY_X_GET_Y'} ? '' : 'display:none'"
+             class="grid grid-cols-2 gap-gutter-md p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
             <div>
                 <label for="buyDishId" class="form-label">Món cần mua (A)</label>
                 <select id="buyDishId" th:field="*{buyDishId}" class="form-select">
@@ -200,9 +202,9 @@
                 if (!discountTypeSel) return;
                 var isBxgy = discountTypeSel.value === 'BUY_X_GET_Y';
                 var isPercent = discountTypeSel.value === 'PERCENT';
-                if (bxgyBox) bxgyBox.hidden = !isBxgy;
-                if (discountValWrap) discountValWrap.hidden = isBxgy;
-                if (maxDiscountWrap) maxDiscountWrap.hidden = !isPercent;
+                if (bxgyBox) bxgyBox.style.display = isBxgy ? '' : 'none';
+                if (discountValWrap) discountValWrap.style.display = isBxgy ? 'none' : '';
+                if (maxDiscountWrap) maxDiscountWrap.style.display = isPercent ? '' : 'none';
             }
             if (discountTypeSel) {
                 discountTypeSel.addEventListener('change', syncDiscountType);
@@ -215,8 +217,14 @@
                     inputs.forEach(function (input) {
                         input.value = input.value.replace(/\./g, '').trim();
                     });
-                    if (discountTypeSel && discountTypeSel.value === 'BUY_X_GET_Y' && discountValInput) {
+                    var isBxgy = discountTypeSel && discountTypeSel.value === 'BUY_X_GET_Y';
+                    if (isBxgy && discountValInput) {
                         discountValInput.value = '';
+                    } else if (!isBxgy) {
+                        ['buyDishId', 'buyQuantity', 'giftDishId', 'giftQuantity'].forEach(function (id) {
+                            var el = document.getElementById(id);
+                            if (el) el.value = '';
+                        });
                     }
                 });
             }
