@@ -10,6 +10,7 @@ import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.order.RecurringOrder;
+import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
@@ -19,6 +20,7 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.repository.order.RecurringOrderRepository;
 import com.morningleaf.mvc.repository.branch.PickupSlotRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
+import com.morningleaf.mvc.repository.voucher.CustomerVoucherRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.OrderService;
@@ -63,6 +65,7 @@ public class BranchServiceImpl implements BranchService {
     private final AccountService accountService;
     private final ObjectProvider<OrderService> orderServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final CustomerVoucherRepository customerVoucherRepository;
     private final EmailService emailService;
     private final PlatformTransactionManager transactionManager;
 
@@ -71,6 +74,7 @@ public class BranchServiceImpl implements BranchService {
                              PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
                              AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
                              ObjectProvider<VoucherService> voucherServiceProvider,
+                             CustomerVoucherRepository customerVoucherRepository,
                              EmailService emailService,
                              PlatformTransactionManager transactionManager) {
         this.branchRepository = branchRepository;
@@ -82,6 +86,7 @@ public class BranchServiceImpl implements BranchService {
         this.accountService = accountService;
         this.orderServiceProvider = orderServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.customerVoucherRepository = customerVoucherRepository;
         this.emailService = emailService;
         this.transactionManager = transactionManager;
     }
@@ -220,8 +225,10 @@ public class BranchServiceImpl implements BranchService {
             cancelled++;
 
             if (registeredCustomer) {
+                boolean hasCompensationVoucher = customerVoucherRepository
+                        .existsBySourceOrderAndVoucherPurpose(order, VoucherPurpose.CANCEL_COMPENSATION);
                 emailTasks.add(() -> emailService.sendOrderCancelledByBranchCloseEmail(
-                        customerEmail, customerName, orderCode, branchName, trimmedReason, paidAmount, true));
+                        customerEmail, customerName, orderCode, branchName, trimmedReason, paidAmount, hasCompensationVoucher));
             }
         }
         runAfterCommit(emailTasks);
@@ -294,11 +301,13 @@ public class BranchServiceImpl implements BranchService {
             String email = member.getEmail();
             String fullName = member.getFullName();
             if (targetId == null) {
-                // Lock immediately; permanently purged after 7 days if branch is not restored.
-                accountService.setLocked(admin, member.getAccountId(), true);
-                if (email != null && !email.isBlank()) {
-                    emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
-                            email, fullName, "Nhân viên", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                // Lock immediately if not already locked; permanently purged after 7 days if branch is not restored.
+                if (!member.isLocked()) {
+                    accountService.setLocked(admin, member.getAccountId(), true);
+                    if (email != null && !email.isBlank()) {
+                        emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                                email, fullName, "Nhân viên", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                    }
                 }
             } else {
                 accountService.transferStaff(admin, member.getAccountId(), targetId);
@@ -316,12 +325,14 @@ public class BranchServiceImpl implements BranchService {
             // Keep manager linked and locked during the 7-day grace window so restore recovers them;
             // after 7 days, the purge job removes or detaches remaining closed-branch accounts.
             Account manager = branch.getManager();
-            accountService.setLocked(admin, manager.getAccountId(), true);
-            String managerEmail = manager.getEmail();
-            String managerName = manager.getFullName();
-            if (managerEmail != null && !managerEmail.isBlank()) {
-                emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
-                        managerEmail, managerName, "Quản lý chi nhánh", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+            if (!manager.isLocked()) {
+                accountService.setLocked(admin, manager.getAccountId(), true);
+                String managerEmail = manager.getEmail();
+                String managerName = manager.getFullName();
+                if (managerEmail != null && !managerEmail.isBlank()) {
+                    emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                            managerEmail, managerName, "Quản lý chi nhánh", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                }
             }
         }
         for (Map.Entry<Integer, Account> entry : recurringCustomers.entrySet()) {
