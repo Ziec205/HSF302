@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.service.impl.menu;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.menu.DishMediaDTO;
+import com.morningleaf.mvc.dto.menu.request.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.menu.DishMedia;
 import com.morningleaf.mvc.entity.menu.MediaType;

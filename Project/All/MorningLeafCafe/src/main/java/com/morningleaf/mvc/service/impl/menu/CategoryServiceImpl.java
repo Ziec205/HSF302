@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.menu;
 
-import com.morningleaf.mvc.dto.menu.CategoryDTO;
+import com.morningleaf.mvc.dto.menu.request.CategoryDTO;
 import com.morningleaf.mvc.entity.menu.Category;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;

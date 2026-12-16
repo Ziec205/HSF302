@@ -1,8 +1,8 @@
 package com.morningleaf.mvc.service.impl.branch;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.branch.SlotDTO;
-import com.morningleaf.mvc.dto.branch.SlotView;
+import com.morningleaf.mvc.dto.branch.request.SlotDTO;
+import com.morningleaf.mvc.dto.branch.response.SlotView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.branch.PickupSlot;

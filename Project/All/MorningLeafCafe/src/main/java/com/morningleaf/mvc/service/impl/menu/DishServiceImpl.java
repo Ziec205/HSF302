@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.menu;
 
-import com.morningleaf.mvc.dto.menu.DishDTO;
+import com.morningleaf.mvc.dto.menu.request.DishDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;

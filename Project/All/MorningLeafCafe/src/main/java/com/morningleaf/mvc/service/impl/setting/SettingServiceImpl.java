@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.setting;
 
-import com.morningleaf.mvc.dto.setting.BusinessSettingsDTO;
+import com.morningleaf.mvc.dto.setting.request.BusinessSettingsDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.setting.SystemSetting;

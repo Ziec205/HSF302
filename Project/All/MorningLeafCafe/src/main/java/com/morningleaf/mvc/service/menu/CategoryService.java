@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.menu;
 
-import com.morningleaf.mvc.dto.menu.CategoryDTO;
+import com.morningleaf.mvc.dto.menu.request.CategoryDTO;
 import com.morningleaf.mvc.entity.menu.Category;
 import java.util.List;
 

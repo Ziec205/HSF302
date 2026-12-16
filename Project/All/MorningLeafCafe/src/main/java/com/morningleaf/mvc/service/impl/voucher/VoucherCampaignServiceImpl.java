@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.voucher;
 
-import com.morningleaf.mvc.dto.voucher.VoucherCampaignDTO;
+import com.morningleaf.mvc.dto.voucher.request.VoucherCampaignDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.voucher.CampaignAudienceType;

@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.service.menu;
 
-import com.morningleaf.mvc.dto.menu.BranchMenuDTO;
-import com.morningleaf.mvc.dto.menu.MenuEntryView;
+import com.morningleaf.mvc.dto.menu.request.BranchMenuDTO;
+import com.morningleaf.mvc.dto.menu.response.MenuEntryView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.menu.BranchDish;
 import com.morningleaf.mvc.entity.menu.Combo;

@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.controller.payment;
 
 import com.morningleaf.mvc.config.PayOSConfig;
-import com.morningleaf.mvc.controller.customer.CheckoutController;
+import com.morningleaf.mvc.controller.customer.cart.CheckoutController;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.payment.Payment;

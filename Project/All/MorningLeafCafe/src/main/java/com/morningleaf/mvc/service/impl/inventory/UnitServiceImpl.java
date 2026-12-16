@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.service.impl.inventory;
 
-import com.morningleaf.mvc.dto.inventory.UnitConversionLineDTO;
-import com.morningleaf.mvc.dto.inventory.UnitDTO;
+import com.morningleaf.mvc.dto.inventory.request.UnitConversionLineDTO;
+import com.morningleaf.mvc.dto.inventory.request.UnitDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;

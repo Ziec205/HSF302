@@ -1,8 +1,8 @@
 package com.morningleaf.mvc.service.branch;
 
-import com.morningleaf.mvc.dto.branch.BranchCancelOrdersResult;
-import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
-import com.morningleaf.mvc.dto.branch.BranchDTO;
+import com.morningleaf.mvc.dto.branch.response.BranchCancelOrdersResult;
+import com.morningleaf.mvc.dto.branch.request.BranchCloseDTO;
+import com.morningleaf.mvc.dto.branch.request.BranchDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import java.util.List;

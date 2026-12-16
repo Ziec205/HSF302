@@ -1,10 +1,10 @@
 package com.morningleaf.mvc.service.account;
 
-import com.morningleaf.mvc.dto.account.AccountFormDTO;
-import com.morningleaf.mvc.dto.account.CustomerLookupDTO;
-import com.morningleaf.mvc.dto.account.PasswordDTO;
-import com.morningleaf.mvc.dto.account.ProfileDTO;
-import com.morningleaf.mvc.dto.account.ProfileViewDTO;
+import com.morningleaf.mvc.dto.account.request.AccountFormDTO;
+import com.morningleaf.mvc.dto.account.response.CustomerLookupDTO;
+import com.morningleaf.mvc.dto.account.request.PasswordDTO;
+import com.morningleaf.mvc.dto.account.request.ProfileDTO;
+import com.morningleaf.mvc.dto.account.response.ProfileViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;

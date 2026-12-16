@@ -1,9 +1,9 @@
 package com.morningleaf.mvc.service.impl.inventory;
 
-import com.morningleaf.mvc.dto.inventory.StockChangeDTO;
-import com.morningleaf.mvc.dto.inventory.StockMovementViewDTO;
-import com.morningleaf.mvc.dto.inventory.StockRowDTO;
-import com.morningleaf.mvc.dto.inventory.UnitOptionDTO;
+import com.morningleaf.mvc.dto.inventory.request.StockChangeDTO;
+import com.morningleaf.mvc.dto.inventory.response.StockMovementViewDTO;
+import com.morningleaf.mvc.dto.inventory.response.StockRowDTO;
+import com.morningleaf.mvc.dto.inventory.response.UnitOptionDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;

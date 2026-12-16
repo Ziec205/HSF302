@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.inventory;
 
-import com.morningleaf.mvc.dto.inventory.UnitDTO;
+import com.morningleaf.mvc.dto.inventory.request.UnitDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.inventory.Unit;
 
