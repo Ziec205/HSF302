@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.menu;
 
-import com.morningleaf.mvc.dto.menu.ComboDTO;
+import com.morningleaf.mvc.dto.menu.request.ComboDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.menu.Combo;

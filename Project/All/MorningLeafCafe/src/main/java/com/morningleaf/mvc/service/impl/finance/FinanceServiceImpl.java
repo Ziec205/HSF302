@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.service.impl.finance;
 
-import com.morningleaf.mvc.dto.finance.FinanceSummaryView;
-import com.morningleaf.mvc.dto.finance.ReceivingAccountDTO;
+import com.morningleaf.mvc.dto.finance.response.FinanceSummaryView;
+import com.morningleaf.mvc.dto.finance.request.ReceivingAccountDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;

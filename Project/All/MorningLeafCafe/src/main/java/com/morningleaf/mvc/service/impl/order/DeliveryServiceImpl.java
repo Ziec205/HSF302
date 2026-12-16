@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.order;
 
-import com.morningleaf.mvc.dto.order.DeliveryQuote;
+import com.morningleaf.mvc.dto.order.response.DeliveryQuote;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.exception.BusinessException;

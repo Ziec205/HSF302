@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.account;
 
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.request.RegisterDTO;
 import com.morningleaf.mvc.entity.account.Account;
 
 import java.util.Optional;

@@ -1,9 +1,9 @@
 package com.morningleaf.mvc.service.impl.report;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.branch.SlotView;
-import com.morningleaf.mvc.dto.report.AdminDashboardView;
-import com.morningleaf.mvc.dto.report.ManagerDashboardView;
+import com.morningleaf.mvc.dto.branch.response.SlotView;
+import com.morningleaf.mvc.dto.report.response.AdminDashboardView;
+import com.morningleaf.mvc.dto.report.response.ManagerDashboardView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.order.Order;

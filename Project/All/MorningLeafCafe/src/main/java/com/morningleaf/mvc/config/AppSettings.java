@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.config;
 
-import com.morningleaf.mvc.dto.setting.BusinessSettingsDTO;
+import com.morningleaf.mvc.dto.setting.request.BusinessSettingsDTO;
 import com.morningleaf.mvc.service.setting.SettingService;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;

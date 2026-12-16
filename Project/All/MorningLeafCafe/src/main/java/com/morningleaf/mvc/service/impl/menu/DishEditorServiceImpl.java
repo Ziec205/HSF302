@@ -1,8 +1,8 @@
 package com.morningleaf.mvc.service.impl.menu;
 
-import com.morningleaf.mvc.dto.menu.DishDTO;
+import com.morningleaf.mvc.dto.menu.request.DishDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
-import com.morningleaf.mvc.dto.menu.DishMediaDTO;
+import com.morningleaf.mvc.dto.menu.request.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.MediaType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.menu.DishMediaService;

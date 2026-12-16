@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.inventory;
 
-import com.morningleaf.mvc.dto.inventory.DishRecipeFormDTO;
+import com.morningleaf.mvc.dto.inventory.request.DishRecipeFormDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.inventory.DishIngredient;
 

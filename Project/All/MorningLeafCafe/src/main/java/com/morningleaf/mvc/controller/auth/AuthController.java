@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.controller.auth;
 
-import com.morningleaf.mvc.dto.account.RegisterDTO;
+import com.morningleaf.mvc.dto.account.request.RegisterDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AuthService;

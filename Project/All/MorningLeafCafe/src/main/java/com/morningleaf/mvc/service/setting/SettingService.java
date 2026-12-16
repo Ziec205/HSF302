@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.setting;
 
-import com.morningleaf.mvc.dto.setting.BusinessSettingsDTO;
+import com.morningleaf.mvc.dto.setting.request.BusinessSettingsDTO;
 import com.morningleaf.mvc.entity.account.Account;
 
 import java.time.LocalDateTime;

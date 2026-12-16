@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.config;
 
-import com.morningleaf.mvc.dto.order.Cart;
+import com.morningleaf.mvc.dto.order.request.Cart;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.web.bind.annotation.ControllerAdvice;

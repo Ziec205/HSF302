@@ -1,9 +1,9 @@
 package com.morningleaf.mvc.service.impl.menu;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.menu.BranchMenuDTO;
-import com.morningleaf.mvc.dto.menu.MenuEntryView;
-import com.morningleaf.mvc.dto.order.CartLine;
+import com.morningleaf.mvc.dto.menu.request.BranchMenuDTO;
+import com.morningleaf.mvc.dto.menu.response.MenuEntryView;
+import com.morningleaf.mvc.dto.order.request.CartLine;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.inventory.BranchIngredient;

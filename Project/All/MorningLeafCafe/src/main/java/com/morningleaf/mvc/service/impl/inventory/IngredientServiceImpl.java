@@ -1,8 +1,8 @@
 package com.morningleaf.mvc.service.impl.inventory;
 
-import com.morningleaf.mvc.dto.inventory.IngredientConversionDTO;
-import com.morningleaf.mvc.dto.inventory.IngredientDTO;
-import com.morningleaf.mvc.dto.inventory.UnitOptionDTO;
+import com.morningleaf.mvc.dto.inventory.request.IngredientConversionDTO;
+import com.morningleaf.mvc.dto.inventory.request.IngredientDTO;
+import com.morningleaf.mvc.dto.inventory.response.UnitOptionDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
