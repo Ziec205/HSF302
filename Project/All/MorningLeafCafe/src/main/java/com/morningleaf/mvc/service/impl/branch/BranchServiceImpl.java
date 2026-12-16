@@ -7,8 +7,10 @@ import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.account.AccountStatus;
-import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.order.Order;
+import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.RecurringOrder;
+import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
@@ -18,9 +20,11 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.repository.order.RecurringOrderRepository;
 import com.morningleaf.mvc.repository.branch.PickupSlotRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
+import com.morningleaf.mvc.repository.voucher.CustomerVoucherRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.shared.EmailService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -31,8 +35,14 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -55,6 +65,8 @@ public class BranchServiceImpl implements BranchService {
     private final AccountService accountService;
     private final ObjectProvider<OrderService> orderServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final CustomerVoucherRepository customerVoucherRepository;
+    private final EmailService emailService;
     private final PlatformTransactionManager transactionManager;
 
     public BranchServiceImpl(BranchRepository branchRepository, AccountRepository accountRepository,
@@ -62,6 +74,8 @@ public class BranchServiceImpl implements BranchService {
                              PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
                              AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
                              ObjectProvider<VoucherService> voucherServiceProvider,
+                             CustomerVoucherRepository customerVoucherRepository,
+                             EmailService emailService,
                              PlatformTransactionManager transactionManager) {
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
@@ -72,6 +86,8 @@ public class BranchServiceImpl implements BranchService {
         this.accountService = accountService;
         this.orderServiceProvider = orderServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.customerVoucherRepository = customerVoucherRepository;
+        this.emailService = emailService;
         this.transactionManager = transactionManager;
     }
     @Override
@@ -195,10 +211,27 @@ public class BranchServiceImpl implements BranchService {
 
         int cancelled = 0;
         String trimmedReason = reason.trim();
+        String branchName = branch.getBranchName();
+        List<Runnable> emailTasks = new ArrayList<>();
         for (Order order : activeOrders) {
+            BigDecimal paidAmount = order.getPaidAmount();
+            boolean registeredCustomer = !order.isWalkIn() && order.getCustomer() != null
+                    && order.getCustomer().getEmail() != null && !order.getCustomer().getEmail().isBlank();
+            String customerEmail = registeredCustomer ? order.getCustomer().getEmail() : null;
+            String customerName = registeredCustomer ? order.getCustomer().getFullName() : null;
+            String orderCode = order.getCode();
+
             orderService.cancelForBranchClose(admin, order.getOrderId(), trimmedReason);
             cancelled++;
+
+            if (registeredCustomer) {
+                boolean hasCompensationVoucher = customerVoucherRepository
+                        .existsBySourceOrderAndVoucherPurpose(order, VoucherPurpose.CANCEL_COMPENSATION);
+                emailTasks.add(() -> emailService.sendOrderCancelledByBranchCloseEmail(
+                        customerEmail, customerName, orderCode, branchName, trimmedReason, paidAmount, hasCompensationVoucher));
+            }
         }
+        runAfterCommit(emailTasks);
         return new BranchCancelOrdersResult(cancelled, 0);
     }
 
@@ -235,34 +268,87 @@ public class BranchServiceImpl implements BranchService {
         if (!staffIds.containsAll(transfers.keySet()) || transfers.containsValue(null)) {
             throw new BusinessException("Staff transfer choices must refer to staff of this branch");
         }
+        Map<Integer, Branch> targetBranchesById = new HashMap<>();
         for (Integer targetId : transfers.values()) {
             Branch target = getById(targetId);
             if (Objects.equals(target.getBranchId(), branch.getBranchId()) || target.getStatus() == BranchStatus.CLOSED) {
                 throw new BusinessException("Staff must be transferred to another available branch");
             }
+            targetBranchesById.put(targetId, target);
         }
 
-        recurringOrderRepository.findByBranchAndActiveTrue(branch).forEach(plan -> plan.setActive(false));
+        List<RecurringOrder> activePlans = recurringOrderRepository.findByBranchAndActiveTrue(branch);
+        Map<Integer, Account> recurringCustomers = new LinkedHashMap<>();
+        Map<Integer, Integer> recurringCounts = new HashMap<>();
+        for (RecurringOrder plan : activePlans) {
+            plan.setActive(false);
+            Account customer = plan.getCustomer();
+            if (customer != null && !customer.isWalkInGuest()
+                    && customer.getEmail() != null && !customer.getEmail().isBlank()) {
+                recurringCustomers.putIfAbsent(customer.getAccountId(), customer);
+                recurringCounts.merge(customer.getAccountId(), 1, Integer::sum);
+            }
+        }
         comboRepository.findByBranchAndActiveTrueOrderByComboNameAsc(branch).forEach(combo -> combo.setActive(false));
         pickupSlotRepository.findByBranchAndActiveTrueOrderByStartTimeAsc(branch).forEach(slot -> slot.setActive(false));
 
+        String closedBranchName = branch.getBranchName();
+        String closeReason = dto.getReason();
+        List<Runnable> emailTasks = new ArrayList<>();
+
         for (Account member : staff) {
             Integer targetId = transfers.get(member.getAccountId());
+            String email = member.getEmail();
+            String fullName = member.getFullName();
             if (targetId == null) {
-                // Lock immediately; permanently purged after 7 days if branch is not restored.
-                accountService.setLocked(admin, member.getAccountId(), true);
+                // Lock immediately if not already locked; permanently purged after 7 days if branch is not restored.
+                if (!member.isLocked()) {
+                    accountService.setLocked(admin, member.getAccountId(), true);
+                    if (email != null && !email.isBlank()) {
+                        emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                                email, fullName, "Nhân viên", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                    }
+                }
             } else {
                 accountService.transferStaff(admin, member.getAccountId(), targetId);
+                Branch target = targetBranchesById.get(targetId);
+                if (email != null && !email.isBlank() && target != null) {
+                    String targetName = target.getBranchName();
+                    String targetAddress = target.getAddress();
+                    String targetHours = target.getHoursLabel();
+                    emailTasks.add(() -> emailService.sendStaffBranchTransferEmail(
+                            email, fullName, closedBranchName, closeReason, targetName, targetAddress, targetHours));
+                }
             }
         }
         if (branch.getManager() != null) {
             // Keep manager linked and locked during the 7-day grace window so restore recovers them;
             // after 7 days, the purge job removes or detaches remaining closed-branch accounts.
-            accountService.setLocked(admin, branch.getManager().getAccountId(), true);
+            Account manager = branch.getManager();
+            if (!manager.isLocked()) {
+                accountService.setLocked(admin, manager.getAccountId(), true);
+                String managerEmail = manager.getEmail();
+                String managerName = manager.getFullName();
+                if (managerEmail != null && !managerEmail.isBlank()) {
+                    emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                            managerEmail, managerName, "Quản lý chi nhánh", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                }
+            }
         }
+        for (Map.Entry<Integer, Account> entry : recurringCustomers.entrySet()) {
+            Account customer = entry.getValue();
+            String customerEmail = customer.getEmail();
+            String customerName = customer.getFullName();
+            int stoppedCount = recurringCounts.getOrDefault(entry.getKey(), 1);
+            emailTasks.add(() -> emailService.sendRecurringOrderStoppedByBranchCloseEmail(
+                    customerEmail, customerName, closedBranchName, closeReason, stoppedCount));
+        }
+
         branch.setStatus(BranchStatus.CLOSED);
         branch.setClosedAt(LocalDateTime.now());
-        branch.setClosedReason(dto.getReason());
+        branch.setClosedReason(closeReason);
+
+        runAfterCommit(emailTasks);
     }
 
     @Override
@@ -286,16 +372,54 @@ public class BranchServiceImpl implements BranchService {
         branch.setClosedReason(null);
         branchRepository.save(branch);
 
+        String branchName = branch.getBranchName();
+        List<Runnable> emailTasks = new ArrayList<>();
+
         // Unlock staff and manager that were locked during the 7-day grace window
         for (Account member : accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF)) {
             if (member.isLocked()) {
                 member.setStatus(AccountStatus.ACTIVE);
                 accountRepository.save(member);
+                String email = member.getEmail();
+                String fullName = member.getFullName();
+                if (email != null && !email.isBlank()) {
+                    emailTasks.add(() -> emailService.sendBranchRestoredAccountUnlockedEmail(
+                            email, fullName, "Nhân viên", branchName));
+                }
             }
         }
         if (branch.getManager() != null && branch.getManager().isLocked()) {
-            branch.getManager().setStatus(AccountStatus.ACTIVE);
-            accountRepository.save(branch.getManager());
+            Account manager = branch.getManager();
+            manager.setStatus(AccountStatus.ACTIVE);
+            accountRepository.save(manager);
+            String managerEmail = manager.getEmail();
+            String managerName = manager.getFullName();
+            if (managerEmail != null && !managerEmail.isBlank()) {
+                emailTasks.add(() -> emailService.sendBranchRestoredAccountUnlockedEmail(
+                        managerEmail, managerName, "Quản lý chi nhánh", branchName));
+            }
+        }
+        runAfterCommit(emailTasks);
+    }
+
+    /** Executes best-effort async email dispatches only after the database transaction commits. */
+    private void runAfterCommit(List<Runnable> tasks) {
+        if (tasks == null || tasks.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    for (Runnable task : tasks) {
+                        task.run();
+                    }
+                }
+            });
+        } else {
+            for (Runnable task : tasks) {
+                task.run();
+            }
         }
     }
 

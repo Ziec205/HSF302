@@ -156,8 +156,8 @@ public class AdminBranchController {
                                 + " order(s) are currently out for delivery and must be completed or marked delivery failed by staff before closing.");
             } else if (res.getCancelledCount() > 0) {
                 redirect.addFlashAttribute("success",
-                        "Cancelled " + res.getCancelledCount()
-                                + " open order(s), requested full refunds, and issued compensation vouchers. You can now continue to Step 3.");
+                        "Đã hủy " + res.getCancelledCount()
+                                + " đơn đang mở, tạo yêu cầu hoàn tiền, cấp voucher bù và kích hoạt gửi email thông báo tới khách hàng. Bạn có thể chuyển sang Bước 3.");
             } else if (res.getRemainingDeliveryCount() > 0) {
                 redirect.addFlashAttribute("info",
                         "No in-store orders to cancel. " + res.getRemainingDeliveryCount()
@@ -183,7 +183,7 @@ public class AdminBranchController {
                 }
                 branchService.closeBranch(accountService.getByUsername(principal.getName()), form);
                 redirect.addFlashAttribute("success",
-                        "Đã đóng cửa chi nhánh. Tài khoản nhân viên chưa điều chuyển đã bị khóa và sẽ tự động xóa sau 7 ngày (có thể khôi phục trong 7 ngày để kiểm tra log).");
+                        "Đã đóng cửa chi nhánh và kích hoạt gửi email thông báo tới nhân sự cùng khách hàng bị ảnh hưởng. Tài khoản chưa điều chuyển đã bị khóa và sẽ tự động xóa sau 7 ngày (có thể khôi phục trong 7 ngày).");
                 return "redirect:/admin/branches";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
@@ -200,7 +200,7 @@ public class AdminBranchController {
             branchService.restoreBranch(accountService.getByUsername(principal.getName()), id);
             redirect.addFlashAttribute("success",
                     "Đã khôi phục chi nhánh " + branch.getBranchName()
-                            + " về trạng thái Tạm đóng cửa và mở khóa tài khoản nhân sự liên quan để kiểm tra log hoạt động.");
+                            + " về trạng thái Tạm đóng cửa, mở khóa tài khoản nhân sự liên quan và kích hoạt gửi email thông báo.");
         } catch (BusinessException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
