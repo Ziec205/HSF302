@@ -1,5 +1,6 @@
 package com.morningleaf.mvc.service.voucher;
 
+import com.morningleaf.mvc.dto.order.CartView;
 import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
@@ -41,8 +42,17 @@ public interface VoucherService {
     /** Vouchers (personal wallet + active public promos) the customer can see and pick at checkout. */
     List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal);
 
+    /** Vouchers for checkout, also evaluating Buy X Get Y cart eligibility. */
+    List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal, CartView cart);
+
     /** Validates code for this customer, branch and sub total; throws BusinessException with the reason. */
     Voucher validate(Account customer, String code, Branch branch, BigDecimal subTotal);
+
+    /** Returns true if voucher is not BUY_X_GET_Y or if the cart contains at least buyQuantity of buyDish. */
+    boolean isCartEligibleForBuyXGetY(Voucher voucher, CartView cart);
+
+    /** Value of the free gift item(s) for a BUY_X_GET_Y voucher, or ZERO otherwise. */
+    BigDecimal giftValueFor(Voucher voucher);
 
     /** Discount amount, capped by maxDiscount and never above the sub total. */
     BigDecimal discountFor(Voucher voucher, BigDecimal subTotal);

@@ -11,6 +11,7 @@ import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.voucher.VoucherType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AccountService;
+import com.morningleaf.mvc.service.menu.DishService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
 import jakarta.validation.Valid;
 import org.springframework.stereotype.Controller;
@@ -35,10 +36,12 @@ public class AdminVoucherController {
 
     private final VoucherService voucherService;
     private final AccountService accountService;
+    private final DishService dishService;
 
-    public AdminVoucherController(VoucherService voucherService, AccountService accountService) {
+    public AdminVoucherController(VoucherService voucherService, AccountService accountService, DishService dishService) {
         this.voucherService = voucherService;
         this.accountService = accountService;
+        this.dishService = dishService;
     }
 
     @GetMapping
@@ -102,6 +105,7 @@ public class AdminVoucherController {
         model.addAttribute("purposes", VoucherPurpose.values());
         model.addAttribute("discountTypes", DiscountType.values());
         model.addAttribute("branches", accountService.findActiveBranches());
+        model.addAttribute("dishes", dishService.findActive());
         return "admin/voucher-form";
     }
 

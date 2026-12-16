@@ -68,23 +68,55 @@
                 <label for="discountType" class="form-label">Loại giảm giá</label>
                 <select id="discountType" th:field="*{discountType}" class="form-select" th:errorclass="is-invalid">
                     <option th:each="d : ${discountTypes}" th:value="${d}"
-                            th:text="${d.name() == 'PERCENT'} ? 'Phần trăm (%)' : 'Số tiền cố định (₫)'">Phần trăm</option>
+                            th:text="${d.name() == 'PERCENT' ? 'Phần trăm (%)' : (d.name() == 'BUY_X_GET_Y' ? 'Mua XA tặng YB' : 'Số tiền cố định (₫)')}">Phần trăm</option>
                 </select>
             </div>
-            <div>
+            <div id="discount-value-wrap">
                 <label for="discountValue" class="form-label">Giá trị giảm</label>
                 <input id="discountValue" type="text" inputmode="numeric" name="discountValue" data-vnd-input
                        th:value="*{discountValue != null ? @fmt.number(discountValue) : ''}"
                        class="form-input font-mono" th:classappend="${#fields.hasErrors('discountValue')} ? ' is-invalid'">
                 <span th:if="${#fields.hasErrors('discountValue')}" th:errors="*{discountValue}" class="field-error"></span>
             </div>
-            <div>
+            <div id="max-discount-wrap">
                 <label for="maxDiscount" class="form-label">Giảm tối đa (₫, tùy chọn)</label>
                 <input id="maxDiscount" type="text" inputmode="numeric" name="maxDiscount" data-vnd-input
                        th:value="*{maxDiscount != null ? @fmt.number(maxDiscount) : ''}"
                        class="form-input font-mono" th:classappend="${#fields.hasErrors('maxDiscount')} ? ' is-invalid'">
                 <span th:if="${#fields.hasErrors('maxDiscount')}" th:errors="*{maxDiscount}" class="field-error"></span>
             </div>
+        </div>
+
+        <div id="buy-x-get-y-fields" class="grid grid-cols-2 gap-gutter-md p-4 rounded-xl bg-surface-container-low border border-outline-variant/40" hidden>
+            <div>
+                <label for="buyDishId" class="form-label">Món cần mua (A)</label>
+                <select id="buyDishId" th:field="*{buyDishId}" class="form-select">
+                    <option value="">-- Chọn món cần mua --</option>
+                    <option th:each="dish : ${dishes}" th:value="${dish.dishId}"
+                            th:text="${dish.dishName + ' (' + @fmt.vnd(dish.price) + ')'}">Latte</option>
+                </select>
+            </div>
+            <div>
+                <label for="buyQuantity" class="form-label">Số lượng cần mua (X)</label>
+                <input id="buyQuantity" type="number" min="1" th:field="*{buyQuantity}" class="form-input font-mono" placeholder="VD: 2" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('buyQuantity')}" th:errors="*{buyQuantity}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="giftDishId" class="form-label">Món được tặng (B)</label>
+                <select id="giftDishId" th:field="*{giftDishId}" class="form-select">
+                    <option value="">-- Chọn món được tặng --</option>
+                    <option th:each="dish : ${dishes}" th:value="${dish.dishId}"
+                            th:text="${dish.dishName + ' (' + @fmt.vnd(dish.price) + ')'}">Butter Croissant</option>
+                </select>
+            </div>
+            <div>
+                <label for="giftQuantity" class="form-label">Số lượng được tặng (Y)</label>
+                <input id="giftQuantity" type="number" min="1" th:field="*{giftQuantity}" class="form-input font-mono" placeholder="VD: 1" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('giftQuantity')}" th:errors="*{giftQuantity}" class="field-error"></span>
+            </div>
+            <p class="col-span-2 text-label-sm text-on-surface-variant m-0">
+                Giá trị giảm sẽ tự động tính bằng đơn giá món tặng × số lượng tặng. Khi khách thanh toán, món tặng kèm sẽ hiện trong đơn và được trừ tiền tương ứng.
+            </p>
         </div>
 
         <div class="grid grid-cols-3 gap-gutter-md">
@@ -158,12 +190,34 @@
                     input.value = formatDigits(input.value);
                 });
             });
+            var discountTypeSel = document.getElementById('discountType');
+            var discountValWrap = document.getElementById('discount-value-wrap');
+            var maxDiscountWrap = document.getElementById('max-discount-wrap');
+            var bxgyBox = document.getElementById('buy-x-get-y-fields');
+            var discountValInput = document.getElementById('discountValue');
+
+            function syncDiscountType() {
+                if (!discountTypeSel) return;
+                var isBxgy = discountTypeSel.value === 'BUY_X_GET_Y';
+                var isPercent = discountTypeSel.value === 'PERCENT';
+                if (bxgyBox) bxgyBox.hidden = !isBxgy;
+                if (discountValWrap) discountValWrap.hidden = isBxgy;
+                if (maxDiscountWrap) maxDiscountWrap.hidden = !isPercent;
+            }
+            if (discountTypeSel) {
+                discountTypeSel.addEventListener('change', syncDiscountType);
+                syncDiscountType();
+            }
+
             var form = document.querySelector('form');
             if (form) {
                 form.addEventListener('submit', function () {
                     inputs.forEach(function (input) {
                         input.value = input.value.replace(/\./g, '').trim();
                     });
+                    if (discountTypeSel && discountTypeSel.value === 'BUY_X_GET_Y' && discountValInput) {
+                        discountValInput.value = '';
+                    }
                 });
             }
         })();

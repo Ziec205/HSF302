@@ -44,11 +44,8 @@
             <tr>
                 <th scope="col">STT</th>
                 <th scope="col">Mã</th>
-                <th scope="col">Tên</th>
                 <th scope="col">Loại</th>
-                <th scope="col">Mục đích</th>
                 <th scope="col">Giảm giá</th>
-                <th scope="col">Đơn tối thiểu</th>
                 <th scope="col">Đã dùng / Giới hạn</th>
                 <th scope="col">Hiệu lực</th>
                 <th scope="col">Trạng thái</th>
@@ -57,32 +54,32 @@
             </thead>
             <tbody>
             <tr th:if="${#lists.isEmpty(vouchers)}">
-                <td colspan="11" class="table-empty">Không có voucher nào khớp với bộ lọc. Chọn Tạo voucher mới để thêm.</td>
+                <td colspan="8" class="table-empty">Không có voucher nào khớp với bộ lọc. Chọn Tạo voucher mới để thêm.</td>
             </tr>
             <tr th:each="v, row : ${vouchers}">
                 <td class="admin-row-number" th:text="${row.count}">1</td>
-                <td class="cell-mono cell-strong" th:text="${v.code}">WELCOME10</td>
                 <td>
-                    <span th:text="${v.voucherName}">Welcome 10%</span>
+                    <span class="cell-mono cell-strong" th:text="${v.code}">WELCOME10</span>
                     <span class="block cell-muted text-label-sm" th:text="${v.branch != null} ? ${v.branch.branchName} : 'Tất cả chi nhánh'">Tất cả chi nhánh</span>
                 </td>
                 <td>
                     <span class="badge" th:classappend="${v.voucherType.name() == 'PUBLIC'} ? 'badge-primary' : 'badge-lime'"
                           th:text="${v.voucherType.name() == 'PUBLIC' ? 'Công khai' : 'Cá nhân'}">Công khai</span>
                 </td>
-                <td th:switch="${v.purpose.name()}">
-                    <span th:case="'GENERAL'" class="badge badge-neutral">Chung</span>
-                    <span th:case="'PRE_ORDER'" class="badge badge-neutral">Đặt trước</span>
-                    <span th:case="'LATE_COMPENSATION'" class="badge badge-neutral">Đơn trễ</span>
-                    <span th:case="*" class="badge badge-neutral">Cửa hàng hủy</span>
+                <td class="money">
+                    <th:block th:if="${v.discountType.name() == 'BUY_X_GET_Y'}">
+                        <span class="badge badge-lime"
+                              th:text="'Mua ' + ${v.buyQuantity} + ' ' + (${v.buyDish != null ? v.buyDish.dishName : '?'}) + ' → Tặng ' + ${v.giftQuantity} + ' ' + (${v.giftDish != null ? v.giftDish.dishName : '?'})">Mua 2 Latte → Tặng 1 Croissant</span>
+                        <span class="block cell-muted text-label-sm"
+                              th:text="'Trị giá ' + ${@fmt.vnd(v.discountValue)}">Trị giá 25.000 ₫</span>
+                    </th:block>
+                    <th:block th:unless="${v.discountType.name() == 'BUY_X_GET_Y'}">
+                        <span th:if="${v.discountType.name() == 'PERCENT'}" th:text="${#numbers.formatDecimal(v.discountValue, 1, 0)} + '%'">10%</span>
+                        <span th:unless="${v.discountType.name() == 'PERCENT'}" th:text="${@fmt.vnd(v.discountValue)}">20.000 ₫</span>
+                        <span th:if="${v.maxDiscount != null}" class="block cell-muted text-label-sm"
+                              th:text="'tối đa ' + ${@fmt.vnd(v.maxDiscount)}">tối đa 30.000 ₫</span>
+                    </th:block>
                 </td>
-                <td class="money whitespace-nowrap">
-                    <span th:if="${v.discountType.name() == 'PERCENT'}" th:text="${#numbers.formatDecimal(v.discountValue, 1, 0)} + '%'">10%</span>
-                    <span th:unless="${v.discountType.name() == 'PERCENT'}" th:text="${@fmt.vnd(v.discountValue)}">20.000 ₫</span>
-                    <span th:if="${v.maxDiscount != null}" class="block cell-muted text-label-sm"
-                          th:text="'tối đa ' + ${@fmt.vnd(v.maxDiscount)}">tối đa 30.000 ₫</span>
-                </td>
-                <td class="money whitespace-nowrap" th:text="${@fmt.vnd(v.minOrderAmount)}">0 ₫</td>
                 <td class="cell-mono" th:text="${v.usedCount} + ' / ' + (${v.usageLimit != null} ? ${v.usageLimit} : '∞')">3 / 100</td>
                 <td class="cell-mono whitespace-nowrap">
                     <th:block th:if="${v.voucherType.name() == 'PERSONAL'}">

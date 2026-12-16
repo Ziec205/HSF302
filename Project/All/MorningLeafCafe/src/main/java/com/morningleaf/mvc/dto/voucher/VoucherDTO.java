@@ -35,9 +35,18 @@ public class VoucherDTO {
     @NotNull(message = "Discount type is required")
     private DiscountType discountType;
 
-    @NotNull(message = "Discount value is required")
     @DecimalMin(value = "0", inclusive = false, message = "Discount must be greater than 0")
     private BigDecimal discountValue;
+
+    private Integer buyDishId;
+
+    @Min(value = 1, message = "Buy quantity must be at least 1")
+    private Integer buyQuantity;
+
+    private Integer giftDishId;
+
+    @Min(value = 1, message = "Gift quantity must be at least 1")
+    private Integer giftQuantity;
 
     @DecimalMin(value = "0", inclusive = false, message = "Max discount must be greater than 0")
     private BigDecimal maxDiscount;
@@ -128,6 +137,38 @@ public class VoucherDTO {
 
     public void setDiscountValue(BigDecimal discountValue) {
         this.discountValue = discountValue;
+    }
+
+    public Integer getBuyDishId() {
+        return buyDishId;
+    }
+
+    public void setBuyDishId(Integer buyDishId) {
+        this.buyDishId = buyDishId;
+    }
+
+    public Integer getBuyQuantity() {
+        return buyQuantity;
+    }
+
+    public void setBuyQuantity(Integer buyQuantity) {
+        this.buyQuantity = buyQuantity;
+    }
+
+    public Integer getGiftDishId() {
+        return giftDishId;
+    }
+
+    public void setGiftDishId(Integer giftDishId) {
+        this.giftDishId = giftDishId;
+    }
+
+    public Integer getGiftQuantity() {
+        return giftQuantity;
+    }
+
+    public void setGiftQuantity(Integer giftQuantity) {
+        this.giftQuantity = giftQuantity;
     }
 
     public BigDecimal getMaxDiscount() {
@@ -224,6 +265,10 @@ public class VoucherDTO {
         dto.setPerCustomerLimit(voucher.getPerCustomerLimit());
         dto.setBranchId(voucher.getBranch() != null ? voucher.getBranch().getBranchId() : null);
         dto.setActive(voucher.isActive());
+        dto.setBuyDishId(voucher.getBuyDish() != null ? voucher.getBuyDish().getDishId() : null);
+        dto.setBuyQuantity(voucher.getBuyQuantity());
+        dto.setGiftDishId(voucher.getGiftDish() != null ? voucher.getGiftDish().getDishId() : null);
+        dto.setGiftQuantity(voucher.getGiftQuantity());
         return dto;
     }
 

@@ -2,6 +2,7 @@ package com.morningleaf.mvc.entity.voucher;
 
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.menu.Dish;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -81,6 +82,24 @@ public class Voucher {
     @ManyToOne(fetch = FetchType.EAGER)
     @JoinColumn(name = "branch_id")
     private Branch branch;
+
+    /** BUY_X_GET_Y: Dish A that customer must buy. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "buy_dish_id")
+    private Dish buyDish;
+
+    /** BUY_X_GET_Y: Minimum quantity X of Dish A required. */
+    @Column(name = "buy_quantity")
+    private Integer buyQuantity;
+
+    /** BUY_X_GET_Y: Dish B given free as gift. */
+    @ManyToOne(fetch = FetchType.EAGER)
+    @JoinColumn(name = "gift_dish_id")
+    private Dish giftDish;
+
+    /** BUY_X_GET_Y: Quantity Y of Dish B given free. */
+    @Column(name = "gift_quantity")
+    private Integer giftQuantity;
 
     @Column(name = "is_active", nullable = false)
     private boolean active = true;
@@ -227,6 +246,44 @@ public class Voucher {
 
     public void setBranch(Branch branch) {
         this.branch = branch;
+    }
+
+    public Dish getBuyDish() {
+        return buyDish;
+    }
+
+    public void setBuyDish(Dish buyDish) {
+        this.buyDish = buyDish;
+    }
+
+    public Integer getBuyQuantity() {
+        return buyQuantity;
+    }
+
+    public void setBuyQuantity(Integer buyQuantity) {
+        this.buyQuantity = buyQuantity;
+    }
+
+    public Dish getGiftDish() {
+        return giftDish;
+    }
+
+    public void setGiftDish(Dish giftDish) {
+        this.giftDish = giftDish;
+    }
+
+    public Integer getGiftQuantity() {
+        return giftQuantity;
+    }
+
+    public void setGiftQuantity(Integer giftQuantity) {
+        this.giftQuantity = giftQuantity;
+    }
+
+    public boolean isBuyXGetY() {
+        return discountType == DiscountType.BUY_X_GET_Y
+                && buyDish != null && buyQuantity != null && buyQuantity > 0
+                && giftDish != null && giftQuantity != null && giftQuantity > 0;
     }
 
     public boolean isActive() {

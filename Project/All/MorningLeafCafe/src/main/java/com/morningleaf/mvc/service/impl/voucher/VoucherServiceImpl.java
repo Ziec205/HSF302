@@ -1,5 +1,7 @@
 package com.morningleaf.mvc.service.impl.voucher;
 
+import com.morningleaf.mvc.dto.order.CartLine;
+import com.morningleaf.mvc.dto.order.CartView;
 import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
 import com.morningleaf.mvc.dto.voucher.VoucherDTO;
@@ -7,6 +9,7 @@ import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.voucher.CustomerVoucher;
 import com.morningleaf.mvc.entity.voucher.CustomerVoucherStatus;
@@ -18,6 +21,7 @@ import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.account.AccountRepository;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
+import com.morningleaf.mvc.repository.menu.DishRepository;
 import com.morningleaf.mvc.repository.voucher.CustomerVoucherRepository;
 import com.morningleaf.mvc.repository.voucher.VoucherRepository;
 import com.morningleaf.mvc.service.voucher.VoucherService;
@@ -48,16 +52,19 @@ public class VoucherServiceImpl implements VoucherService {
     private final CustomerVoucherRepository customerVoucherRepository;
     private final AccountRepository accountRepository;
     private final BranchRepository branchRepository;
+    private final DishRepository dishRepository;
 
     public VoucherServiceImpl(
             VoucherRepository voucherRepository,
             CustomerVoucherRepository customerVoucherRepository,
             AccountRepository accountRepository,
-            BranchRepository branchRepository) {
+            BranchRepository branchRepository,
+            DishRepository dishRepository) {
         this.voucherRepository = voucherRepository;
         this.customerVoucherRepository = customerVoucherRepository;
         this.accountRepository = accountRepository;
         this.branchRepository = branchRepository;
+        this.dishRepository = dishRepository;
     }
 
     @Override
@@ -92,16 +99,36 @@ public class VoucherServiceImpl implements VoucherService {
             throw new BusinessException("Voucher code already exists: " + normalizedCode);
         }
 
-        if (dto.getDiscountType() == null || dto.getDiscountValue() == null
-                || dto.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("Discount value must be greater than 0");
+        if (dto.getDiscountType() == null) {
+            throw new BusinessException("Discount type is required");
         }
-        if (dto.getDiscountType() == DiscountType.PERCENT
-                && dto.getDiscountValue().compareTo(HUNDRED) > 0) {
-            throw new BusinessException("Percentage discount cannot exceed 100%");
-        }
-        if (dto.getMaxDiscount() != null && dto.getMaxDiscount().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("Max discount must be greater than 0");
+        Dish buyDish = null;
+        Dish giftDish = null;
+        if (dto.getDiscountType() == DiscountType.BUY_X_GET_Y) {
+            if (dto.getBuyDishId() == null || dto.getBuyQuantity() == null || dto.getBuyQuantity() < 1) {
+                throw new BusinessException("Buy dish and buy quantity (>= 1) are required for Buy X Get Y");
+            }
+            if (dto.getGiftDishId() == null || dto.getGiftQuantity() == null || dto.getGiftQuantity() < 1) {
+                throw new BusinessException("Gift dish and gift quantity (>= 1) are required for Buy X Get Y");
+            }
+            buyDish = dishRepository.findById(dto.getBuyDishId())
+                    .orElseThrow(() -> new NotFoundException("Buy dish not found"));
+            giftDish = dishRepository.findById(dto.getGiftDishId())
+                    .orElseThrow(() -> new NotFoundException("Gift dish not found"));
+            BigDecimal computedGiftValue = giftDish.getPrice().multiply(BigDecimal.valueOf(dto.getGiftQuantity()));
+            dto.setDiscountValue(computedGiftValue.compareTo(BigDecimal.ZERO) > 0 ? computedGiftValue : BigDecimal.ONE);
+            dto.setMaxDiscount(null);
+        } else {
+            if (dto.getDiscountValue() == null || dto.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessException("Discount value must be greater than 0");
+            }
+            if (dto.getDiscountType() == DiscountType.PERCENT
+                    && dto.getDiscountValue().compareTo(HUNDRED) > 0) {
+                throw new BusinessException("Percentage discount cannot exceed 100%");
+            }
+            if (dto.getMaxDiscount() != null && dto.getMaxDiscount().compareTo(BigDecimal.ZERO) <= 0) {
+                throw new BusinessException("Max discount must be greater than 0");
+            }
         }
         if (dto.getMinOrderAmount() != null && dto.getMinOrderAmount().compareTo(BigDecimal.ZERO) < 0) {
             throw new BusinessException("Minimum order amount cannot be negative");
@@ -135,6 +162,17 @@ public class VoucherServiceImpl implements VoucherService {
         dto.applyToEntity(voucher);
         voucher.setCode(normalizedCode);
         voucher.setBranch(branch);
+        if (dto.getDiscountType() == DiscountType.BUY_X_GET_Y) {
+            voucher.setBuyDish(buyDish);
+            voucher.setBuyQuantity(dto.getBuyQuantity());
+            voucher.setGiftDish(giftDish);
+            voucher.setGiftQuantity(dto.getGiftQuantity());
+        } else {
+            voucher.setBuyDish(null);
+            voucher.setBuyQuantity(null);
+            voucher.setGiftDish(null);
+            voucher.setGiftQuantity(null);
+        }
         if (!isEdit) {
             voucher.setCreatedBy(admin);
             voucher.setCreatedAt(LocalDateTime.now());
@@ -273,16 +311,19 @@ public class VoucherServiceImpl implements VoucherService {
 
     @Override
     public List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal) {
+        return findAvailableForCheckout(customer, branch, subTotal, null);
+    }
+
+    @Override
+    public List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal, CartView cart) {
         if (customer == null) {
             return List.of();
         }
         LocalDateTime now = LocalDateTime.now();
         BigDecimal safeSubTotal = subTotal == null ? BigDecimal.ZERO : subTotal;
 
-        // Collect eligible/near-eligible vouchers deduplicated by voucherId (personal wallet + public promos).
         Map<Integer, CheckoutVoucherDTO> byVoucherId = new LinkedHashMap<>();
 
-        // 1) Personal vouchers currently AVAILABLE in customer's wallet
         for (CustomerVoucher cv : findWallet(customer)) {
             Voucher v = cv.getVoucher();
             if (v == null || byVoucherId.containsKey(v.getVoucherId())) {
@@ -291,10 +332,9 @@ public class VoucherServiceImpl implements VoucherService {
             if (!isUsableForCustomerAndBranch(v, customer, branch, now)) {
                 continue;
             }
-            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, cv.getExpiresAt(), safeSubTotal));
+            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, cv.getExpiresAt(), safeSubTotal, cart));
         }
 
-        // 2) Active PUBLIC vouchers applicable to this branch & customer
         for (Voucher v : voucherRepository.findAllByOrderByCreatedAtDesc()) {
             if (v.getVoucherType() != VoucherType.PUBLIC || byVoucherId.containsKey(v.getVoucherId())) {
                 continue;
@@ -302,7 +342,7 @@ public class VoucherServiceImpl implements VoucherService {
             if (!isUsableForCustomerAndBranch(v, customer, branch, now)) {
                 continue;
             }
-            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, v.getEndAt(), safeSubTotal));
+            byVoucherId.put(v.getVoucherId(), buildCheckoutVoucher(v, v.getEndAt(), safeSubTotal, cart));
         }
 
         return byVoucherId.values().stream()
@@ -350,12 +390,51 @@ public class VoucherServiceImpl implements VoucherService {
         return customerUses < v.getPerCustomerLimit();
     }
 
-    private CheckoutVoucherDTO buildCheckoutVoucher(Voucher v, LocalDateTime expiresAt, BigDecimal subTotal) {
+    private CheckoutVoucherDTO buildCheckoutVoucher(Voucher v, LocalDateTime expiresAt, BigDecimal subTotal, CartView cart) {
         BigDecimal minOrder = v.getMinOrderAmount() == null ? BigDecimal.ZERO : v.getMinOrderAmount();
-        boolean eligible = subTotal.compareTo(minOrder) >= 0;
-        BigDecimal amountShort = eligible ? BigDecimal.ZERO : minOrder.subtract(subTotal);
-        BigDecimal estimated = eligible ? discountFor(v, subTotal) : BigDecimal.ZERO;
+        boolean meetsMinOrder = subTotal.compareTo(minOrder) >= 0;
+        boolean meetsBuyX = !v.isBuyXGetY() || isCartEligibleForBuyXGetY(v, cart);
+        boolean eligible = meetsMinOrder && meetsBuyX;
+        BigDecimal amountShort = meetsMinOrder ? BigDecimal.ZERO : minOrder.subtract(subTotal);
+        BigDecimal estimated;
+        if (v.isBuyXGetY()) {
+            estimated = eligible ? giftValueFor(v) : BigDecimal.ZERO;
+        } else {
+            estimated = eligible ? discountFor(v, subTotal) : BigDecimal.ZERO;
+        }
         return CheckoutVoucherDTO.of(v, expiresAt, estimated, eligible, amountShort);
+    }
+
+    @Override
+    public boolean isCartEligibleForBuyXGetY(Voucher voucher, CartView cart) {
+        if (voucher == null || !voucher.isBuyXGetY()) {
+            return true;
+        }
+        if (cart == null || voucher.getBuyDish() == null || voucher.getBuyQuantity() == null) {
+            return false;
+        }
+        Integer targetDishId = voucher.getBuyDish().getDishId();
+        int boughtQty = 0;
+        for (CartView.Line line : cart.getLines()) {
+            if (line.getType() == CartLine.Type.DISH && Objects.equals(line.getId(), targetDishId)) {
+                boughtQty += line.getQuantity();
+            }
+        }
+        return boughtQty >= voucher.getBuyQuantity();
+    }
+
+    @Override
+    public BigDecimal giftValueFor(Voucher voucher) {
+        if (voucher == null || !voucher.isBuyXGetY()
+                || voucher.getGiftDish() == null || voucher.getGiftQuantity() == null
+                || voucher.getGiftQuantity() < 1) {
+            return BigDecimal.ZERO;
+        }
+        BigDecimal unitPrice = voucher.getGiftDish().getPrice();
+        if (unitPrice == null || unitPrice.compareTo(BigDecimal.ZERO) <= 0) {
+            return BigDecimal.ZERO;
+        }
+        return unitPrice.multiply(BigDecimal.valueOf(voucher.getGiftQuantity()));
     }
 
     @Override
@@ -416,6 +495,9 @@ public class VoucherServiceImpl implements VoucherService {
     public BigDecimal discountFor(Voucher voucher, BigDecimal subTotal) {
         if (voucher == null || subTotal == null || subTotal.compareTo(BigDecimal.ZERO) <= 0) {
             return BigDecimal.ZERO;
+        }
+        if (voucher.isBuyXGetY()) {
+            return giftValueFor(voucher);
         }
         BigDecimal discount;
         if (voucher.getDiscountType() == DiscountType.PERCENT) {
