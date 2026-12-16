@@ -7,11 +7,11 @@ import java.util.HashMap;
 /** Admin closes a branch for good (BR27). */
 public class BranchCloseDTO {
 
-    @NotNull(message = "Branch is required")
+    @NotNull(message = "Vui lòng chọn chi nhánh")
     private Integer branchId;
 
-    @NotBlank(message = "Reason is required")
-    @Size(max = 500, message = "Reason must not exceed 500 characters")
+    @NotBlank(message = "Vui lòng nhập lý do")
+    @Size(max = 500, message = "Lý do không được quá 500 ký tự")
     private String reason;
 
     /** staffId -> new branchId; staff not in the map are locked. */

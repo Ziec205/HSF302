@@ -63,25 +63,25 @@ public class ManagerMenuController {
     public String save(@Valid @ModelAttribute("form") BranchMenuDTO form, BindingResult result, Principal principal,
                        RedirectAttributes redirect) {
         if (result.hasErrors()) {
-            redirect.addFlashAttribute("error", "Please choose a dish and a daily quota from 0 to 1000.");
+            redirect.addFlashAttribute("error", "Vui lòng chọn món và số phần mỗi ngày từ 0 đến 1000.");
             return "redirect:/manager/menu";
         }
         branchMenuService.saveEntry(currentBranch(principal), form);
-        redirect.addFlashAttribute("success", "Menu updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật thực đơn.");
         return "redirect:/manager/menu";
     }
 
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         branchMenuService.toggleAvailable(currentBranch(principal), id);
-        redirect.addFlashAttribute("success", "Availability updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật tình trạng bán.");
         return "redirect:/manager/menu";
     }
 
     @PostMapping("/{id}/remove")
     public String remove(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         branchMenuService.removeEntry(currentBranch(principal), id);
-        redirect.addFlashAttribute("success", "Dish removed from the branch menu.");
+        redirect.addFlashAttribute("success", "Đã xóa món khỏi thực đơn chi nhánh.");
         return "redirect:/manager/menu";
     }
 

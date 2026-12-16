@@ -22,7 +22,7 @@ public class CloudMediaStorageImpl implements CloudMediaStorage {
     }
     private Cloudinary client() {
         if (cloudName.isBlank() || apiKey.isBlank() || apiSecret.isBlank())
-            throw new BusinessException("Cloud media storage is not configured.");
+            throw new BusinessException("Chưa cấu hình nơi lưu ảnh/video.");
         return new Cloudinary(Map.of("cloud_name", cloudName, "api_key", apiKey, "api_secret", apiSecret, "secure", true));
     }
     @Override
@@ -33,12 +33,12 @@ public class CloudMediaStorageImpl implements CloudMediaStorage {
             Map<?, ?> result = client().uploader().upload(file.getBytes(), Map.of("public_id", publicId, "asset_folder", "morningleaf", "resource_type", type, "overwrite", false));
             Object url = result.get("secure_url");
             if (!(url instanceof String value) || !value.startsWith("https://") || !publicId.equals(result.get("public_id")))
-                throw new BusinessException("Cloud storage returned an invalid response.");
+                throw new BusinessException("Nơi lưu ảnh/video trả về kết quả không hợp lệ.");
             return value;
-        } catch (IOException ex) { throw new BusinessException("Unable to upload media. Please try again."); }
+        } catch (IOException ex) { throw new BusinessException("Không tải được ảnh/video lên. Vui lòng thử lại."); }
         catch (RuntimeException ex) {
             if (ex instanceof BusinessException business) throw business;
-            throw new BusinessException("Unable to upload media. Please try again.");
+            throw new BusinessException("Không tải được ảnh/video lên. Vui lòng thử lại.");
         }
     }
     @Override

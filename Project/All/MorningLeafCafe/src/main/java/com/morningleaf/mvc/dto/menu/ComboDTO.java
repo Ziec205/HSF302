@@ -13,19 +13,19 @@ public class ComboDTO {
 
     private Integer comboId;
 
-    @NotBlank(message = "Combo name is required")
-    @Size(max = 100, message = "Combo name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên combo")
+    @Size(max = 100, message = "Tên combo không được quá 100 ký tự")
     private String comboName;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(max = 500, message = "Mô tả không được quá 500 ký tự")
     private String description;
 
-    @NotNull(message = "Combo price is required")
-    @DecimalMin(value = "0", inclusive = false, message = "Combo price must be greater than 0")
-    @Digits(integer = 8, fraction = 2, message = "Combo price must have at most 2 decimal places")
+    @NotNull(message = "Vui lòng nhập giá combo")
+    @DecimalMin(value = "0", inclusive = false, message = "Giá combo phải lớn hơn 0")
+    @Digits(integer = 8, fraction = 2, message = "Giá combo tối đa 2 số lẻ")
     private BigDecimal comboPrice;
 
-    @Size(max = 500, message = "Image URL is too long")
+    @Size(max = 500, message = "Đường dẫn ảnh quá dài")
     private String imageUrl;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")
@@ -111,7 +111,7 @@ public class ComboDTO {
         this.lines = lines;
     }
 
-    @AssertTrue(message = "End date must not be before start date")
+    @AssertTrue(message = "Ngày kết thúc không được trước ngày bắt đầu")
     public boolean isDateRangeValid() {
         return startDate == null || endDate == null || !endDate.isBefore(startDate);
     }

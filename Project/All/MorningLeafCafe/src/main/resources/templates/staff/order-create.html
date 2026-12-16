@@ -220,7 +220,7 @@
                 <label for="paymentMethod" class="block font-label text-label-md text-on-surface-variant mb-1">Phương thức thanh toán</label>
                 <select id="paymentMethod" th:field="*{paymentMethod}"
                         class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                    <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}">CASH</option>
+                    <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${@fmt.label(pm)}">CASH</option>
                 </select>
             </div>
 

@@ -5,11 +5,11 @@ import jakarta.validation.constraints.*;
 /** Add / update an item the branch sells (F-BM02). */
 public class BranchMenuDTO {
 
-    @NotNull(message = "Item is required")
+    @NotNull(message = "Vui lòng chọn món")
     private Integer dishId;
 
-    @Min(value = 0, message = "Daily quota cannot be negative")
-    @Max(value = 1000, message = "Daily quota must be at most 1000")
+    @Min(value = 0, message = "Số phần mỗi ngày không được âm")
+    @Max(value = 1000, message = "Số phần mỗi ngày tối đa là 1000")
     private int dailyQuota = 50;
 
     private boolean available = true;

@@ -98,7 +98,7 @@
             </tr></thead>
             <tbody>
             <tr th:each="row : ${summary.accounts}">
-                <td class="cell-strong" th:text="${row.account.displayName}">Tài khoản thanh toán PayOS</td>
+                <td class="cell-strong" th:text="${row.account.displayName}">Tài khoản thanh toán QR</td>
                 <td><span class="badge" th:classappend="${row.account.cash} ? 'badge-lime' : 'badge-primary'" th:text="${row.account.cash} ? 'Ngăn kéo tiền mặt' : 'Ngân hàng (QR)'">Ngân hàng</span></td>
                 <td class="money text-right" th:text="${@fmt.vnd(row.moneyIn)}">0 ₫</td>
                 <td class="money text-right" th:text="${@fmt.vnd(row.refunds)}">0 ₫</td>
@@ -118,7 +118,7 @@
                 <input id="day" type="date" name="day" th:value="${summary.to}" th:max="${today}" class="form-input" required></div>
             <div><label for="accountId" class="form-label">Tài khoản</label>
                 <select id="accountId" name="accountId" class="form-select" required>
-                    <option th:each="a : ${accounts}" th:if="${a.active}" th:value="${a.accountId}" th:text="${a.displayName}">PayOS</option>
+                    <option th:each="a : ${accounts}" th:if="${a.active}" th:value="${a.accountId}" th:text="${a.displayName}">QR</option>
                 </select></div>
             <div><label for="actualAmount" class="form-label">Số tiền thực tế (₫)</label>
                 <input id="actualAmount" type="number" step="1" name="actualAmount" class="form-input font-mono" required></div>
@@ -138,7 +138,7 @@
                 <tr th:if="${#lists.isEmpty(reconciliations)}"><td colspan="7" class="table-empty">Chưa có bản đối soát nào trong kỳ này.</td></tr>
                 <tr th:each="r : ${reconciliations}">
                     <td class="cell-mono" th:text="${#temporals.format(r.reconDate, 'dd/MM/yyyy')}">01/12/2026</td>
-                    <td th:text="${r.account.displayName}">PayOS</td>
+                    <td th:text="${r.account.displayName}">QR</td>
                     <td class="money text-right" th:text="${@fmt.vnd(r.expectedAmount)}">0 ₫</td>
                     <td class="money text-right" th:text="${@fmt.vnd(r.actualAmount)}">0 ₫</td>
                     <td class="money text-right" th:text="${@fmt.vnd(r.difference)}">0 ₫</td>
@@ -166,9 +166,9 @@
                 <td class="cell-mono whitespace-nowrap" th:text="${#temporals.format(p.paidAt, 'dd/MM HH:mm')}">01/12 08:00</td>
                 <td class="cell-mono" th:text="${p.order.code}">ML-0001</td>
                 <td th:text="${p.order.branch.branchName}">Quận 1</td>
-                <td><span class="badge" th:classappend="${p.paymentType.name() == 'REFUND'} ? 'badge-danger' : 'badge-neutral'" th:text="${p.paymentType.name()}">FULL</span></td>
-                <td class="cell-muted" th:text="${p.paymentMethod.name()}">BANK_TRANSFER</td>
-                <td th:text="${p.receivingAccount != null} ? ${p.receivingAccount.displayName} : '—'">PayOS</td>
+                <td><span class="badge" th:classappend="${p.paymentType.name() == 'REFUND'} ? 'badge-danger' : 'badge-neutral'" th:text="${@fmt.label(p.paymentType.name())}">FULL</span></td>
+                <td class="cell-muted" th:text="${@fmt.label(p.paymentMethod.name())}">BANK_TRANSFER</td>
+                <td th:text="${p.receivingAccount != null} ? ${p.receivingAccount.displayName} : '—'">QR</td>
                 <td class="cell-mono" th:text="${p.transactionCode != null} ? ${p.transactionCode} : '—'">TX</td>
                 <td class="money text-right" th:text="(${p.paymentType.name() == 'REFUND'} ? '−' : '') + ${@fmt.vnd(p.amount)}">0 ₫</td>
             </tr>

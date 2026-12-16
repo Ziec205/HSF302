@@ -95,7 +95,7 @@ public class AdminBranchController {
         if (!result.hasErrors()) {
             try {
                 branchService.save(accountService.getByUsername(principal.getName()), form);
-                redirect.addFlashAttribute("success", "Branch saved successfully");
+                redirect.addFlashAttribute("success", "Đã lưu chi nhánh");
                 return "redirect:/admin/branches";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
@@ -108,14 +108,14 @@ public class AdminBranchController {
     @PostMapping("/{id}/pause")
     public String pause(@PathVariable Integer id, RedirectAttributes redirect) {
         branchService.setTemporarilyClosed(id, true);
-        redirect.addFlashAttribute("success", "Branch paused");
+        redirect.addFlashAttribute("success", "Đã tạm đóng chi nhánh");
         return "redirect:/admin/branches";
     }
 
     @PostMapping("/{id}/resume")
     public String resume(@PathVariable Integer id, RedirectAttributes redirect) {
         branchService.setTemporarilyClosed(id, false);
-        redirect.addFlashAttribute("success", "Branch reopened");
+        redirect.addFlashAttribute("success", "Đã mở lại chi nhánh");
         return "redirect:/admin/branches";
     }
 
@@ -134,7 +134,7 @@ public class AdminBranchController {
     public String pauseForClose(@PathVariable Integer id, RedirectAttributes redirect) {
         try {
             branchService.setTemporarilyClosed(id, true);
-            redirect.addFlashAttribute("success", "Branch is now temporarily paused. New orders are blocked.");
+            redirect.addFlashAttribute("success", "Chi nhánh đã tạm đóng, không nhận đơn mới.");
         } catch (BusinessException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -150,20 +150,20 @@ public class AdminBranchController {
                     accountService.getByUsername(principal.getName()), id, cancelReason);
             if (res.getCancelledCount() > 0 && res.getRemainingDeliveryCount() > 0) {
                 redirect.addFlashAttribute("info",
-                        "Cancelled " + res.getCancelledCount()
-                                + " open order(s) with refund requests and compensation vouchers. "
+                        "Đã hủy " + res.getCancelledCount()
+                                + " đơn đang mở, đã tạo yêu cầu hoàn tiền và tặng voucher. Còn "
                                 + res.getRemainingDeliveryCount()
-                                + " order(s) are currently out for delivery and must be completed or marked delivery failed by staff before closing.");
+                                + " đơn đang giao, nhân viên phải hoàn tất hoặc báo giao thất bại trước khi đóng chi nhánh.");
             } else if (res.getCancelledCount() > 0) {
                 redirect.addFlashAttribute("success",
-                        "Cancelled " + res.getCancelledCount()
-                                + " open order(s), requested full refunds, and issued compensation vouchers. You can now continue to Step 3.");
+                        "Đã hủy " + res.getCancelledCount()
+                                + " đơn đang mở, đã yêu cầu hoàn tiền toàn bộ và tặng voucher. Bạn có thể sang Bước 3.");
             } else if (res.getRemainingDeliveryCount() > 0) {
                 redirect.addFlashAttribute("info",
-                        "No in-store orders to cancel. " + res.getRemainingDeliveryCount()
-                                + " order(s) are out for delivery and must be finished by staff before closing.");
+                        "Không có đơn tại quán cần hủy. Còn " + res.getRemainingDeliveryCount()
+                                + " đơn đang giao, nhân viên phải hoàn tất trước khi đóng chi nhánh.");
             } else {
-                redirect.addFlashAttribute("info", "There are no open orders to cancel.");
+                redirect.addFlashAttribute("info", "Không có đơn đang mở nào cần hủy.");
             }
         } catch (BusinessException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());

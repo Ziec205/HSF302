@@ -13,10 +13,10 @@
                 <h1 class="page-title font-mono" th:text="${order.code}">#ML-0001</h1>
                 <span class="badge"
                       th:classappend="${order.status.name() == 'COMPLETED' or order.status.name() == 'DELIVERED'} ? 'badge-primary' : (${order.terminal} ? 'badge-danger' : 'badge-lime')"
-                      th:text="${order.status}">CONFIRMED</span>
+                      th:text="${@fmt.label(order.status)}">CONFIRMED</span>
                 <span class="badge"
                       th:classappend="${order.fullyPaid} ? 'badge-primary' : 'badge-warning'"
-                      th:text="${order.paymentStatus}">UNPAID</span>
+                      th:text="${@fmt.label(order.paymentStatus)}">UNPAID</span>
                 <span th:if="${order.late}" class="badge badge-danger">TRỄ GIỜ</span>
                 <span th:if="${order.preOrder}" class="badge badge-lime">Đặt trước</span>
                 <span th:if="${order.recurring}" class="badge badge-primary">Định kỳ</span>
@@ -96,7 +96,7 @@
                     <tbody>
                     <tr th:each="item : ${order.items}">
                         <td>
-                            <span class="badge badge-lime mr-1.5" th:text="${item.type}">DISH</span>
+                            <span class="badge badge-lime mr-1.5" th:text="${@fmt.label(item.type)}">DISH</span>
                             <span th:text="${item.name}">Latte</span>
                         </td>
                         <td class="text-right font-mono" th:text="${item.quantity}">1</td>
@@ -145,11 +145,11 @@
                      class="rounded bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-2">
                     <div class="flex flex-wrap items-center justify-between gap-2">
                         <div class="flex items-center gap-2">
-                            <span class="badge badge-lime" th:text="${p.paymentType}">FULL</span>
-                            <span class="font-label text-label-md text-on-surface" th:text="${p.paymentMethod}">BANK_TRANSFER</span>
+                            <span class="badge badge-lime" th:text="${@fmt.label(p.paymentType)}">FULL</span>
+                            <span class="font-label text-label-md text-on-surface" th:text="${@fmt.label(p.paymentMethod)}">BANK_TRANSFER</span>
                             <span class="badge"
                                   th:classappend="${p.status.name() == 'PAID'} ? 'badge-primary' : (${p.status.name() == 'PENDING'} ? 'badge-warning' : 'badge-danger')"
-                                  th:text="${p.status}">PENDING</span>
+                                  th:text="${@fmt.label(p.status)}">PENDING</span>
                         </div>
                         <span class="font-mono font-semibold text-on-surface" th:text="${@fmt.vnd(p.amount)}">0 ₫</span>
                     </div>
@@ -187,7 +187,7 @@
                 <h2 class="font-headline text-headline-sm text-on-surface">Thao tác trạng thái đơn</h2>
 
                 <div th:if="${order.terminal}" class="text-body-md text-on-surface-variant">
-                    Đơn hàng này đã ở trạng thái cuối (<strong th:text="${order.status}">COMPLETED</strong>).
+                    Đơn hàng này đã ở trạng thái cuối (<strong th:text="${@fmt.label(order.status)}">COMPLETED</strong>).
                 </div>
 
                 <div th:if="${!order.terminal}" class="flex flex-col gap-3">
@@ -317,7 +317,7 @@
                         <label for="collectMethod" class="block font-label text-label-md text-on-surface mb-1">Phương thức</label>
                         <select id="collectMethod" name="method"
                                 class="w-full rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                            <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${m}">CASH</option>
+                            <option th:each="m : ${paymentMethods}" th:value="${m}" th:text="${@fmt.label(m)}">CASH</option>
                         </select>
                     </div>
                     <div>

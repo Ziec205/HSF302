@@ -62,7 +62,7 @@ src/main/resources
 └── static        # css, js, images
 ```
 
-Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V20`, file kế tiếp là `V21__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V22`, file kế tiếp là `V23__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 

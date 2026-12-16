@@ -42,7 +42,7 @@
                     <p class="font-mono text-label-md text-on-surface-variant truncate" th:text="'@' + ${profile.username}">@username</p>
                     <div class="mt-1 flex items-center gap-1.5 flex-wrap">
                         <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
-                              th:text="${profile.role}">CUSTOMER</span>
+                              th:text="${@fmt.label(profile.role)}">CUSTOMER</span>
                         <span class="font-body text-label-sm text-on-surface-variant"
                               th:text="'Tham gia từ ' + ${#temporals.format(profile.createdAt, 'MM/yyyy')}">Tham gia từ 05/2026</span>
                     </div>
@@ -288,7 +288,7 @@
                         <div>
                             <p class="font-label text-label-sm uppercase tracking-wider text-on-surface-variant">Trạng thái tài khoản</p>
                             <span class="mt-1 inline-flex px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
-                                  th:text="${profile.status}">ACTIVE</span>
+                                  th:text="${@fmt.label(profile.status)}">ACTIVE</span>
                         </div>
                     </div>
                 </article>

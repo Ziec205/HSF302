@@ -7,8 +7,8 @@ public class ComboLineDTO {
 
     private Integer dishId;
 
-    @Min(value = 0, message = "Quantity cannot be negative")
-    @Max(value = 10, message = "Quantity must be at most 10")
+    @Min(value = 0, message = "Số lượng không được âm")
+    @Max(value = 10, message = "Số lượng tối đa là 10")
     private int quantity;
 
     public Integer getDishId() {

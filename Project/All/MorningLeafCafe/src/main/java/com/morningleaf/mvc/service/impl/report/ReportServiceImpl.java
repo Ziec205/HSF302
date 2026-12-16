@@ -155,7 +155,7 @@ public class ReportServiceImpl implements ReportService {
                 .collect(Collectors.groupingBy(
                         o -> o.getSlot() != null
                                 ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
-                                : "Unscheduled",
+                                : "Chưa có khung giờ",
                         TreeMap::new,
                         Collectors.counting()));
 
@@ -215,7 +215,7 @@ public class ReportServiceImpl implements ReportService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("from", start);
         result.put("to", end);
-        result.put("branchName", branchOrNull != null ? branchOrNull.getBranchName() : "All Branches");
+        result.put("branchName", branchOrNull != null ? branchOrNull.getBranchName() : "Tất cả chi nhánh");
         result.put("totalOrders", totalOrders);
         result.put("completedOrders", completedOrders);
         result.put("totalRevenue", totalRevenue);

@@ -57,12 +57,12 @@ public class ManagerSlotController {
                        Principal principal, Model model, RedirectAttributes redirect) {
         Branch branch = currentBranch(principal);
         if (binding.hasErrors()) {
-            model.addAttribute("error", "Could not save the slot. Please fix the highlighted fields.");
+            model.addAttribute("error", "Chưa lưu được khung giờ. Vui lòng sửa các ô được đánh dấu.");
             return showPage(branch, form, null, model);
         }
         try {
             PickupSlot slot = slotService.save(branch, form);
-            redirect.addFlashAttribute("success", (form.getSlotId() == null ? "Added slot " : "Updated slot ") + slot.getLabel());
+            redirect.addFlashAttribute("success", (form.getSlotId() == null ? "Đã thêm khung giờ " : "Đã cập nhật khung giờ ") + slot.getLabel());
             return "redirect:/manager/slots";
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -75,7 +75,7 @@ public class ManagerSlotController {
         Branch branch = currentBranch(principal);
         slotService.toggleActive(branch, id);
         PickupSlot slot = slotService.getById(id);
-        redirect.addFlashAttribute("success", "Slot " + slot.getLabel() + (slot.isActive() ? " is now active" : " is now inactive"));
+        redirect.addFlashAttribute("success", "Khung giờ " + slot.getLabel() + (slot.isActive() ? " đã được bật" : " đã tắt"));
         return "redirect:/manager/slots";
     }
 
@@ -84,7 +84,7 @@ public class ManagerSlotController {
         Branch branch = currentBranch(principal);
         String label = getOwned(branch, id).getLabel();
         slotService.delete(branch, id);
-        redirect.addFlashAttribute("success", "Deleted slot " + label);
+        redirect.addFlashAttribute("success", "Đã xóa khung giờ " + label);
         return "redirect:/manager/slots";
     }
 
@@ -104,7 +104,7 @@ public class ManagerSlotController {
     private PickupSlot getOwned(Branch branch, Integer slotId) {
         PickupSlot slot = slotService.getById(slotId);
         if (branch == null || !Objects.equals(slot.getBranch().getBranchId(), branch.getBranchId())) {
-            throw new NotFoundException("Pickup slot not found");
+            throw new NotFoundException("Không tìm thấy khung giờ nhận");
         }
         return slot;
     }

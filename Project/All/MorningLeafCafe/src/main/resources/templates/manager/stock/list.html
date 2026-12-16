@@ -2,23 +2,23 @@
 <html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Stock</title>
+    <title>Quản lý – Kho</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header class="pb-4 border-b border-outline-variant">
-        <h1 class="page-title" th:text="${noBranch} ? 'Stock' : ${branchName} + ' – Stock'">Morning Leaf - District 1 – Stock</h1>
-        <p class="page-subtitle">Ingredients your branch holds. Open one to import, dispose or adjust it.</p>
+        <h1 class="page-title" th:text="${noBranch} ? 'Kho nguyên liệu' : ${branchName} + ' – Kho nguyên liệu'">Morning Leaf - District 1 – Kho nguyên liệu</h1>
+        <p class="page-subtitle">Nguyên liệu chi nhánh đang có. Mở một nguyên liệu để nhập, hủy hoặc điều chỉnh.</p>
     </header>
 
-    <div th:if="${noBranch}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+    <div th:if="${noBranch}" class="alert alert-info">Bạn chưa được phân công chi nhánh. Vui lòng liên hệ Admin.</div>
 
     <th:block th:unless="${noBranch}">
         <!-- Low-stock alert -->
         <div th:unless="${#lists.isEmpty(lowRows)}" class="alert alert-error mt-gutter-md" role="alert">
             <div>
-                <strong th:text="${#lists.size(lowRows)} + ' ingredient(s) below the minimum level:'">2 ingredient(s) below the minimum level:</strong>
+                <strong th:text="${#lists.size(lowRows)} + ' nguyên liệu dưới mức tối thiểu:'">2 nguyên liệu dưới mức tối thiểu:</strong>
                 <span th:each="low, it : ${lowRows}">
                     <a th:href="@{/manager/stock/{id}(id=${low.ingredientId})}" class="underline"
                        th:text="${low.ingredientName} + ' (' + ${low.quantityText} + ')'">Avocado (5 pcs)</a><span th:unless="${it.last}">, </span>
@@ -27,51 +27,51 @@
         </div>
 
         <!-- Section Tab Bar -->
-        <nav class="tab-group mt-gutter-md" aria-label="Stock sections" role="tablist">
+        <nav class="tab-group mt-gutter-md" aria-label="Các mục của kho" role="tablist">
             <button type="button" role="tab" data-stock-tab="ingredients" aria-selected="true"
                     class="tab active">
-                Ingredients (<span th:text="${#lists.size(rows)}">0</span>)
+                Nguyên liệu (<span th:text="${#lists.size(rows)}">0</span>)
             </button>
             <button type="button" role="tab" data-stock-tab="future" aria-selected="false"
                     class="tab">
-                Future Orders – 7 Days (<span th:text="${#lists.size(futureDemand)}">0</span>)
+                Đơn sắp tới – 7 ngày (<span th:text="${#lists.size(futureDemand)}">0</span>)
             </button>
             <button type="button" role="tab" data-stock-tab="history" aria-selected="false"
                     class="tab">
-                Recent Changes (<span th:text="${#lists.size(history)}">0</span>)
+                Thay đổi gần đây (<span th:text="${#lists.size(history)}">0</span>)
             </button>
         </nav>
 
         <!-- TAB 1: Current Ingredients -->
         <section data-stock-panel="ingredients" class="card overflow-hidden mt-gutter-md">
             <div class="card-header">
-                <h2 class="card-title" th:text="'Ingredients (' + ${#lists.size(rows)} + ')'">Ingredients (15)</h2>
+                <h2 class="card-title" th:text="'Nguyên liệu (' + ${#lists.size(rows)} + ')'">Nguyên liệu (15)</h2>
             </div>
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th scope="col">Ingredient</th>
-                    <th scope="col">In stock</th>
-                    <th scope="col">Minimum level</th>
-                    <th scope="col">Status</th>
-                    <th scope="col" class="text-right">Actions</th>
+                    <th scope="col">Nguyên liệu</th>
+                    <th scope="col">Tồn kho</th>
+                    <th scope="col">Mức tối thiểu</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(rows)}">
-                    <td colspan="5" class="table-empty">The Admin has not added any ingredient yet.</td>
+                    <td colspan="5" class="table-empty">Admin chưa thêm nguyên liệu nào.</td>
                 </tr>
                 <tr th:each="r : ${rows}">
                     <td class="cell-strong" th:text="${r.ingredientName}">Coffee Beans</td>
                     <td class="cell-mono" th:text="${r.quantityText}">6840 g</td>
                     <td class="cell-mono" th:text="${r.minQuantityText}">2280 g</td>
                     <td>
-                        <span th:if="${r.outOfStock}" class="badge badge-danger">Out of stock</span>
-                        <span th:if="${!r.outOfStock and r.low}" class="badge badge-warning">Low</span>
-                        <span th:if="${!r.outOfStock and !r.low}" class="badge badge-success">OK</span>
+                        <span th:if="${r.outOfStock}" class="badge badge-danger">Hết hàng</span>
+                        <span th:if="${!r.outOfStock and r.low}" class="badge badge-warning">Sắp hết</span>
+                        <span th:if="${!r.outOfStock and !r.low}" class="badge badge-success">Đủ</span>
                     </td>
                     <td class="cell-actions">
-                        <a th:href="@{/manager/stock/{id}(id=${r.ingredientId})}" class="btn btn-secondary btn-sm">Manage</a>
+                        <a th:href="@{/manager/stock/{id}(id=${r.ingredientId})}" class="btn btn-secondary btn-sm">Quản lý</a>
                     </td>
                 </tr>
                 </tbody>
@@ -82,28 +82,28 @@
         <section data-stock-panel="future" class="hidden card overflow-x-auto mt-gutter-md">
             <div class="card-header">
                 <div>
-                    <h2 class="card-title">Future Orders Ingredient Monitor (Next 7 Days)</h2>
-                    <p class="form-hint">Daily ingredient demand from upcoming pre-orders &amp; bulk orders vs. current shelf stock.</p>
+                    <h2 class="card-title">Nhu cầu nguyên liệu cho đơn sắp tới (7 ngày)</h2>
+                    <p class="form-hint">Lượng nguyên liệu cần mỗi ngày cho đơn đặt trước và đơn số lượng lớn, so với tồn kho hiện tại.</p>
                 </div>
-                <span class="badge badge-lime" th:text="${#lists.size(futureDemand)} + ' ingredient(s) needed'">0</span>
+                <span class="badge badge-lime" th:text="${#lists.size(futureDemand)} + ' nguyên liệu cần dùng'">0</span>
             </div>
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th scope="col">Ingredient</th>
+                    <th scope="col">Nguyên liệu</th>
                     <th scope="col" th:each="d : ${futureDays}" class="text-right whitespace-nowrap">
                         <span th:text="${#temporals.format(d, 'EEE')}">Wed</span><br/>
                         <span class="font-mono text-xs" th:text="${#temporals.format(d, 'dd/MM')}">16/12</span>
                     </th>
-                    <th scope="col" class="text-right whitespace-nowrap">7-Day Total</th>
-                    <th scope="col" class="text-right whitespace-nowrap">In Stock</th>
-                    <th scope="col" class="whitespace-nowrap">Restock (+)</th>
-                    <th scope="col" class="text-right">Action</th>
+                    <th scope="col" class="text-right whitespace-nowrap">Tổng 7 ngày</th>
+                    <th scope="col" class="text-right whitespace-nowrap">Tồn kho</th>
+                    <th scope="col" class="whitespace-nowrap">Cần nhập thêm</th>
+                    <th scope="col" class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(futureDemand)}">
-                    <td colspan="12" class="table-empty">No upcoming pre-orders or bulk orders in the next 7 days.</td>
+                    <td colspan="12" class="table-empty">Không có đơn đặt trước hoặc đơn số lượng lớn trong 7 ngày tới.</td>
                 </tr>
                 <tr th:each="fd : ${futureDemand}">
                     <td class="cell-strong whitespace-nowrap" th:text="${fd.ingredientName}">Avocado</td>
@@ -115,10 +115,10 @@
                     <td class="cell-mono text-right whitespace-nowrap" th:text="${fd.inStockText}">6840 g</td>
                     <td class="whitespace-nowrap">
                         <span th:if="${fd.needsRestock}" class="badge badge-danger font-mono" th:text="${fd.shortageText}">+540 g</span>
-                        <span th:unless="${fd.needsRestock}" class="badge badge-success">Enough</span>
+                        <span th:unless="${fd.needsRestock}" class="badge badge-success">Đủ</span>
                     </td>
                     <td class="cell-actions">
-                        <a th:href="@{/manager/stock/{id}(id=${fd.ingredientId})}" class="btn btn-primary btn-sm">Import</a>
+                        <a th:href="@{/manager/stock/{id}(id=${fd.ingredientId})}" class="btn btn-primary btn-sm">Nhập kho</a>
                     </td>
                 </tr>
                 </tbody>
@@ -128,29 +128,29 @@
         <!-- TAB 3: Recent Changes -->
         <section data-stock-panel="history" class="hidden card overflow-x-auto mt-gutter-md">
             <div class="card-header">
-                <h2 class="card-title">Recent changes</h2>
+                <h2 class="card-title">Thay đổi gần đây</h2>
             </div>
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th scope="col">When</th>
-                    <th scope="col">Ingredient</th>
-                    <th scope="col">What</th>
-                    <th scope="col">Change</th>
-                    <th scope="col">After</th>
-                    <th scope="col">Note</th>
-                    <th scope="col">By</th>
+                    <th scope="col">Thời gian</th>
+                    <th scope="col">Nguyên liệu</th>
+                    <th scope="col">Loại</th>
+                    <th scope="col">Thay đổi</th>
+                    <th scope="col">Còn lại</th>
+                    <th scope="col">Ghi chú</th>
+                    <th scope="col">Người thực hiện</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(history)}">
-                    <td colspan="7" class="table-empty">No changes yet.</td>
+                    <td colspan="7" class="table-empty">Chưa có thay đổi nào.</td>
                 </tr>
                 <tr th:each="h : ${history}">
                     <td class="cell-mono whitespace-nowrap" th:text="${@fmt.dateTime(h.createdAt)}">15/12/2026 09:30</td>
                     <td th:text="${h.ingredientName}">Coffee Beans</td>
                     <td>
-                        <span th:text="${h.typeLabel}">Import</span>
+                        <span th:text="${h.typeLabel}">Nhập kho</span>
                         <span th:if="${h.orderCode != null}" class="cell-muted" th:text="'#' + ${h.orderCode}">#ML0001</span>
                     </td>
                     <td class="cell-mono whitespace-nowrap">
@@ -158,7 +158,7 @@
                         <span th:if="${h.inputText != null}" class="block text-xs" th:text="'(' + ${h.inputText} + ')'">(2 Bag 500g)</span>
                     </td>
                     <td class="cell-mono whitespace-nowrap" th:text="${h.balanceText}">7840 g</td>
-                    <td class="cell-muted" th:text="${h.note}">Weekly delivery</td>
+                    <td class="cell-muted" th:text="${h.note}">Giao hàng tuần</td>
                     <td th:text="${h.byName}">Manager One</td>
                 </tr>
                 </tbody>

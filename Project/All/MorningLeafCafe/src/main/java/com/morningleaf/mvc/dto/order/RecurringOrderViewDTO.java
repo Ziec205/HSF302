@@ -146,7 +146,8 @@ public class RecurringOrderViewDTO {
         dto.setActive(plan.isActive());
         dto.setLastGeneratedDate(plan.getLastGeneratedDate());
         dto.setNote(plan.getNote());
-        dto.setSkipNotice(plan.getNote() != null && plan.getNote().contains("[Skipped "));
+        dto.setSkipNotice(plan.getNote() != null
+                && (plan.getNote().contains("[Bỏ qua ") || plan.getNote().contains("[Skipped ")));
         dto.setItems(plan.getItems().stream()
                 .map(RecurringOrderViewDTO::toItemRow)
                 .toList());
@@ -173,7 +174,7 @@ public class RecurringOrderViewDTO {
     private static ItemRow toItemRow(RecurringOrderItem item) {
         String name = item.getDish() != null
                 ? item.getDish().getDishName()
-                : (item.getCombo() != null ? item.getCombo().getComboName() : "Item");
+                : (item.getCombo() != null ? item.getCombo().getComboName() : "Món");
         return new ItemRow(item.getQuantity(), name);
     }
 

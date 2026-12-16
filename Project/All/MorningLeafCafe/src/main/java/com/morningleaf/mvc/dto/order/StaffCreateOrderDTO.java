@@ -13,38 +13,38 @@ import java.util.Map;
 public class StaffCreateOrderDTO {
 
     /** REGISTERED (lookup by phone -> customerId) or GUEST (walk-in non-registered customer). */
-    @NotNull(message = "Please choose Registered Customer or Walk-in Guest")
+    @NotNull(message = "Vui lòng chọn khách có tài khoản hoặc khách vãng lai")
     private String customerMode = "REGISTERED";
 
     /** Selected registered customer account id (required when customerMode = REGISTERED). */
     private Integer customerId;
 
-    @Size(max = 100, message = "Guest name is at most 100 characters")
+    @Size(max = 100, message = "Tên khách tối đa 100 ký tự")
     private String guestName;
 
-    @Size(max = 20, message = "Guest phone is at most 20 characters")
+    @Size(max = 20, message = "Số điện thoại khách tối đa 20 ký tự")
     private String guestPhone;
 
-    @NotNull(message = "Please choose a pickup date")
+    @NotNull(message = "Vui lòng chọn ngày nhận")
     @DateTimeFormat(iso = DateTimeFormat.ISO.DATE)
     private LocalDate pickupDate = LocalDate.now();
 
-    @NotNull(message = "Please choose a pickup slot")
+    @NotNull(message = "Vui lòng chọn khung giờ nhận")
     private Integer slotId;
 
-    @NotNull(message = "Please choose a payment method")
+    @NotNull(message = "Vui lòng chọn phương thức thanh toán")
     private PaymentMethod paymentMethod = PaymentMethod.CASH;
 
     /** When true, marks the order as paid immediately at the counter (normal orders). */
     private boolean paidNow = true;
 
-    @Size(max = 100, message = "Transaction code is at most 100 characters")
+    @Size(max = 100, message = "Mã giao dịch tối đa 100 ký tự")
     private String transactionCode;
 
-    @Size(max = 50, message = "Voucher code is at most 50 characters")
+    @Size(max = 50, message = "Mã voucher tối đa 50 ký tự")
     private String voucherCode;
 
-    @Size(max = 400, message = "Note is at most 400 characters")
+    @Size(max = 400, message = "Ghi chú tối đa 400 ký tự")
     private String note;
 
     /** Selected quantities keyed by dishId. */

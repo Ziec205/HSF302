@@ -10,52 +10,52 @@ public class BranchDTO {
 
     private Integer branchId;
 
-    @NotBlank(message = "Branch name is required")
-    @Size(max = 100, message = "Branch name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên chi nhánh")
+    @Size(max = 100, message = "Tên chi nhánh không được quá 100 ký tự")
     private String branchName;
 
-    @NotBlank(message = "Address is required")
-    @Size(max = 255, message = "Address is too long")
+    @NotBlank(message = "Vui lòng nhập địa chỉ")
+    @Size(max = 255, message = "Địa chỉ quá dài")
     private String address;
 
-    @Pattern(regexp = "^$|^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
+    @Pattern(regexp = "^$|^0\\d{9,10}$", message = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")
     private String phone;
 
-    @NotNull(message = "Open time is required")
+    @NotNull(message = "Vui lòng nhập giờ mở cửa")
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime openTime;
 
-    @NotNull(message = "Close time is required")
+    @NotNull(message = "Vui lòng nhập giờ đóng cửa")
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime closeTime;
 
-    @Size(max = 500, message = "Image URL is too long")
+    @Size(max = 500, message = "Đường dẫn ảnh quá dài")
     private String imageUrl;
 
     private Integer managerId;
 
     /** Delivery: where the branch is, how far it delivers and the flat fee. */
-    @DecimalMin(value = "-90", message = "Latitude must be between -90 and 90")
-    @DecimalMax(value = "90", message = "Latitude must be between -90 and 90")
+    @DecimalMin(value = "-90", message = "Vĩ độ phải từ -90 đến 90")
+    @DecimalMax(value = "90", message = "Vĩ độ phải từ -90 đến 90")
     private BigDecimal latitude;
 
-    @DecimalMin(value = "-180", message = "Longitude must be between -180 and 180")
-    @DecimalMax(value = "180", message = "Longitude must be between -180 and 180")
+    @DecimalMin(value = "-180", message = "Kinh độ phải từ -180 đến 180")
+    @DecimalMax(value = "180", message = "Kinh độ phải từ -180 đến 180")
     private BigDecimal longitude;
 
     private boolean deliveryEnabled;
 
-    @NotNull(message = "Delivery radius is required")
-    @DecimalMin(value = "0.5", message = "Delivery radius must be at least 0.5 km")
-    @DecimalMax(value = "50", message = "Delivery radius must not exceed 50 km")
+    @NotNull(message = "Vui lòng nhập bán kính giao hàng")
+    @DecimalMin(value = "0.5", message = "Bán kính giao hàng tối thiểu là 0,5 km")
+    @DecimalMax(value = "50", message = "Bán kính giao hàng tối đa là 50 km")
     private BigDecimal deliveryRadiusKm = BigDecimal.valueOf(5);
 
-    @NotNull(message = "Delivery fee is required")
-    @DecimalMin(value = "0", message = "Delivery fee must not be negative")
+    @NotNull(message = "Vui lòng nhập phí giao hàng")
+    @DecimalMin(value = "0", message = "Phí giao hàng không được âm")
     private BigDecimal deliveryFee = BigDecimal.valueOf(15000);
 
     /** Delivery can only be switched on when the location is known. */
-    @AssertTrue(message = "Enter the latitude and longitude before turning on delivery")
+    @AssertTrue(message = "Vui lòng nhập vĩ độ và kinh độ trước khi bật giao hàng")
     public boolean isDeliveryLocationValid() {
         return !deliveryEnabled || (latitude != null && longitude != null);
     }
@@ -164,7 +164,7 @@ public class BranchDTO {
         this.managerId = managerId;
     }
 
-    @AssertTrue(message = "Close time must be after open time")
+    @AssertTrue(message = "Giờ đóng cửa phải sau giờ mở cửa")
     public boolean isTimeRangeValid() {
         return openTime == null || closeTime == null || closeTime.isAfter(openTime);
     }

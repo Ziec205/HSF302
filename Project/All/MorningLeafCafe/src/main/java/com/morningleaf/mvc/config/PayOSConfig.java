@@ -34,7 +34,7 @@ public class PayOSConfig {
 
     public synchronized PayOS client() {
         if (!isConfigured()) {
-            throw new BusinessException("Online payment is not available yet (PayOS keys are missing in .env). Please pay at the counter.");
+            throw new BusinessException("Thanh toán trực tuyến chưa được thiết lập. Vui lòng thanh toán tại quầy.");
         }
         if (client == null) {
             client = new PayOS(clientId, apiKey, checksumKey);

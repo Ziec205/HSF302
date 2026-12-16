@@ -14,12 +14,12 @@ public class IngredientConversionDTO {
 
     private Integer ingredientId;
 
-    @NotBlank(message = "Packaging unit name is required")
-    @Size(max = 50, message = "Unit name must not exceed 50 characters")
+    @NotBlank(message = "Vui lòng nhập tên đơn vị đóng gói")
+    @Size(max = 50, message = "Tên đơn vị không được quá 50 ký tự")
     private String unitName;
 
-    @NotNull(message = "Conversion factor is required")
-    @DecimalMin(value = "0.000001", message = "Conversion factor must be greater than 0")
+    @NotNull(message = "Vui lòng nhập hệ số quy đổi")
+    @DecimalMin(value = "0.000001", message = "Hệ số quy đổi phải lớn hơn 0")
     private BigDecimal toBaseFactor;
 
     public Integer getConversionId() {

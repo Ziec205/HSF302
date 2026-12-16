@@ -73,7 +73,7 @@ public class CustomerOrderController {
         Account viewer = customer;
         if (guest) {
             if (!CheckoutController.isGuestOrderOwner(session, id)) {
-                throw new NotFoundException("Order not found");
+                throw new NotFoundException("Không tìm thấy đơn hàng");
             }
             viewer = accountService.getOrCreateWalkInCustomer();
         }
@@ -101,8 +101,8 @@ public class CustomerOrderController {
         BigDecimal refund = orderService.refundIfCancelledNow(order);
         orderService.cancelByCustomer(customer, id);
         redirect.addFlashAttribute("success", refund.signum() > 0
-                ? "Order " + order.getCode() + " was cancelled. A refund is being prepared by the branch."
-                : "Order " + order.getCode() + " was cancelled.");
+                ? "Đã hủy đơn " + order.getCode() + ". Chi nhánh đang xử lý hoàn tiền cho bạn."
+                : "Đã hủy đơn " + order.getCode() + ".");
         return "redirect:/orders/" + id;
     }
 
@@ -131,16 +131,16 @@ public class CustomerOrderController {
         boolean finished = status == OrderStatus.COMPLETED || status == OrderStatus.DELIVERED;
 
         List<String[]> info = new ArrayList<>();
-        info.add(new String[]{"Order placed", status == OrderStatus.AWAITING_APPROVAL ? "Waiting for the manager to approve your bulk order." : "Your order has been received.", "receipt_long"});
-        info.add(new String[]{"Confirmed", "The branch has confirmed your order.", "task_alt"});
-        info.add(new String[]{"Preparing", "Our team is preparing your order.", "local_cafe"});
+        info.add(new String[]{"Đã đặt hàng", status == OrderStatus.AWAITING_APPROVAL ? "Đang chờ quản lý duyệt đơn số lượng lớn của bạn." : "Đơn hàng của bạn đã được tiếp nhận.", "receipt_long"});
+        info.add(new String[]{"Đã xác nhận", "Chi nhánh đã xác nhận đơn hàng của bạn.", "task_alt"});
+        info.add(new String[]{"Đang chuẩn bị", "Quán đang chuẩn bị đơn hàng của bạn.", "local_cafe"});
         if (delivery) {
-            info.add(new String[]{"Ready", "Packed and waiting for the shipper at " + order.getBranch().getBranchName() + ".", "inventory_2"});
-            info.add(new String[]{"Out for delivery", "On the way to " + order.getRecipientName() + ".", "local_shipping"});
-            info.add(new String[]{"Delivered", "Handed to " + order.getRecipientName() + ". Enjoy your Morning Leaf breakfast!", "celebration"});
+            info.add(new String[]{"Sẵn sàng giao", "Đã đóng gói, đang chờ shipper tại " + order.getBranch().getBranchName() + ".", "inventory_2"});
+            info.add(new String[]{"Đang giao", "Đang trên đường giao đến " + order.getRecipientName() + ".", "local_shipping"});
+            info.add(new String[]{"Đã giao", "Đã giao cho " + order.getRecipientName() + ". Chúc bạn ngon miệng!", "celebration"});
         } else {
-            info.add(new String[]{"Ready for pickup", "Ready at the " + order.getBranch().getBranchName() + " pickup counter.", "storefront"});
-            info.add(new String[]{"Completed", "Enjoy your Morning Leaf breakfast!", "celebration"});
+            info.add(new String[]{"Sẵn sàng nhận", "Mời bạn đến quầy nhận hàng tại " + order.getBranch().getBranchName() + ".", "storefront"});
+            info.add(new String[]{"Hoàn thành", "Chúc bạn ngon miệng với bữa sáng Morning Leaf!", "celebration"});
         }
         for (int i = 0; i < info.size(); i++) {
             if (stopped && i > reached) {

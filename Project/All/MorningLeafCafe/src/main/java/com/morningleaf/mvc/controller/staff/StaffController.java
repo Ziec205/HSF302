@@ -184,7 +184,7 @@ public class StaffController {
         }
         try {
             Order created = orderService.createByStaff(user, form);
-            ra.addFlashAttribute("success", "Order " + created.getCode() + " created successfully.");
+            ra.addFlashAttribute("success", "Đơn " + created.getCode() + " đã được tạo.");
             return "redirect:/staff/orders/" + created.getOrderId();
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -224,7 +224,7 @@ public class StaffController {
             effectiveReason = rejectReasonCode.format(reason);
         }
         orderService.changeStatus(user, id, target, effectiveReason);
-        ra.addFlashAttribute("success", "Order #" + id + " moved to " + target + ".");
+        ra.addFlashAttribute("success", "Đơn #" + id + " đã chuyển sang \"" + target.getLabel() + "\".");
         if ("queue".equalsIgnoreCase(back)) {
             if (day != null) {
                 ra.addAttribute("day", day.toString());
@@ -247,10 +247,10 @@ public class StaffController {
             RedirectAttributes ra) {
         Account user = currentUser(principal);
         orderService.failDelivery(user, id, failReason, detail);
-        ra.addFlashAttribute("success", "Order #" + id + " marked as delivery failed."
+        ra.addFlashAttribute("success", "Đơn #" + id + " đã được ghi nhận giao thất bại."
                 + (failReason != null && failReason.isStoreFault()
-                ? " Full refund and a compensation voucher were issued."
-                : " The food is refunded, the delivery fee is kept."));
+                ? " Đã hoàn tiền toàn bộ và tặng voucher."
+                : " Hoàn tiền món, giữ lại phí giao hàng."));
         return "redirect:/staff/orders/" + id;
     }
 
@@ -262,7 +262,7 @@ public class StaffController {
             RedirectAttributes ra) {
         Account user = currentUser(principal);
         orderService.cancelByStore(user, id, reason);
-        ra.addFlashAttribute("success", "Order #" + id + " was cancelled by store. Refund & compensation voucher processed.");
+        ra.addFlashAttribute("success", "Đơn #" + id + " đã bị quán hủy. Đã xử lý hoàn tiền và tặng voucher.");
         return "redirect:/staff/orders/" + id;
     }
 
@@ -275,7 +275,7 @@ public class StaffController {
             RedirectAttributes ra) {
         Account user = currentUser(principal);
         paymentService.recordCounterPayment(user, id, method, transactionCode);
-        ra.addFlashAttribute("success", "Payment recorded at counter (" + method + ").");
+        ra.addFlashAttribute("success", "Đã ghi nhận thanh toán tại quầy (" + (method == PaymentMethod.CASH ? "tiền mặt" : "chuyển khoản") + ").");
         return "redirect:/staff/orders/" + id;
     }
 
@@ -287,7 +287,7 @@ public class StaffController {
             RedirectAttributes ra) {
         Account user = currentUser(principal);
         paymentService.confirmPayment(user, paymentId);
-        ra.addFlashAttribute("success", "Transfer payment verified.");
+        ra.addFlashAttribute("success", "Đã xác nhận chuyển khoản.");
         return "redirect:/staff/orders/" + orderId;
     }
 
@@ -300,7 +300,7 @@ public class StaffController {
             RedirectAttributes ra) {
         Account user = currentUser(principal);
         paymentService.rejectPayment(user, paymentId, reason);
-        ra.addFlashAttribute("success", "Transfer payment rejected.");
+        ra.addFlashAttribute("success", "Đã từ chối khoản chuyển khoản.");
         return "redirect:/staff/orders/" + orderId;
     }
 
@@ -333,7 +333,7 @@ public class StaffController {
                 ? "CASH"
                 : (transactionCode == null ? "" : transactionCode.trim());
         paymentService.completeRefund(user, paymentId, code);
-        ra.addFlashAttribute("success", "Refund #" + paymentId + " completed.");
+        ra.addFlashAttribute("success", "Khoản hoàn tiền #" + paymentId + " đã hoàn tất.");
         return "redirect:/staff/refunds";
     }
 

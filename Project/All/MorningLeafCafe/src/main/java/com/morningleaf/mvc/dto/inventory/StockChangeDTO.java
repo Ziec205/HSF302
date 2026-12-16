@@ -7,21 +7,21 @@ import java.math.BigDecimal;
 
 public class StockChangeDTO {
 
-    @NotNull(message = "Please choose an ingredient.")
+    @NotNull(message = "Vui lòng chọn nguyên liệu.")
     private Integer ingredientId;
 
-    @NotNull(message = "Please choose what happened.")
+    @NotNull(message = "Vui lòng chọn loại thay đổi.")
     private StockMovementType movementType;
 
-    @NotNull(message = "Please enter a quantity.")
-    @DecimalMin(value = "0", message = "Quantity cannot be negative.")
-    @Digits(integer = 9, fraction = 3, message = "Quantity: up to 9 digits and 3 decimals.")
+    @NotNull(message = "Vui lòng nhập số lượng.")
+    @DecimalMin(value = "0", message = "Số lượng không được âm.")
+    @Digits(integer = 9, fraction = 3, message = "Số lượng tối đa 9 chữ số và 3 số lẻ.")
     private BigDecimal quantity;
 
-    @NotBlank(message = "Please choose a unit.")
+    @NotBlank(message = "Vui lòng chọn đơn vị.")
     private String unitKey;
 
-    @Size(max = 255, message = "Note must not exceed 255 characters.")
+    @Size(max = 255, message = "Ghi chú không được quá 255 ký tự.")
     private String note;
 
     public Integer getIngredientId() {

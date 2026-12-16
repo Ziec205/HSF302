@@ -103,7 +103,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     public MenuEntryView buildDishEntry(Branch branch, Dish dish, LocalDate day) {
         requireBranch(branch);
         if (dish == null) {
-            throw new BusinessException("Dish is required.");
+            throw new BusinessException("Vui lòng chọn món.");
         }
         LocalDate menuDay = checkMenuDay(day);
 
@@ -116,7 +116,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     public MenuEntryView buildComboEntry(Branch branch, Combo combo, LocalDate day) {
         requireBranch(branch);
         if (combo == null) {
-            throw new BusinessException("Combo is required.");
+            throw new BusinessException("Vui lòng chọn combo.");
         }
         LocalDate menuDay = checkMenuDay(day);
 
@@ -155,25 +155,25 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     public void saveEntry(Branch branch, BranchMenuDTO dto) {
         requireEditableBranch(branch);
         if (dto == null) {
-            throw new BusinessException("Menu item details are required.");
+            throw new BusinessException("Thiếu thông tin món trong thực đơn.");
         }
         if (dto.getDishId() == null) {
-            throw new BusinessException("Please choose a dish.");
+            throw new BusinessException("Vui lòng chọn món.");
         }
         if (dto.getDailyQuota() < MIN_DAILY_QUOTA || dto.getDailyQuota() > MAX_DAILY_QUOTA) {
-            throw new BusinessException("Daily quota must be between " + MIN_DAILY_QUOTA + " and " + MAX_DAILY_QUOTA + ".");
+            throw new BusinessException("Số phần mỗi ngày phải từ " + MIN_DAILY_QUOTA + " đến " + MAX_DAILY_QUOTA + ".");
         }
 
         Dish dish = dishRepository.findById(dto.getDishId()).orElse(null);
         if (dish == null) {
-            throw new NotFoundException("Dish not found.");
+            throw new NotFoundException("Không tìm thấy món.");
         }
 
         //Same dish already on this branch menu so update it, or else, add a new row
         BranchDish branchDish = branchDishRepository.findByBranchAndDish(branch, dish).orElse(null);
         if (branchDish == null) {
             if (!isOnCatalogue(dish)) {
-                throw new BusinessException(dish.getDishName() + " is hidden by Admin and cannot be added to the menu.");
+                throw new BusinessException(dish.getDishName() + " đang bị Admin ẩn nên không thể thêm vào thực đơn.");
             }
             branchDish = new BranchDish();
             branchDish.setBranch(branch);
@@ -193,7 +193,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
 
         if (comboRepository.isDishUsedInActiveCombo(branchDish.getDish(), branch)) {
             throw new BusinessException(branchDish.getDish().getDishName()
-                    + " is part of an active combo. Turn that combo off before removing the dish.");
+                    + " đang thuộc một combo còn bán. Hãy tắt combo đó trước khi xóa món.");
         }
         branchDishRepository.delete(branchDish);
     }
@@ -212,7 +212,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     public int remainingQuota(Branch branch, Dish dish, LocalDate day) {
         requireBranch(branch);
         if (dish == null) {
-            throw new BusinessException("Dish is required.");
+            throw new BusinessException("Vui lòng chọn món.");
         }
         LocalDate menuDay = checkMenuDay(day);
 
@@ -256,12 +256,12 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     @Override
     public Dish getCatalogueDish(Integer dishId) {
         if (dishId == null) {
-            throw new NotFoundException("Dish not found.");
+            throw new NotFoundException("Không tìm thấy món.");
         }
         Dish dish = dishRepository.findById(dishId).orElse(null);
 
         if (!isOnCatalogue(dish)) {
-            throw new NotFoundException("Dish not found.");
+            throw new NotFoundException("Không tìm thấy món.");
         }
         return dish;
     }
@@ -269,21 +269,21 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     @Override
     public Combo getActiveCombo(Integer comboId) {
         if (comboId == null) {
-            throw new NotFoundException("Combo not found.");
+            throw new NotFoundException("Không tìm thấy combo.");
         }
         Combo combo = comboRepository.findById(comboId).orElse(null);
         if (combo == null) {
-            throw new NotFoundException("Combo not found.");
+            throw new NotFoundException("Không tìm thấy combo.");
         }
         if (!combo.isActive()) {
-            throw new NotFoundException("Combo not found.");
+            throw new NotFoundException("Không tìm thấy combo.");
         }
         return combo;
     }
 
     private void requireBranch(Branch branch) {
         if (branch == null) {
-            throw new BusinessException("Branch is required");
+            throw new BusinessException("Vui lòng chọn chi nhánh");
         }
     }
 
@@ -312,11 +312,11 @@ public class BranchMenuServiceImpl implements BranchMenuService {
             return today;
         }
         if (day.isBefore(today)) {
-            throw new BusinessException("You cannot view or order the menu for a past date.");
+            throw new BusinessException("Không thể xem hoặc đặt món cho ngày đã qua.");
         }
         int maxDaysAhead = appSettings.getMaxDaysAhead();
         if (day.isAfter(today.plusDays(maxDaysAhead))) {
-            throw new BusinessException("You can only order up to " + maxDaysAhead + " days ahead.");
+            throw new BusinessException("Chỉ được đặt trước tối đa " + maxDaysAhead + " ngày.");
         }
         return day;
     }
@@ -368,7 +368,7 @@ public class BranchMenuServiceImpl implements BranchMenuService {
     private void requireEditableBranch(Branch branch) {
         requireBranch(branch);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("This branch is closed. Its menu can no longer be changed.");
+            throw new BusinessException("Chi nhánh đã đóng cửa, không thể thay đổi thực đơn.");
         }
     }
 
@@ -388,14 +388,14 @@ public class BranchMenuServiceImpl implements BranchMenuService {
 
     private BranchDish getOwnEntry(Branch branch, Integer branchDishId) {
         if (branchDishId == null) {
-            throw new BusinessException("Menu item is required.");
+            throw new BusinessException("Vui lòng chọn món trong thực đơn.");
         }
         BranchDish branchDish = branchDishRepository.findById(branchDishId).orElse(null);
         if (branchDish == null) {
-            throw new NotFoundException("Menu item not found.");
+            throw new NotFoundException("Không tìm thấy món trong thực đơn.");
         }
         if (!isSameBranch(branchDish.getBranch(), branch)) {
-            throw new BusinessException("You can only change the menu of your own branch.");
+            throw new BusinessException("Bạn chỉ được sửa thực đơn của chi nhánh mình.");
         }
         return branchDish;
     }

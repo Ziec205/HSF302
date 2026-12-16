@@ -11,20 +11,20 @@ public class ReceivingAccountDTO {
 
     private Integer accountId;
 
-    @NotNull(message = "Type is required")
+    @NotNull(message = "Vui lòng chọn loại")
     private ReceivingAccountType accountType = ReceivingAccountType.BANK;
 
-    @NotBlank(message = "Name is required")
-    @Size(max = 100, message = "Name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên")
+    @Size(max = 100, message = "Tên không được quá 100 ký tự")
     private String accountName;
 
-    @Size(max = 100, message = "Bank name must not exceed 100 characters")
+    @Size(max = 100, message = "Tên ngân hàng không được quá 100 ký tự")
     private String bankName;
 
-    @Pattern(regexp = "^$|^[0-9]{6,20}$", message = "Account number: 6-20 digits")
+    @Pattern(regexp = "^$|^[0-9]{6,20}$", message = "Số tài khoản gồm 6-20 chữ số")
     private String accountNumber;
 
-    @Size(max = 100, message = "Holder must not exceed 100 characters")
+    @Size(max = 100, message = "Tên chủ tài khoản không được quá 100 ký tự")
     private String accountHolder;
 
     private Integer branchId;

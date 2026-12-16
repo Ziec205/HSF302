@@ -186,7 +186,7 @@
                 </div>
             </article>
 
-            <!-- 3. Payment: always VietQR; full amount for small orders, a deposit for larger ones -->
+            <!-- 3. Payment: always QR; full amount for small orders, a deposit for larger ones -->
             <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
                 <h2 class="font-title text-title-lg text-on-surface">3. Thanh toán</h2>
                 <input type="hidden" name="paymentMethod" class="js-method" value="BANK_TRANSFER">
@@ -195,7 +195,7 @@
                         <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
                         <span>Chuyển khoản QR</span>
                     </span>
-                    <span class="font-body text-label-sm text-on-surface-variant">VietQR cho ngân hàng &amp; ví điện tử ngay sau khi đặt hàng</span>
+                    <span class="font-body text-label-sm text-on-surface-variant">QR cho ngân hàng &amp; ví điện tử ngay sau khi đặt hàng</span>
                 </div>
                 <p class="js-delivery-pay hidden font-body text-label-sm text-on-surface-variant">Đơn giao hàng được thanh toán toàn bộ ngay lúc đặt (không thu tiền phần còn lại tại quầy).</p>
                 <p th:unless="${depositOrder}" class="js-pickup-pay font-body text-label-sm text-on-surface-variant"

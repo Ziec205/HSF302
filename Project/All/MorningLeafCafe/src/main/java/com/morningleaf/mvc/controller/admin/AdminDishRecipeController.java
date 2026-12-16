@@ -58,7 +58,7 @@ public class AdminDishRecipeController {
         Dish dish = dishService.getById(id);
         try {
             dishRecipeService.saveRecipe(accountService.getByUsername(principal.getName()), id, form);
-            redirect.addFlashAttribute("success", "Recipe updated for " + dish.getDishName() + ".");
+            redirect.addFlashAttribute("success", "Đã cập nhật công thức của món " + dish.getDishName() + ".");
             return "redirect:/admin/dishes/" + id + "/recipe";
         } catch (BusinessException | NotFoundException ex) {
             model.addAttribute("error", ex.getMessage());

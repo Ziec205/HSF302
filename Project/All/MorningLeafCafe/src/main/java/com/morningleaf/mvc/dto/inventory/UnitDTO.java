@@ -13,15 +13,15 @@ public class UnitDTO {
 
     private Integer unitId;
 
-    @NotBlank(message = "Unit name is required")
-    @Size(max = 50, message = "Unit name must not exceed 50 characters")
+    @NotBlank(message = "Vui lòng nhập tên đơn vị")
+    @Size(max = 50, message = "Tên đơn vị không được quá 50 ký tự")
     private String unitName;
 
-    @NotBlank(message = "Symbol is required")
-    @Size(max = 20, message = "Symbol must not exceed 20 characters")
+    @NotBlank(message = "Vui lòng nhập ký hiệu")
+    @Size(max = 20, message = "Ký hiệu không được quá 20 ký tự")
     private String symbol;
 
-    @NotNull(message = "Unit type is required")
+    @NotNull(message = "Vui lòng chọn loại đơn vị")
     private UnitType unitType = UnitType.MASS;
 
     /** Direct N-N conversion rules: 1 [this unit] = factor * [targetUnit]. */

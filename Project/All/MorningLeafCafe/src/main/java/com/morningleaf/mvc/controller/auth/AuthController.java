@@ -80,11 +80,11 @@ public class AuthController {
             if (emailSent) {
                 redirectAttributes.addFlashAttribute(
                         "success",
-                        "Account created! We sent a verification link to your email inbox.");
+                        "Đã tạo tài khoản! Liên kết xác minh đã được gửi đến email của bạn.");
             } else {
                 redirectAttributes.addFlashAttribute(
                         "info",
-                        "Account created! SMTP is not configured locally — check the server console log for your verification link.");
+                        "Đã tạo tài khoản! Máy này chưa cấu hình gửi email, hãy xem liên kết xác minh trong log của server.");
             }
             return "redirect:/verify-pending";
         } catch (BusinessException ex) {
@@ -109,7 +109,7 @@ public class AuthController {
             autoSignIn(verifiedAccount, request, response);
             redirectAttributes.addFlashAttribute(
                     "success",
-                    "Welcome to Morning Leaf Cafe, " + verifiedAccount.getFullName() + "! Your email is now verified.");
+                    "Chào mừng bạn đến với Morning Leaf Cafe, " + verifiedAccount.getFullName() + "! Email của bạn đã được xác minh.");
             return "redirect:/";
         } catch (BusinessException ex) {
             redirectAttributes.addFlashAttribute("error", ex.getMessage());
@@ -127,7 +127,7 @@ public class AuthController {
             if (emailSent) {
                 redirectAttributes.addFlashAttribute(
                         "success",
-                        "A new verification link has been sent. Please check your inbox.");
+                        "Đã gửi liên kết xác minh mới. Vui lòng kiểm tra hộp thư.");
             } else {
                 redirectAttributes.addFlashAttribute(
                         "info",

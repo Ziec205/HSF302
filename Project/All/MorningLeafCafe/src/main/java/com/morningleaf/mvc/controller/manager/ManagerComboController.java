@@ -51,27 +51,27 @@ public class ManagerComboController {
         if (!result.hasErrors()) {
             try {
                 combos.save(manager, form);
-                redirect.addFlashAttribute("success", "Combo saved successfully.");
+                redirect.addFlashAttribute("success", "Đã lưu combo.");
                 return "redirect:/manager/combos";
             } catch (BusinessException ex) { model.addAttribute("error", ex.getMessage()); }
-        } else model.addAttribute("error", "Please correct the highlighted fields.");
+        } else model.addAttribute("error", "Vui lòng sửa các ô được đánh dấu.");
         return formPage(manager, form, model);
     }
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         combos.toggleActive(accounts.getByUsername(principal.getName()), id);
-        redirect.addFlashAttribute("success", "Combo visibility updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật trạng thái hiển thị combo.");
         return "redirect:/manager/combos";
     }
     private String formPage(Account manager, ComboDTO form, Model model) {
-        if (manager.getBranch() == null) throw new BusinessException("You are not assigned to a branch.");
+        if (manager.getBranch() == null) throw new BusinessException("Bạn chưa được phân công chi nhánh.");
         Map<Integer, Integer> quantities = new HashMap<>();
         if (form.getLines() != null) for (ComboLineDTO line : form.getLines()) if (line != null) quantities.put(line.getDishId(), line.getQuantity());
         List<BranchDish> dishes = combos.findAvailableDishes(manager.getBranch());
         Set<Integer> availableIds = new HashSet<>();
         for (BranchDish item : dishes) availableIds.add(item.getDish().getDishId());
         if (quantities.entrySet().stream().anyMatch(entry -> entry.getValue() > 0 && !availableIds.contains(entry.getKey())))
-            model.addAttribute("unavailableWarning", "Some previously selected dishes are no longer available. Review the selection before saving.");
+            model.addAttribute("unavailableWarning", "Một số món đã chọn trước đây không còn bán. Hãy xem lại trước khi lưu.");
         List<ComboLineDTO> lines = new ArrayList<>();
         for (BranchDish item : dishes) { ComboLineDTO line = new ComboLineDTO(); line.setDishId(item.getDish().getDishId()); line.setQuantity(quantities.getOrDefault(line.getDishId(), 0)); lines.add(line); }
         form.setLines(lines);

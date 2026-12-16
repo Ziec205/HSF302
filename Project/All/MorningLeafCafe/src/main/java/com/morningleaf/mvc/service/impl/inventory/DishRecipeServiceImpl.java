@@ -86,7 +86,7 @@ public class DishRecipeServiceImpl implements DishRecipeService {
     @Transactional
     public List<DishIngredient> saveRecipe(Account admin, Integer dishId, DishRecipeFormDTO form) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can manage dish recipes");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được quản lý công thức món");
         }
         Dish dish = getDish(dishId);
         List<DishRecipeLineDTO> rawLines = form == null ? List.of() : form.getLines();
@@ -100,16 +100,16 @@ public class DishRecipeServiceImpl implements DishRecipeService {
                 continue;
             }
             if (line.getIngredientId() == null) {
-                throw new BusinessException("Please choose an ingredient for every recipe line");
+                throw new BusinessException("Vui lòng chọn nguyên liệu cho mọi dòng công thức");
             }
             if (!seenIngredients.add(line.getIngredientId())) {
-                throw new BusinessException("Each ingredient can only appear once in a dish recipe");
+                throw new BusinessException("Mỗi nguyên liệu chỉ xuất hiện một lần trong công thức");
             }
             if (line.getQuantity() == null || line.getQuantity().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessException("Ingredient quantity must be greater than 0");
+                throw new BusinessException("Lượng nguyên liệu phải lớn hơn 0");
             }
             if (line.getUnitKey() == null || line.getUnitKey().isBlank()) {
-                throw new BusinessException("Please choose a unit for every recipe line");
+                throw new BusinessException("Vui lòng chọn đơn vị cho mọi dòng công thức");
             }
 
             Ingredient ingredient = ingredientService.getById(line.getIngredientId());
@@ -122,7 +122,7 @@ public class DishRecipeServiceImpl implements DishRecipeService {
             } else if (key.startsWith("C:")) {
                 conversion = ingredientService.getConversionById(parseId(key.substring(2)));
             } else {
-                throw new BusinessException("Invalid unit selection for " + ingredient.getIngredientName());
+                throw new BusinessException("Đơn vị không hợp lệ cho " + ingredient.getIngredientName());
             }
 
             BigDecimal qty = line.getQuantity().setScale(3, RoundingMode.HALF_UP);
@@ -145,16 +145,16 @@ public class DishRecipeServiceImpl implements DishRecipeService {
 
     private Dish getDish(Integer dishId) {
         if (dishId == null) {
-            throw new NotFoundException("Dish not found");
+            throw new NotFoundException("Không tìm thấy món");
         }
-        return dishRepository.findById(dishId).orElseThrow(() -> new NotFoundException("Dish not found"));
+        return dishRepository.findById(dishId).orElseThrow(() -> new NotFoundException("Không tìm thấy món"));
     }
 
     private static Integer parseId(String raw) {
         try {
             return Integer.valueOf(raw);
         } catch (NumberFormatException ex) {
-            throw new BusinessException("Invalid unit selection");
+            throw new BusinessException("Đơn vị không hợp lệ");
         }
     }
 }

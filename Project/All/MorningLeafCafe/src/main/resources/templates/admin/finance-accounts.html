@@ -13,7 +13,7 @@
             <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Quay lại Tài chính
         </a>
         <h1 class="page-title">Tài khoản nhận tiền</h1>
-        <p class="page-subtitle">Thanh toán QR được chuyển vào tài khoản ngân hàng đang hoạt động liên kết với PayOS; tiền mặt thu tại quầy được ghi vào ngăn kéo tiền mặt của chi nhánh đó. Mọi giao dịch thanh toán và hoàn tiền đều được ghi nhận vào một trong các tài khoản này.</p>
+        <p class="page-subtitle">Thanh toán QR được chuyển vào tài khoản ngân hàng đang hoạt động; tiền mặt thu tại quầy được ghi vào ngăn kéo tiền mặt của chi nhánh đó. Mọi giao dịch thanh toán và hoàn tiền đều được ghi nhận vào một trong các tài khoản này.</p>
     </header>
 
     <section class="card admin-table-card"><div class="admin-table-scroll" role="region" aria-label="Tài khoản nhận tiền" tabindex="0">
@@ -24,7 +24,7 @@
             </tr></thead>
             <tbody>
             <tr th:each="a : ${accounts}">
-                <td class="cell-strong" th:text="${a.accountName}">PayOS</td>
+                <td class="cell-strong" th:text="${a.accountName}">QR</td>
                 <td><span class="badge" th:classappend="${a.cash} ? 'badge-lime' : 'badge-primary'" th:text="${a.cash} ? 'Ngăn kéo tiền mặt' : 'Ngân hàng (QR)'">Ngân hàng</span></td>
                 <td th:text="${a.bankName != null} ? ${a.bankName} : '—'">—</td>
                 <td class="cell-mono" th:text="${a.accountNumber != null} ? ${a.accountNumber} : '—'">—</td>
@@ -52,7 +52,7 @@
         <div class="grid grid-cols-2 gap-gutter-md">
             <div><label for="accountType" class="form-label">Loại</label>
                 <select id="accountType" th:field="*{accountType}" class="form-select">
-                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name() == 'CASH'} ? 'Ngăn kéo tiền mặt (mỗi chi nhánh một tài khoản)' : 'Tài khoản ngân hàng (PayOS QR)'">Ngân hàng</option>
+                    <option th:each="t : ${types}" th:value="${t}" th:text="${t.name() == 'CASH'} ? 'Ngăn kéo tiền mặt (mỗi chi nhánh một tài khoản)' : 'Tài khoản ngân hàng (QR)'">Ngân hàng</option>
                 </select></div>
             <div><label for="accountName" class="form-label">Tên tài khoản</label>
                 <input id="accountName" type="text" th:field="*{accountName}" maxlength="100" class="form-input" th:errorclass="is-invalid">

@@ -100,7 +100,7 @@ public class AdminIngredientController {
     public String toggleIngredient(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         try {
             ingredientService.toggleActive(admin(principal), id);
-            redirect.addFlashAttribute("success", "Ingredient visibility updated.");
+            redirect.addFlashAttribute("success", "Đã cập nhật trạng thái nguyên liệu.");
         } catch (BusinessException | NotFoundException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -116,7 +116,7 @@ public class AdminIngredientController {
         if (!result.hasErrors()) {
             try {
                 ingredientService.saveConversion(admin(principal), form);
-                redirect.addFlashAttribute("success", "Packaging unit added.");
+                redirect.addFlashAttribute("success", "Đã thêm đơn vị đóng gói.");
                 return "redirect:/admin/ingredients?tab=ingredients&conversions=" + id;
             } catch (BusinessException | NotFoundException ex) {
                 model.addAttribute("conversionError", ex.getMessage());
@@ -139,7 +139,7 @@ public class AdminIngredientController {
                                    Principal principal, RedirectAttributes redirect) {
         try {
             ingredientService.toggleConversionActive(admin(principal), conversionId);
-            redirect.addFlashAttribute("success", "Packaging unit status updated.");
+            redirect.addFlashAttribute("success", "Đã cập nhật trạng thái đơn vị đóng gói.");
         } catch (BusinessException | NotFoundException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -165,7 +165,7 @@ public class AdminIngredientController {
     public String toggleUnit(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         try {
             unitService.toggleActive(admin(principal), id);
-            redirect.addFlashAttribute("success", "Unit status updated.");
+            redirect.addFlashAttribute("success", "Đã cập nhật trạng thái đơn vị.");
         } catch (BusinessException | NotFoundException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -177,7 +177,7 @@ public class AdminIngredientController {
         if (!result.hasErrors()) {
             try {
                 ingredientService.save(admin(principal), form);
-                redirect.addFlashAttribute("success", "Ingredient saved successfully.");
+                redirect.addFlashAttribute("success", "Đã lưu nguyên liệu.");
                 return "redirect:/admin/ingredients?tab=ingredients";
             } catch (BusinessException | NotFoundException ex) {
                 model.addAttribute("ingredientError", ex.getMessage());
@@ -197,7 +197,7 @@ public class AdminIngredientController {
         if (!result.hasErrors()) {
             try {
                 unitService.save(admin(principal), form);
-                redirect.addFlashAttribute("success", "Unit saved successfully.");
+                redirect.addFlashAttribute("success", "Đã lưu đơn vị.");
                 return "redirect:/admin/ingredients?tab=units";
             } catch (BusinessException | NotFoundException ex) {
                 model.addAttribute("unitError", ex.getMessage());

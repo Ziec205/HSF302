@@ -78,7 +78,7 @@ public class StaffOrderViewDTO {
         dto.setPickupDate(order.getPickupDate());
         dto.setSlotTimeRange(order.getSlot() != null
                 ? order.getSlot().getStartTime().format(TIME_FMT) + " – " + order.getSlot().getEndTime().format(TIME_FMT)
-                : "Unscheduled");
+                : "Chưa có khung giờ");
         dto.setPromisedAt(order.getPromisedAt());
         dto.setOrderDate(order.getOrderDate());
         if (order.getCustomer() != null) {
@@ -166,12 +166,12 @@ public class StaffOrderViewDTO {
             return null;
         }
         return switch (next) {
-            case CONFIRMED -> "Confirm";
-            case PREPARING -> "Preparing";
-            case READY -> "Mark Ready";
-            case COMPLETED -> "Complete";
-            case OUT_FOR_DELIVERY -> "Start delivery";
-            case DELIVERED -> "Delivered";
+            case CONFIRMED -> "Xác nhận";
+            case PREPARING -> "Bắt đầu chuẩn bị";
+            case READY -> "Đã sẵn sàng";
+            case COMPLETED -> "Hoàn thành";
+            case OUT_FOR_DELIVERY -> "Bắt đầu giao";
+            case DELIVERED -> "Đã giao";
             default -> next.name();
         };
     }

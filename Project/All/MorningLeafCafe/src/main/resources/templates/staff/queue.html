@@ -50,7 +50,7 @@
             <label for="status" class="block font-label text-label-md text-on-surface-variant mb-1">Trạng thái</label>
             <select id="status" name="status" class="rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
                 <option value="">Tất cả trạng thái</option>
-                <option th:each="st : ${statuses}" th:value="${st}" th:text="${st}" th:selected="${st == status}">PENDING</option>
+                <option th:each="st : ${statuses}" th:value="${st}" th:text="${@fmt.label(st)}" th:selected="${st == status}">PENDING</option>
             </select>
         </div>
         <button type="submit" class="btn btn-primary">
@@ -116,14 +116,14 @@
                     <td>
                         <span class="badge"
                               th:classappend="${o.status.name() == 'COMPLETED' or o.status.name() == 'DELIVERED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED' or o.status.name() == 'DELIVERY_FAILED'} ? 'badge-danger' : 'badge-lime')"
-                              th:text="${o.status}">PENDING</span>
+                              th:text="${@fmt.label(o.status)}">PENDING</span>
                     </td>
                     <td>
                         <div class="flex flex-col gap-0.5">
                             <span class="badge w-fit"
                                   th:classappend="${o.paymentStatus.name() == 'PAID'} ? 'badge-primary' : (${o.paymentStatus.name() == 'REFUND_PENDING'} ? 'badge-warning' : 'badge-danger')"
-                                  th:text="${o.paymentStatus}">UNPAID</span>
-                            <span class="text-label-sm text-on-surface-variant" th:text="${o.paymentMethod}">CASH</span>
+                                  th:text="${@fmt.label(o.paymentStatus)}">UNPAID</span>
+                            <span class="text-label-sm text-on-surface-variant" th:text="${@fmt.label(o.paymentMethod)}">CASH</span>
                         </div>
                     </td>
                     <td class="text-right">
@@ -200,14 +200,14 @@
                     <td>
                         <span class="badge"
                               th:classappend="${o.status.name() == 'COMPLETED' or o.status.name() == 'DELIVERED'} ? 'badge-primary' : (${o.status.name() == 'CANCELLED' or o.status.name() == 'REJECTED' or o.status.name() == 'NO_SHOW' or o.status.name() == 'EXPIRED' or o.status.name() == 'DELIVERY_FAILED'} ? 'badge-danger' : 'badge-lime')"
-                              th:text="${o.status}">PENDING</span>
+                              th:text="${@fmt.label(o.status)}">PENDING</span>
                     </td>
                     <td>
                         <div class="flex flex-col gap-0.5">
                             <span class="badge w-fit"
                                   th:classappend="${o.paymentStatus.name() == 'PAID'} ? 'badge-primary' : (${o.paymentStatus.name() == 'REFUND_PENDING'} ? 'badge-warning' : 'badge-danger')"
-                                  th:text="${o.paymentStatus}">UNPAID</span>
-                            <span class="text-label-sm text-on-surface-variant" th:text="${o.paymentMethod}">CASH</span>
+                                  th:text="${@fmt.label(o.paymentStatus)}">UNPAID</span>
+                            <span class="text-label-sm text-on-surface-variant" th:text="${@fmt.label(o.paymentMethod)}">CASH</span>
                         </div>
                     </td>
                     <td class="text-right">

@@ -31,7 +31,7 @@ public class CustomOidcUserService extends OidcUserService {
         Account account = authService.findOrCreateGoogleAccount(email, fullName);
         if (account.isLocked()) {
             throw new OAuth2AuthenticationException(
-                    new OAuth2Error("account_locked", "Your account has been locked.", null));
+                    new OAuth2Error("account_locked", "Tài khoản của bạn đã bị khóa.", null));
         }
 
         List<SimpleGrantedAuthority> authorities = List.of(

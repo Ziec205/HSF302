@@ -7,44 +7,44 @@ import jakarta.validation.constraints.NotNull;
 /** Admin form: business settings that change how orders are paid and limited. */
 public class BusinessSettingsDTO {
 
-    @NotNull(message = "Required")
-    @Min(value = 1, message = "Must be at least 1")
-    @Max(value = 100, message = "Must be at most 100")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 1, message = "Tối thiểu 1")
+    @Max(value = 100, message = "Tối đa 100")
     private Integer fullPrepayMaxItems;
 
-    @NotNull(message = "Required")
-    @Min(value = 1, message = "Must be between 1 and 100")
-    @Max(value = 100, message = "Must be between 1 and 100")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 1, message = "Phải từ 1 đến 100")
+    @Max(value = 100, message = "Phải từ 1 đến 100")
     private Integer depositPercent;
 
-    @NotNull(message = "Required")
-    @Min(value = 2, message = "Must be at least 2")
-    @Max(value = 500, message = "Must be at most 500")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 2, message = "Tối thiểu 2")
+    @Max(value = 500, message = "Tối đa 500")
     private Integer bulkMinItems;
 
-    @NotNull(message = "Required")
-    @Min(value = 0, message = "Must not be negative")
-    @Max(value = 168, message = "Must be at most 168 hours (7 days)")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 0, message = "Không được âm")
+    @Max(value = 168, message = "Tối đa 168 giờ (7 ngày)")
     private Integer bulkMinHoursAhead;
 
-    @NotNull(message = "Required")
-    @Min(value = 5, message = "Must be at least 5 minutes")
-    @Max(value = 120, message = "Must be at most 120 minutes")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 5, message = "Tối thiểu 5 phút")
+    @Max(value = 120, message = "Tối đa 120 phút")
     private Integer paymentHoldMinutes;
 
-    @NotNull(message = "Required")
-    @Min(value = 1, message = "Must be at least 1")
-    @Max(value = 20, message = "Must be at most 20")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 1, message = "Tối thiểu 1")
+    @Max(value = 20, message = "Tối đa 20")
     private Integer maxActiveOrders;
 
-    @NotNull(message = "Required")
-    @Min(value = 0, message = "Must not be negative")
-    @Max(value = 72, message = "Must be at most 72 hours")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 0, message = "Không được âm")
+    @Max(value = 72, message = "Tối đa 72 giờ")
     private Integer freeCancelHours;
 
-    @NotNull(message = "Required")
-    @Min(value = 0, message = "Must be between 0 and 50")
-    @Max(value = 50, message = "Must be between 0 and 50")
+    @NotNull(message = "Bắt buộc nhập")
+    @Min(value = 0, message = "Phải từ 0 đến 50")
+    @Max(value = 50, message = "Phải từ 0 đến 50")
     private Integer preOrderDiscountPercent;
 
     public Integer getFullPrepayMaxItems() { return fullPrepayMaxItems; }

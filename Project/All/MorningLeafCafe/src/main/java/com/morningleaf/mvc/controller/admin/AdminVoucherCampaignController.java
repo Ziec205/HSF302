@@ -59,7 +59,7 @@ public class AdminVoucherCampaignController {
         try {
             boolean isEdit = campaignForm.getCampaignId() != null;
             campaignService.save(admin, campaignForm);
-            ra.addFlashAttribute("success", isEdit ? "Voucher campaign updated." : "Voucher campaign created.");
+            ra.addFlashAttribute("success", isEdit ? "Đã cập nhật chiến dịch voucher." : "Đã tạo chiến dịch voucher.");
             return "redirect:/admin/voucher-campaigns";
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -71,21 +71,21 @@ public class AdminVoucherCampaignController {
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, RedirectAttributes ra) {
         campaignService.toggleActive(id);
-        ra.addFlashAttribute("success", "Campaign status updated.");
+        ra.addFlashAttribute("success", "Đã cập nhật trạng thái chiến dịch.");
         return "redirect:/admin/voucher-campaigns";
     }
 
     @PostMapping("/{id}/delete")
     public String delete(@PathVariable Integer id, RedirectAttributes ra) {
         campaignService.delete(id);
-        ra.addFlashAttribute("success", "Voucher campaign deleted.");
+        ra.addFlashAttribute("success", "Đã xóa chiến dịch voucher.");
         return "redirect:/admin/voucher-campaigns";
     }
 
     @PostMapping("/run-now")
     public String runNow(RedirectAttributes ra) {
         int issued = campaignService.runDailyCampaigns(LocalDate.now());
-        ra.addFlashAttribute("success", "Daily campaign job ran for today: " + issued + " voucher(s) issued.");
+        ra.addFlashAttribute("success", "Đã chạy chiến dịch của hôm nay: phát " + issued + " voucher.");
         return "redirect:/admin/voucher-campaigns";
     }
 

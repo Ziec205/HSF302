@@ -1,12 +1,12 @@
 package com.morningleaf.mvc.entity.inventory;
 
 public enum StockMovementType {
-    IMPORT("Import"),
-    DISPOSE_DAMAGED("Dispose - damaged"),
-    DISPOSE_EXPIRED("Dispose - expired"),
-    ADJUST("Adjust"),
-    ORDER_USE("Used by order"),
-    ORDER_RETURN("Returned from order");
+    IMPORT("Nhập kho"),
+    DISPOSE_DAMAGED("Hủy - hư hỏng"),
+    DISPOSE_EXPIRED("Hủy - hết hạn"),
+    ADJUST("Điều chỉnh"),
+    ORDER_USE("Dùng cho đơn"),
+    ORDER_RETURN("Hoàn từ đơn");
 
     private final String label;
 

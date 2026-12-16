@@ -79,9 +79,9 @@ public class PaymentController {
         Account payer = resolvePayer(customer, orderId, session);
         paymentService.getOrderForPayment(payer, orderId);
         if (paymentService.syncWithPayOS(orderId)) {
-            ra.addFlashAttribute("success", "Payment received. Thank you!");
+            ra.addFlashAttribute("success", "Đã nhận thanh toán. Cảm ơn bạn!");
         } else {
-            ra.addFlashAttribute("info", "We are still waiting for PayOS to confirm your payment.");
+            ra.addFlashAttribute("info", "Hệ thống vẫn đang chờ ngân hàng xác nhận thanh toán của bạn.");
         }
         return "redirect:/payment/" + orderId;
     }
@@ -92,7 +92,7 @@ public class PaymentController {
                             HttpSession session, RedirectAttributes ra) {
         Account payer = resolvePayer(customer, orderId, session);
         paymentService.cancelPayOSLink(payer, orderId);
-        ra.addFlashAttribute("info", "Payment was cancelled. You can try again before the deadline.");
+        ra.addFlashAttribute("info", "Đã hủy thanh toán. Bạn có thể thử lại trước khi hết hạn.");
         return "redirect:/payment/" + orderId;
     }
 
@@ -103,7 +103,7 @@ public class PaymentController {
         if (CheckoutController.isGuestOrderOwner(session, orderId)) {
             return accountService.getOrCreateWalkInCustomer();
         }
-        throw new NotFoundException("Order not found");
+        throw new NotFoundException("Không tìm thấy đơn hàng");
     }
 
     /** PayOS webhook (server to server). Always answers 200 so PayOS does not retry forever. */

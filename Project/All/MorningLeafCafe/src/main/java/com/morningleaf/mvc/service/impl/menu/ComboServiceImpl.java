@@ -31,11 +31,11 @@ public class ComboServiceImpl implements ComboService {
                 .sorted(Comparator.comparing(Combo::getComboId).reversed()).toList();
     }
     public List<Combo> findActiveByBranch(Branch branch) { return combos.findByBranchAndActiveTrueOrderByComboNameAsc(branch); }
-    public Combo getById(Integer id) { return combos.findById(id).orElseThrow(() -> new BusinessException("Combo not found.")); }
+    public Combo getById(Integer id) { return combos.findById(id).orElseThrow(() -> new BusinessException("Không tìm thấy combo.")); }
     public Combo getForManager(Account manager, Integer id) {
         Branch branch = managerBranch(manager);
         Combo combo = getById(id);
-        if (!Objects.equals(branch.getBranchId(), combo.getBranch().getBranchId())) throw new BusinessException("You cannot manage another branch's combo.");
+        if (!Objects.equals(branch.getBranchId(), combo.getBranch().getBranchId())) throw new BusinessException("Bạn không được quản lý combo của chi nhánh khác.");
         return combo;
     }
 
@@ -43,16 +43,16 @@ public class ComboServiceImpl implements ComboService {
     public Combo save(Account manager, ComboDTO dto) {
         Branch branch = managerBranch(manager);
         if (dto == null || dto.getComboName() == null || dto.getComboName().isBlank() || dto.getComboName().length() > 100)
-            throw new BusinessException("Enter a valid combo name.");
+            throw new BusinessException("Vui lòng nhập tên combo hợp lệ.");
         if (dto.getComboPrice() == null || dto.getComboPrice().signum() <= 0 || dto.getComboPrice().scale() > 2 || dto.getComboPrice().compareTo(new BigDecimal("99999999.99")) > 0)
-            throw new BusinessException("Enter a valid combo price greater than zero.");
-        if (!dto.isDateRangeValid()) throw new BusinessException("End date must not be before start date.");
+            throw new BusinessException("Vui lòng nhập giá combo lớn hơn 0.");
+        if (!dto.isDateRangeValid()) throw new BusinessException("Ngày kết thúc không được trước ngày bắt đầu.");
         if ((dto.getDescription() != null && dto.getDescription().length() > 500) || (dto.getImageUrl() != null && dto.getImageUrl().length() > 500))
-            throw new BusinessException("Description or image URL is too long.");
+            throw new BusinessException("Mô tả hoặc đường dẫn ảnh quá dài.");
         Combo combo = dto.getComboId() == null ? new Combo() : getForManager(manager, dto.getComboId());
         boolean duplicate = dto.getComboId() == null ? combos.existsByBranchAndComboName(branch, dto.getComboName())
                 : combos.existsByBranchAndComboNameAndComboIdNot(branch, dto.getComboName(), dto.getComboId());
-        if (duplicate) throw new BusinessException("A combo with this name already exists in your branch.");
+        if (duplicate) throw new BusinessException("Chi nhánh đã có combo trùng tên này.");
         Map<Integer, BranchDish> available = new HashMap<>();
         for (BranchDish item : findAvailableDishes(branch)) available.put(item.getDish().getDishId(), item);
         List<ComboDish> selected = new ArrayList<>();
@@ -60,16 +60,16 @@ public class ComboServiceImpl implements ComboService {
         BigDecimal original = BigDecimal.ZERO;
         int portions = 0;
         if (dto.getLines() != null) for (ComboLineDTO line : dto.getLines()) {
-            if (line == null || line.getQuantity() < 0 || line.getQuantity() > 10) throw new BusinessException("Each quantity must be between 0 and 10.");
+            if (line == null || line.getQuantity() < 0 || line.getQuantity() > 10) throw new BusinessException("Mỗi số lượng phải từ 0 đến 10.");
             if (line.getQuantity() == 0) continue;
             BranchDish item = available.get(line.getDishId());
-            if (item == null || !ids.add(line.getDishId())) throw new BusinessException("Select each available branch dish only once.");
+            if (item == null || !ids.add(line.getDishId())) throw new BusinessException("Mỗi món đang bán chỉ được chọn một lần.");
             portions += line.getQuantity();
             original = original.add(item.getDish().getPrice().multiply(BigDecimal.valueOf(line.getQuantity())));
             ComboDish entry = new ComboDish(); entry.setCombo(combo); entry.setDish(item.getDish()); entry.setQuantity(line.getQuantity()); selected.add(entry);
         }
-        if (portions < 2) throw new BusinessException("A combo must contain at least two portions.");
-        if (dto.getComboPrice().compareTo(original) >= 0) throw new BusinessException("Combo price must be lower than the original price.");
+        if (portions < 2) throw new BusinessException("Combo phải có ít nhất hai phần món.");
+        if (dto.getComboPrice().compareTo(original) >= 0) throw new BusinessException("Giá combo phải thấp hơn tổng giá lẻ.");
         if (combo.getComboId() == null) { combo.setBranch(branch); combo.setCreatedBy(manager); }
         combo.setComboName(dto.getComboName()); combo.setDescription(dto.getDescription()); combo.setImageUrl(dto.getImageUrl());
         combo.setComboPrice(dto.getComboPrice()); combo.setStartDate(dto.getStartDate()); combo.setEndDate(dto.getEndDate());
@@ -101,7 +101,7 @@ public class ComboServiceImpl implements ComboService {
     }
     private Branch managerBranch(Account manager) {
         if (manager == null || manager.getRole() != Role.MANAGER || manager.isLocked() || manager.getBranch() == null)
-            throw new BusinessException("An active manager assigned to a branch is required.");
+            throw new BusinessException("Cần quản lý đang hoạt động và đã được phân công chi nhánh.");
         return manager.getBranch();
     }
 }

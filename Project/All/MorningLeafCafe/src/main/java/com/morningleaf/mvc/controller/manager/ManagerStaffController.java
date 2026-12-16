@@ -41,12 +41,12 @@ public class ManagerStaffController {
                               Principal principal, Model model, RedirectAttributes ra) {
         Account manager = currentManager(principal);
         if (result.hasErrors()) {
-            model.addAttribute("error", "Could not create staff. Please fix the highlighted fields.");
+            model.addAttribute("error", "Chưa tạo được nhân viên. Vui lòng sửa các ô được đánh dấu.");
             return showStaff(manager, model);
         }
         try {
             Account s = accountService.createStaff(manager, form);
-            ra.addFlashAttribute("success", s.getFullName() + " was added to " + manager.getBranch().getBranchName());
+            ra.addFlashAttribute("success", s.getFullName() + " đã được thêm vào " + manager.getBranch().getBranchName());
             return "redirect:/manager/staff";
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -88,7 +88,7 @@ public class ManagerStaffController {
 
     private String setLocked(Integer id, boolean locked, Principal principal, RedirectAttributes ra, String back) {
         accountService.setLocked(currentManager(principal), id, locked);
-        ra.addFlashAttribute("success", accountService.getById(id).getFullName() + (locked ? " has been locked" : " has been unlocked"));
+        ra.addFlashAttribute("success", accountService.getById(id).getFullName() + (locked ? " đã bị khóa" : " đã được mở khóa"));
         return "redirect:" + back;
     }
 

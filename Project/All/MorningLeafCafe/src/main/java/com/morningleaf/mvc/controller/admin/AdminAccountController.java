@@ -63,18 +63,18 @@ public class AdminAccountController {
     public String create(@Valid @ModelAttribute("form") AccountFormDTO form, BindingResult result,
                          Principal principal, Model model, RedirectAttributes ra) {
         if (form.getBranchId() == null) {
-            result.rejectValue("branchId", "required", "Please choose a branch");
+            result.rejectValue("branchId", "required", "Vui lòng chọn chi nhánh");
         }
         if (!result.hasErrors()) {
             try {
                 Account m = accountService.createManager(accountService.getByUsername(principal.getName()), form);
-                ra.addFlashAttribute("success", "Manager " + m.getFullName() + " created for " + m.getBranch().getBranchName());
+                ra.addFlashAttribute("success", "Đã tạo quản lý " + m.getFullName() + " cho chi nhánh " + m.getBranch().getBranchName());
                 return "redirect:/admin/accounts";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
             }
         } else {
-            model.addAttribute("error", "Could not create manager account. Please fix the highlighted fields below.");
+            model.addAttribute("error", "Chưa tạo được tài khoản quản lý. Vui lòng sửa các ô được đánh dấu bên dưới.");
         }
         model.addAttribute("branches", accountService.findBranchesWithoutManager());
         return "admin/account-form";

@@ -88,7 +88,7 @@ public class AdminDishController {
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, RedirectAttributes redirect) {
         dishService.toggleActive(id);
-        redirect.addFlashAttribute("success", "Dish visibility updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật trạng thái hiển thị món.");
         return "redirect:/admin/dishes";
     }
 
@@ -101,7 +101,7 @@ public class AdminDishController {
     @PostMapping("/{id}/media/upload")
     public String upload(@PathVariable Integer id, @RequestParam("file") MultipartFile file,
                          @RequestParam(defaultValue = "") String caption, RedirectAttributes redirect) {
-        try { mediaService.upload(id, file, caption); redirect.addFlashAttribute("success", "Media uploaded."); }
+        try { mediaService.upload(id, file, caption); redirect.addFlashAttribute("success", "Đã tải tệp lên."); }
         catch (BusinessException ex) { redirect.addFlashAttribute("error", ex.getMessage()); }
         return "redirect:/admin/dishes/" + id + "/media";
     }
@@ -113,21 +113,21 @@ public class AdminDishController {
         List<DishMediaDTO> media = mediaService.findByDish(dish.getDishId());
         int index = -1;
         for (int i = 0; i < media.size(); i++) if (media.get(i).getMediaId().equals(mediaId)) { index = i; break; }
-        if (index < 0) throw new NotFoundException("Media not found for this dish.");
+        if (index < 0) throw new NotFoundException("Không tìm thấy ảnh/video của món này.");
         try {
             switch (action) {
                 case "delete" -> mediaService.delete(mediaId);
                 case "thumbnail" -> mediaService.setThumbnail(mediaId);
                 case "up", "down" -> {
                     int other = index + (action.equals("up") ? -1 : 1);
-                    if (other < 0 || other >= media.size()) throw new BusinessException("Cannot move media further.");
+                    if (other < 0 || other >= media.size()) throw new BusinessException("Không thể di chuyển ảnh/video thêm nữa.");
                     List<Integer> ids = new ArrayList<>(media.stream().map(DishMediaDTO::getMediaId).toList());
                     java.util.Collections.swap(ids, index, other);
                     mediaService.reorder(id, ids);
                 }
-                default -> throw new NotFoundException("Unknown media action.");
+                default -> throw new NotFoundException("Thao tác không hợp lệ.");
             }
-            redirect.addFlashAttribute("success", "Media updated.");
+            redirect.addFlashAttribute("success", "Đã cập nhật ảnh/video.");
         } catch (BusinessException ex) { redirect.addFlashAttribute("error", ex.getMessage()); }
         return "redirect:/admin/dishes/" + id + "/media";
     }
@@ -137,7 +137,7 @@ public class AdminDishController {
         if (!result.hasErrors()) {
             try {
                 editorService.save(form, file, order, deleted, thumbnailId);
-                redirect.addFlashAttribute("success", "Dish saved successfully.");
+                redirect.addFlashAttribute("success", "Đã lưu món.");
                 return "redirect:/admin/dishes";
             } catch (BusinessException | NotFoundException ex) {
                 model.addAttribute("error", ex.getMessage());
@@ -152,7 +152,7 @@ public class AdminDishController {
         model.addAttribute("mediaItems", items);
         model.addAttribute("removedMedia", deleted == null ? List.of() : deleted);
         model.addAttribute("selectedThumbnailId", thumbnailId);
-        if (file != null && !file.isEmpty()) model.addAttribute("fileNotice", "Please select the file again before saving.");
+        if (file != null && !file.isEmpty()) model.addAttribute("fileNotice", "Vui lòng chọn lại tệp trước khi lưu.");
         populatePage(model, null);
         return "admin/dishes";
     }

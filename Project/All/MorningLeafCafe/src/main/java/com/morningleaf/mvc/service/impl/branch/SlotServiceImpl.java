@@ -49,31 +49,31 @@ public class SlotServiceImpl implements SlotService {
     @Override
     public PickupSlot getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Pickup slot not found");
+            throw new NotFoundException("Không tìm thấy khung giờ nhận");
         }
-        return slotRepository.findById(id).orElseThrow(() -> new NotFoundException("Pickup slot not found"));
+        return slotRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy khung giờ nhận"));
     }
 
     @Override
     @Transactional
     public PickupSlot save(Branch branch, SlotDTO dto) {
         if (branch == null) {
-            throw new BusinessException("You are not assigned to a branch");
+            throw new BusinessException("Bạn chưa được phân công chi nhánh");
         }
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Slots of a permanently closed branch cannot be changed");
+            throw new BusinessException("Không thể sửa khung giờ của chi nhánh đã đóng vĩnh viễn");
         }
         if (dto == null || dto.getStartTime() == null || dto.getEndTime() == null) {
-            throw new BusinessException("Start time and end time are required");
+            throw new BusinessException("Vui lòng nhập giờ bắt đầu và giờ kết thúc");
         }
         if (!dto.getEndTime().isAfter(dto.getStartTime())) {
-            throw new BusinessException("End time must be after start time");
+            throw new BusinessException("Giờ kết thúc phải sau giờ bắt đầu");
         }
         if (dto.getMaxItems() < 1 || dto.getMaxOrders() < 1) {
-            throw new BusinessException("Max items and max orders must be at least 1");
+            throw new BusinessException("Số món và số đơn tối đa phải từ 1 trở lên");
         }
         if (dto.getStartTime().isBefore(branch.getOpenTime()) || dto.getEndTime().isAfter(branch.getCloseTime())) {
-            throw new BusinessException("The slot must be within the branch opening hours (" + branch.getHoursLabel() + ")");
+            throw new BusinessException("Khung giờ phải nằm trong giờ mở cửa của chi nhánh (" + branch.getHoursLabel() + ")");
         }
 
         PickupSlot slot = dto.getSlotId() == null ? new PickupSlot() : getOwned(branch, dto.getSlotId());
@@ -86,7 +86,7 @@ public class SlotServiceImpl implements SlotService {
             boolean overlaps = dto.getStartTime().isBefore(other.getEndTime())
                     && other.getStartTime().isBefore(dto.getEndTime());
             if (overlaps) {
-                throw new BusinessException("The slot overlaps another slot of this branch (" + other.getLabel() + ")");
+                throw new BusinessException("Khung giờ bị trùng với khung giờ khác của chi nhánh (" + other.getLabel() + ")");
             }
         }
 
@@ -111,7 +111,7 @@ public class SlotServiceImpl implements SlotService {
     public void delete(Branch branch, Integer slotId) {
         PickupSlot slot = getOwned(branch, slotId);
         if (orderRepository.existsBySlot(slot)) {
-            throw new BusinessException("This slot already has orders, so it cannot be deleted. Deactivate it instead.");
+            throw new BusinessException("Khung giờ này đã có đơn nên không thể xóa. Hãy tắt khung giờ thay vì xóa.");
         }
         slotRepository.delete(slot);
     }
@@ -146,20 +146,20 @@ public class SlotServiceImpl implements SlotService {
 
             String reason = null;
             if (!branch.isOpen()) {
-                reason = "Branch is not taking orders";
+                reason = "Chi nhánh không nhận đơn";
             } else if (day.isBefore(today)) {
-                reason = "This date has passed";
+                reason = "Ngày này đã qua";
             } else if (day.isAfter(today.plusDays(settings.getMaxDaysAhead()))) {
-                reason = "Orders can be placed at most " + settings.getMaxDaysAhead() + " days ahead";
+                reason = "Chỉ được đặt trước tối đa " + settings.getMaxDaysAhead() + " ngày";
             } else if (bulk && start.isBefore(now.plusHours(settings.getBulkMinHoursAhead()))) {
-                reason = "Bulk orders need " + settings.getBulkMinHoursAhead() + " hours notice";
+                reason = "Đơn số lượng lớn cần đặt trước " + settings.getBulkMinHoursAhead() + " giờ";
             } else if (!bulk && start.isBefore(now.plusMinutes(settings.getMinMinutesBeforeSlot()))) {
-                reason = "Too late: order at least " + settings.getMinMinutesBeforeSlot() + " minutes before the slot";
+                reason = "Đã quá giờ: cần đặt trước ít nhất " + settings.getMinMinutesBeforeSlot() + " phút";
             } else if (usedOrders >= slot.getMaxOrders()) {
-                reason = "Slot is full";
+                reason = "Khung giờ đã đầy";
             } else if (usedItems + needed > slot.getMaxItems()) {
                 long left = Math.max(0, slot.getMaxItems() - usedItems);
-                reason = left == 0 ? "Slot is full" : "Only " + left + " items left in this slot";
+                reason = left == 0 ? "Khung giờ đã đầy" : "Chỉ còn " + left + " món trong khung giờ này";
             }
             views.add(new SlotView(slot, usedItems, usedOrders, reason == null, reason));
         }
@@ -180,7 +180,7 @@ public class SlotServiceImpl implements SlotService {
         for (PickupSlot slot : slotRepository.findByBranchOrderByStartTimeAsc(branch)) {
             long usedItems = orderRepository.sumItemsInSlot(slot, day, OrderStatus.ACTIVE);
             long usedOrders = orderRepository.countOrdersInSlot(slot, day, OrderStatus.ACTIVE);
-            views.add(new SlotView(slot, usedItems, usedOrders, slot.isActive(), slot.isActive() ? null : "Inactive"));
+            views.add(new SlotView(slot, usedItems, usedOrders, slot.isActive(), slot.isActive() ? null : "Đã tắt"));
         }
         return views;
     }
@@ -189,7 +189,7 @@ public class SlotServiceImpl implements SlotService {
     private PickupSlot getOwned(Branch branch, Integer slotId) {
         PickupSlot slot = getById(slotId);
         if (branch == null || !Objects.equals(slot.getBranch().getBranchId(), branch.getBranchId())) {
-            throw new NotFoundException("Pickup slot not found");
+            throw new NotFoundException("Không tìm thấy khung giờ nhận");
         }
         return slot;
     }

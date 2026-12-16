@@ -7,13 +7,13 @@ import java.util.List;
 /** Admin issues a PERSONAL voucher to customers. */
 public class IssueVoucherDTO {
 
-    @NotNull(message = "Voucher is required")
+    @NotNull(message = "Vui lòng chọn voucher")
     private Integer voucherId;
 
-    @NotEmpty(message = "Choose at least one customer")
+    @NotEmpty(message = "Vui lòng chọn ít nhất một khách hàng")
     private List<Integer> customerIds = new ArrayList<>();
 
-    @Size(max = 255, message = "Note must not exceed 255 characters")
+    @Size(max = 255, message = "Ghi chú không được quá 255 ký tự")
     private String note;
 
     public Integer getVoucherId() {

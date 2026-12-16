@@ -15,32 +15,32 @@ public class VoucherCampaignDTO {
 
     private Integer campaignId;
 
-    @NotBlank(message = "Campaign name is required")
-    @Size(max = 120, message = "Campaign name must not exceed 120 characters")
+    @NotBlank(message = "Vui lòng nhập tên chiến dịch")
+    @Size(max = 120, message = "Tên chiến dịch không được quá 120 ký tự")
     private String campaignName;
 
-    @NotNull(message = "Trigger type is required")
+    @NotNull(message = "Vui lòng chọn loại kích hoạt")
     private CampaignTriggerType triggerType = CampaignTriggerType.BIRTHDAY;
 
-    @NotNull(message = "Audience type is required")
+    @NotNull(message = "Vui lòng chọn nhóm khách hàng")
     private CampaignAudienceType audienceType = CampaignAudienceType.ALL_CUSTOMERS;
 
-    @Min(value = 0, message = "Minimum completed orders cannot be negative")
+    @Min(value = 0, message = "Số đơn hoàn thành tối thiểu không được âm")
     private int minCompletedOrders = 0;
 
-    @NotNull(message = "Please choose a PERSONAL voucher template")
+    @NotNull(message = "Vui lòng chọn mẫu voucher cá nhân")
     private Integer voucherId;
 
-    @Min(value = 1, message = "Valid days must be at least 1")
-    @Max(value = 365, message = "Valid days must not exceed 365")
+    @Min(value = 1, message = "Số ngày hiệu lực phải từ 1 trở lên")
+    @Max(value = 365, message = "Số ngày hiệu lực không quá 365")
     private int validDays = 30;
 
-    @Min(value = 1, message = "Month must be 1–12")
-    @Max(value = 12, message = "Month must be 1–12")
+    @Min(value = 1, message = "Tháng phải từ 1 đến 12")
+    @Max(value = 12, message = "Tháng phải từ 1 đến 12")
     private Integer eventMonth;
 
-    @Min(value = 1, message = "Day must be 1–31")
-    @Max(value = 31, message = "Day must be 1–31")
+    @Min(value = 1, message = "Ngày phải từ 1 đến 31")
+    @Max(value = 31, message = "Ngày phải từ 1 đến 31")
     private Integer eventDay;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd")

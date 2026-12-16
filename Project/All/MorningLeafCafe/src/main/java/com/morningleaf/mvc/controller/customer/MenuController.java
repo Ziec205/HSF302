@@ -68,8 +68,8 @@ public class MenuController {
             selectedDay = days.get(0);
         }
         if (!days.contains(selectedDay)) {
-            model.addAttribute("error", "You can order from today up to "
-                    + appSettings.getMaxDaysAhead() + " days ahead. Showing today's menu.");
+            model.addAttribute("error", "Bạn chỉ có thể đặt từ hôm nay đến tối đa "
+                    + appSettings.getMaxDaysAhead() + " ngày tới. Đang hiển thị thực đơn hôm nay.");
             selectedDay = days.get(0);
         }
 

@@ -43,13 +43,13 @@ public class AdminSettingsController {
         if (!result.hasErrors()) {
             try {
                 settingService.updateBusinessSettings(accountService.getByUsername(principal.getName()), form);
-                ra.addFlashAttribute("success", "Business settings saved. They apply to orders placed from now on.");
+                ra.addFlashAttribute("success", "Đã lưu cài đặt kinh doanh, áp dụng cho các đơn đặt từ bây giờ.");
                 return "redirect:/admin/settings";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
             }
         } else {
-            model.addAttribute("error", "Could not save the settings. Please fix the highlighted fields below.");
+            model.addAttribute("error", "Chưa lưu được cài đặt. Vui lòng sửa các ô được đánh dấu bên dưới.");
         }
         return show(form, model);
     }

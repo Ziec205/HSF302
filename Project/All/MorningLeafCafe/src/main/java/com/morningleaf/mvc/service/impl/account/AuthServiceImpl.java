@@ -53,13 +53,13 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public boolean registerCustomer(RegisterDTO dto) {
         if (accountRepository.existsByUsername(dto.getUsername())) {
-            throw new BusinessException("Username is already taken. Please choose another one.");
+            throw new BusinessException("Tên đăng nhập đã có người dùng. Vui lòng chọn tên khác.");
         }
         if (accountRepository.existsByEmail(dto.getEmail())) {
-            throw new BusinessException("Email is already registered.");
+            throw new BusinessException("Email đã được đăng ký.");
         }
         if (accountRepository.existsByPhone(dto.getPhone())) {
-            throw new BusinessException("Phone number is already registered.");
+            throw new BusinessException("Số điện thoại đã được đăng ký.");
         }
 
         String token = UUID.randomUUID().toString();
@@ -78,14 +78,14 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public Account verifyEmail(String token) {
         if (token == null || token.isBlank()) {
-            throw new BusinessException("Invalid verification link.");
+            throw new BusinessException("Liên kết xác minh không hợp lệ.");
         }
         Account account = accountRepository.findByVerificationToken(token.trim())
-                .orElseThrow(() -> new BusinessException("Verification link is invalid or has already been used."));
+                .orElseThrow(() -> new BusinessException("Liên kết xác minh không hợp lệ hoặc đã được dùng."));
 
         if (account.getVerificationTokenExpiresAt() != null
                 && account.getVerificationTokenExpiresAt().isBefore(LocalDateTime.now())) {
-            throw new BusinessException("Verification link has expired. Please request a new verification email.");
+            throw new BusinessException("Liên kết xác minh đã hết hạn. Vui lòng yêu cầu gửi lại email.");
         }
 
         account.setEmailVerified(true);
@@ -98,16 +98,16 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public boolean resendVerificationEmail(String email) {
         if (email == null || email.isBlank()) {
-            throw new BusinessException("Please enter your email address.");
+            throw new BusinessException("Vui lòng nhập email của bạn.");
         }
         Account account = accountRepository.findByEmail(email.trim().toLowerCase(Locale.ROOT))
-                .orElseThrow(() -> new BusinessException("No account found with that email address."));
+                .orElseThrow(() -> new BusinessException("Không có tài khoản nào dùng email này."));
 
         if (account.isLocked()) {
-            throw new BusinessException("This account is locked. Please contact Morning Leaf Cafe support.");
+            throw new BusinessException("Tài khoản này đã bị khóa. Vui lòng liên hệ Morning Leaf Cafe.");
         }
         if (account.isEmailVerified()) {
-            throw new BusinessException("This email is already verified. You can sign in now.");
+            throw new BusinessException("Email này đã được xác minh. Bạn có thể đăng nhập.");
         }
 
         String token = UUID.randomUUID().toString();
@@ -123,7 +123,7 @@ public class AuthServiceImpl implements AuthService {
     @Transactional
     public Account findOrCreateGoogleAccount(String email, String fullName) {
         if (email == null || email.isBlank()) {
-            throw new BusinessException("Google account did not provide an email address.");
+            throw new BusinessException("Tài khoản Google không cung cấp email.");
         }
         String normalizedEmail = email.trim().toLowerCase(Locale.ROOT);
         var existing = accountRepository.findByEmail(normalizedEmail);
