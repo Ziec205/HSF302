@@ -231,6 +231,14 @@
                         </span>
                         <span class="money" th:text="${@fmt.vnd(line.lineTotal)}">95.000 ₫</span>
                     </div>
+                    <div th:if="${giftDishName != null}"
+                         class="flex items-start justify-between gap-2 rounded-lg bg-lime-yellow/25 border border-primary/30 px-3 py-2">
+                        <span class="font-body text-body-md text-on-surface flex flex-wrap items-center gap-1.5">
+                            <span th:text="${giftQuantity} + ' × ' + ${giftDishName}">1 × Butter Croissant</span>
+                            <span class="badge badge-lime text-[10px]">Tặng kèm</span>
+                        </span>
+                        <span class="money text-on-surface" th:text="${@fmt.vnd(giftLineTotal)}">25.000 ₫</span>
+                    </div>
                 </div>
 
                 <!-- Voucher (BR33, registered customers only) -->
@@ -247,7 +255,10 @@
                     </div>
                     <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher đã hết hạn</p>
                     <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary flex items-center justify-between gap-2">
-                        <span th:text="'Đã áp dụng voucher: −' + ${@fmt.vnd(voucherDiscount)}">Đã áp dụng voucher</span>
+                        <span th:if="${giftDishName != null}"
+                              th:text="'Đã áp dụng voucher tặng ' + ${giftQuantity} + ' × ' + ${giftDishName} + ': −' + ${@fmt.vnd(voucherDiscount)}">Đã áp dụng voucher tặng kèm</span>
+                        <span th:unless="${giftDishName != null}"
+                              th:text="'Đã áp dụng voucher: −' + ${@fmt.vnd(voucherDiscount)}">Đã áp dụng voucher</span>
                         <button type="button" id="remove-voucher" class="text-label-sm underline text-on-surface-variant hover:text-error">Gỡ bỏ</button>
                     </p>
 
@@ -270,9 +281,11 @@
                                     </div>
                                     <p class="font-body text-label-md text-on-surface truncate" th:text="${v.voucherName}">Morning 10% Off</p>
                                     <p class="font-body text-label-sm text-on-surface-variant">
-                                        <span th:if="${v.percent}" th:text="'Giảm ' + ${v.discountValue.stripTrailingZeros().toPlainString()} + '%'">Giảm 10%</span>
-                                        <span th:if="${v.percent and v.maxDiscount != null}" th:text="' (tối đa ' + ${@fmt.vnd(v.maxDiscount)} + ')'"></span>
-                                        <span th:unless="${v.percent}" th:text="'Giảm ' + ${@fmt.vnd(v.discountValue)}">Giảm 15.000 ₫</span>
+                                        <span th:if="${v.buyXGetY}"
+                                              th:text="'Mua ' + ${v.buyQuantity} + ' ' + ${v.buyDishName} + ' → Tặng ' + ${v.giftQuantity} + ' ' + ${v.giftDishName}">Mua 2 Latte → Tặng 1 Croissant</span>
+                                        <span th:if="${!v.buyXGetY and v.percent}" th:text="'Giảm ' + ${v.discountValue.stripTrailingZeros().toPlainString()} + '%'">Giảm 10%</span>
+                                        <span th:if="${!v.buyXGetY and v.percent and v.maxDiscount != null}" th:text="' (tối đa ' + ${@fmt.vnd(v.maxDiscount)} + ')'"></span>
+                                        <span th:if="${!v.buyXGetY and !v.percent}" th:text="'Giảm ' + ${@fmt.vnd(v.discountValue)}">Giảm 15.000 ₫</span>
                                         <span th:if="${v.minOrderAmount.signum() > 0}" th:text="' · Đơn tối thiểu ' + ${@fmt.vnd(v.minOrderAmount)}"></span>
                                         <span th:if="${v.expiresAt != null}" th:text="' · HSD ' + ${#temporals.format(v.expiresAt, 'dd/MM')}"></span>
                                     </p>
@@ -284,10 +297,12 @@
                                     </button>
                                     <button th:if="${!applied and v.eligible}" type="button" th:attr="data-code=${v.code}"
                                             class="js-pick-voucher px-3 py-1.5 rounded-full border border-primary text-primary font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors">
-                                        <span th:text="'Dùng (−' + ${@fmt.vnd(v.estimatedDiscount)} + ')'">Dùng</span>
+                                        Dùng
                                     </button>
-                                    <span th:if="${!v.eligible}" class="block font-body text-[11px] text-on-surface-variant max-w-[110px]"
-                                          th:text="'Mua thêm ' + ${@fmt.vnd(v.amountShort)}">Mua thêm</span>
+                                    <button th:if="${!v.eligible}" type="button" disabled
+                                            class="px-3 py-1.5 rounded-full border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-not-allowed opacity-60">
+                                        Chưa đủ ĐK
+                                    </button>
                                 </div>
                             </div>
                         </div>
@@ -303,8 +318,9 @@
                 <!-- Totals (recalculated on the server when the order is placed, BR13) -->
                 <div class="flex flex-col gap-gutter-sm pt-3 border-t border-outline-variant">
                     <div class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Số món (' + ${cart.totalQuantity} + ')'">Số món (2)</span>
-                        <span class="money" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                        <span class="font-body text-body-md text-on-surface-variant"
+                              th:text="'Số món (' + ${cart.totalQuantity + giftQuantity} + ')'">Số món (2)</span>
+                        <span class="money" th:text="${@fmt.vnd(cart.subTotal.add(giftLineTotal))}">110.000 ₫</span>
                     </div>
                     <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
                         <span class="font-body text-body-md text-on-surface-variant">Tiết kiệm combo</span>
@@ -315,7 +331,8 @@
                         <span class="money text-primary" th:text="'−' + ${@fmt.vnd(preOrderAmount)}">−4.750 ₫</span>
                     </div>
                     <div th:if="${voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant">Voucher</span>
+                        <span class="font-body text-body-md text-on-surface-variant"
+                              th:text="${giftDishName != null} ? ('Trừ tiền món tặng (' + ${voucherCode} + ')') : 'Voucher'">Voucher</span>
                         <span class="money text-primary" th:text="'−' + ${@fmt.vnd(voucherDiscount)}">−10.000 ₫</span>
                     </div>
                     <div id="fee-row" class="hidden items-center justify-between gap-2">
@@ -365,7 +382,7 @@
             var inRange = false;
             var mapReady = false;
             var map, marker;
-            var subTotal = /*[[${cart.total}]]*/ 0;
+            var subTotal = /*[[${cart.total.add(giftLineTotal)}]]*/ 0;
             var preOrder = /*[[${preOrderAmount}]]*/ 0;
             var voucher = /*[[${voucherDiscount}]]*/ 0;
             var depositPercent = /*[[${bulkDepositPercent}]]*/ 50;

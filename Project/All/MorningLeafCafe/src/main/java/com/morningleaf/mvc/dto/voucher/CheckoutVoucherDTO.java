@@ -14,6 +14,11 @@ public class CheckoutVoucherDTO {
     private String voucherName;
     private boolean personal;
     private boolean percent;
+    private boolean buyXGetY;
+    private String buyDishName;
+    private Integer buyQuantity;
+    private String giftDishName;
+    private Integer giftQuantity;
     private BigDecimal discountValue;
     private BigDecimal maxDiscount;
     private BigDecimal minOrderAmount;
@@ -32,6 +37,13 @@ public class CheckoutVoucherDTO {
         dto.voucherName = voucher.getVoucherName();
         dto.personal = voucher.getVoucherType() == VoucherType.PERSONAL;
         dto.percent = voucher.getDiscountType() == DiscountType.PERCENT;
+        dto.buyXGetY = voucher.isBuyXGetY();
+        if (voucher.isBuyXGetY()) {
+            dto.buyDishName = voucher.getBuyDish() != null ? voucher.getBuyDish().getDishName() : null;
+            dto.buyQuantity = voucher.getBuyQuantity();
+            dto.giftDishName = voucher.getGiftDish() != null ? voucher.getGiftDish().getDishName() : null;
+            dto.giftQuantity = voucher.getGiftQuantity();
+        }
         dto.discountValue = voucher.getDiscountValue();
         dto.maxDiscount = voucher.getMaxDiscount();
         dto.minOrderAmount = voucher.getMinOrderAmount() != null ? voucher.getMinOrderAmount() : BigDecimal.ZERO;
@@ -56,6 +68,26 @@ public class CheckoutVoucherDTO {
 
     public boolean isPercent() {
         return percent;
+    }
+
+    public boolean isBuyXGetY() {
+        return buyXGetY;
+    }
+
+    public String getBuyDishName() {
+        return buyDishName;
+    }
+
+    public Integer getBuyQuantity() {
+        return buyQuantity;
+    }
+
+    public String getGiftDishName() {
+        return giftDishName;
+    }
+
+    public Integer getGiftQuantity() {
+        return giftQuantity;
     }
 
     public BigDecimal getDiscountValue() {

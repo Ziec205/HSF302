@@ -353,7 +353,40 @@ public class OrderServiceImpl implements OrderService {
                 throw new BusinessException("Vouchers are not available yet. Please remove the voucher code.");
             }
             voucher = voucherService.validate(owner, dto.getVoucherCode(), branch, subTotal);
-            voucherDiscount = voucherService.discountFor(voucher, subTotal);
+            if (voucher.isBuyXGetY()) {
+                if (!voucherService.isCartEligibleForBuyXGetY(voucher, view)) {
+                    throw new BusinessException("Cần mua ít nhất " + voucher.getBuyQuantity() + " × "
+                            + voucher.getBuyDish().getDishName() + " để dùng voucher này");
+                }
+                Dish giftDish = voucher.getGiftDish();
+                int giftQty = voucher.getGiftQuantity();
+                BranchDish giftBd = branchDishRepository.findByBranchAndDish(branch, giftDish)
+                        .orElseThrow(() -> new BusinessException("Món tặng kèm " + giftDish.getDishName() + " không bán tại chi nhánh này"));
+                if (!giftBd.isAvailable()) {
+                    throw new BusinessException("Món tặng kèm " + giftDish.getDishName() + " hiện đã hết hàng tại chi nhánh này");
+                }
+                long giftOrdered = orderRepository.sumDishOrdered(giftDish, branch, day, OrderStatus.ACTIVE)
+                        + orderRepository.sumDishOrderedViaCombos(giftDish, branch, day, OrderStatus.ACTIVE);
+                long giftLeft = Math.max(0, giftBd.getDailyQuota() - giftOrdered);
+                int totalGiftDishNeeded = portions.getOrDefault(giftDish, 0) + giftQty;
+                if (totalGiftDishNeeded > giftLeft) {
+                    throw new BusinessException("Món tặng kèm " + giftDish.getDishName() + " không đủ số lượng cho ngày " + day);
+                }
+                OrderDish giftOd = new OrderDish();
+                giftOd.setOrder(order);
+                giftOd.setDish(giftDish);
+                giftOd.setQuantity(giftQty);
+                giftOd.setUnitPrice(giftDish.getPrice());
+                order.getDishes().add(giftOd);
+                portions.merge(giftDish, giftQty, Integer::sum);
+                quantity += giftQty;
+
+                BigDecimal giftLineTotal = voucherService.giftValueFor(voucher);
+                subTotal = subTotal.add(giftLineTotal);
+                voucherDiscount = giftLineTotal;
+            } else {
+                voucherDiscount = voucherService.discountFor(voucher, subTotal);
+            }
         }
 
         // The delivery fee is not discounted by the pre-order discount or the voucher.

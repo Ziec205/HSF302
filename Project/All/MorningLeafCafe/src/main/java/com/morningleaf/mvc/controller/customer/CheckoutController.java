@@ -148,19 +148,36 @@ public class CheckoutController {
         // Voucher preview (BR33): registered customers only; checkout validates it again on the server.
         VoucherService voucherService = voucherServiceProvider.getIfAvailable();
         List<CheckoutVoucherDTO> availableVouchers = (!guest && voucherService != null)
-                ? voucherService.findAvailableForCheckout(customer, branch, view.getTotal())
+                ? voucherService.findAvailableForCheckout(customer, branch, view.getTotal(), view)
                 : List.of();
 
         String voucherCode = guest || voucher == null || voucher.isBlank() ? null : voucher.trim();
         BigDecimal voucherDiscount = BigDecimal.ZERO;
         String voucherError = null;
+        String giftDishName = null;
+        int giftQuantity = 0;
+        BigDecimal giftUnitPrice = BigDecimal.ZERO;
+        BigDecimal giftLineTotal = BigDecimal.ZERO;
         if (voucherCode != null) {
             if (voucherService == null) {
                 voucherError = "Vouchers are not available yet";
             } else {
                 try {
                     Voucher v = voucherService.validate(customer, voucherCode, branch, view.getTotal());
-                    voucherDiscount = voucherService.discountFor(v, view.getTotal());
+                    if (v.isBuyXGetY()) {
+                        if (!voucherService.isCartEligibleForBuyXGetY(v, view)) {
+                            voucherError = "Cần mua ít nhất " + v.getBuyQuantity() + " × "
+                                    + v.getBuyDish().getDishName() + " để dùng voucher này";
+                        } else {
+                            giftDishName = v.getGiftDish().getDishName();
+                            giftQuantity = v.getGiftQuantity();
+                            giftUnitPrice = v.getGiftDish().getPrice();
+                            giftLineTotal = voucherService.giftValueFor(v);
+                            voucherDiscount = giftLineTotal;
+                        }
+                    } else {
+                        voucherDiscount = voucherService.discountFor(v, view.getTotal());
+                    }
                 } catch (BusinessException ex) {
                     voucherError = ex.getMessage();
                 }
@@ -190,6 +207,10 @@ public class CheckoutController {
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("voucherDiscount", voucherDiscount);
         model.addAttribute("voucherError", voucherError);
+        model.addAttribute("giftDishName", giftDishName);
+        model.addAttribute("giftQuantity", giftQuantity);
+        model.addAttribute("giftUnitPrice", giftUnitPrice);
+        model.addAttribute("giftLineTotal", giftLineTotal);
         model.addAttribute("availableVouchers", availableVouchers);
         model.addAttribute("note", note);
         model.addAttribute("checkoutToken", newToken(session));
