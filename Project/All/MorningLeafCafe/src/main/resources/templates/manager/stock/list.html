@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
     <title>Manager – Stock</title>
@@ -130,13 +130,42 @@
             <div class="card-header">
                 <h2 class="card-title">Recent changes</h2>
             </div>
-            <table th:replace="~{manager/stock/detail :: historyTable(${history}, true)}"></table>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">When</th>
+                    <th scope="col">Ingredient</th>
+                    <th scope="col">What</th>
+                    <th scope="col">Change</th>
+                    <th scope="col">After</th>
+                    <th scope="col">Note</th>
+                    <th scope="col">By</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(history)}">
+                    <td colspan="7" class="table-empty">No changes yet.</td>
+                </tr>
+                <tr th:each="h : ${history}">
+                    <td class="cell-mono whitespace-nowrap" th:text="${@fmt.dateTime(h.createdAt)}">15/12/2026 09:30</td>
+                    <td th:text="${h.ingredientName}">Coffee Beans</td>
+                    <td>
+                        <span th:text="${h.typeLabel}">Import</span>
+                        <span th:if="${h.orderCode != null}" class="cell-muted" th:text="'#' + ${h.orderCode}">#ML0001</span>
+                    </td>
+                    <td class="cell-mono whitespace-nowrap">
+                        <span th:text="${h.changeText}">+1000 g</span>
+                        <span th:if="${h.inputText != null}" class="block text-xs" th:text="'(' + ${h.inputText} + ')'">(2 Bag 500g)</span>
+                    </td>
+                    <td class="cell-mono whitespace-nowrap" th:text="${h.balanceText}">7840 g</td>
+                    <td class="cell-muted" th:text="${h.note}">Weekly delivery</td>
+                    <td th:text="${h.byName}">Manager One</td>
+                </tr>
+                </tbody>
+            </table>
         </section>
     </th:block>
 
-</section>
-
-<th:block layout:fragment="scripts">
     <script>
         (function () {
             var tabs = document.querySelectorAll('[data-stock-tab]');
@@ -162,6 +191,6 @@
             });
         })();
     </script>
-</th:block>
+</section>
 </body>
 </html>
