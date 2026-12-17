@@ -1,21 +1,26 @@
 package com.morningleaf.mvc.service.impl.order;
 
+import com.morningleaf.mvc.dto.order.response.PackingDishDTO;
 import com.morningleaf.mvc.dto.order.response.PackingLineDTO;
 import com.morningleaf.mvc.dto.order.response.PackingOrderDTO;
 import com.morningleaf.mvc.dto.order.response.PackingSlotDTO;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.branch.PickupSlot;
 import com.morningleaf.mvc.entity.menu.ComboDish;
+import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderCombo;
 import com.morningleaf.mvc.entity.order.OrderDish;
 import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.repository.order.OrderRepository;
+import com.morningleaf.mvc.service.order.KitchenService;
 import com.morningleaf.mvc.service.order.PackingService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -25,11 +30,21 @@ import java.util.Set;
 @Service
 @Transactional(readOnly = true)
 public class PackingServiceImpl implements PackingService {
+    /** Orders the kitchen does not cook (same list as the kitchen board), so their dishes are not counted. */
+    private static final Set<OrderStatus> NOT_COOKED = EnumSet.of(
+            OrderStatus.AWAITING_APPROVAL,
+            OrderStatus.PENDING,
+            OrderStatus.CONFIRMED,
+            OrderStatus.CANCELLED,
+            OrderStatus.REJECTED,
+            OrderStatus.EXPIRED);
 
     private final OrderRepository orderRepository;
+    private final KitchenService kitchenService;
 
-    public PackingServiceImpl(OrderRepository orderRepository) {
+    public PackingServiceImpl(OrderRepository orderRepository, KitchenService kitchenService) {
         this.orderRepository = orderRepository;
+        this.kitchenService = kitchenService;
     }
 
     @Override
@@ -42,17 +57,70 @@ public class PackingServiceImpl implements PackingService {
 
         List<PackingSlotDTO> result = new ArrayList<>();
         for (LocalDate day : days) {
-            // Orders come sorted by slot start time, then order id.
-            Map<Integer, PackingSlotDTO> slots = new LinkedHashMap<>();
-            for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day)) {
-                if (order.getStatus() != OrderStatus.PREPARING) {
-                    continue;
-                }
-                PackingSlotDTO slot = slots.computeIfAbsent(order.getSlot().getSlotId(),
-                        id -> new PackingSlotDTO(day, id, order.getSlot().getLabel()));
-                slot.getOrders().add(toCard(order));
+            result.addAll(findSlotsOfDay(branch, day));
+        }
+        return result;
+    }
+
+    private List<PackingSlotDTO> findSlotsOfDay(Branch branch, LocalDate day) {
+        Map<Integer, PackingSlotDTO> slots = new LinkedHashMap<>();
+        Map<Integer, PickupSlot> slotEntities = new LinkedHashMap<>();
+        Map<String, PackingDishDTO> dishRows = new LinkedHashMap<>();
+        Map<String, Dish> dishEntities = new LinkedHashMap<>();
+
+        // Orders come sorted by slot start time, then order id.
+        for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day)) {
+            if (NOT_COOKED.contains(order.getStatus())) {
+                continue;
             }
-            result.addAll(slots.values());
+            PickupSlot slot = order.getSlot();
+            PackingSlotDTO slotRow = slots.computeIfAbsent(slot.getSlotId(),
+                    id -> new PackingSlotDTO(day, id, slot.getLabel()));
+            slotEntities.put(slot.getSlotId(), slot);
+
+            boolean beingPacked = order.getStatus() == OrderStatus.PREPARING;
+            PackingOrderDTO card = toCard(order);
+            if (beingPacked) {
+                slotRow.getOrders().add(card);
+            }
+            // Count every dish: orders past "Preparing" have already taken their portions from the kitchen.
+            for (PackingLineDTO line : card.getLines()) {
+                String key = slot.getSlotId() + "-" + line.getDishId();
+                PackingDishDTO dish = dishRows.get(key);
+                if (dish == null) {
+                    dish = new PackingDishDTO(line.getDishId(), line.getDishName());
+                    dishRows.put(key, dish);
+                    slotRow.getDishes().add(dish);
+                }
+                if (beingPacked) {
+                    dish.addWaiting(line.getQuantity());
+                } else {
+                    dish.addPacked(line.getQuantity());
+                }
+            }
+            for (OrderDish line : order.getDishes()) {
+                dishEntities.put(slot.getSlotId() + "-" + line.getDish().getDishId(), line.getDish());
+            }
+            for (OrderCombo line : order.getCombos()) {
+                for (ComboDish item : line.getCombo().getItems()) {
+                    dishEntities.put(slot.getSlotId() + "-" + item.getDish().getDishId(), item.getDish());
+                }
+            }
+        }
+
+        // Portions the kitchen marked as made (Phuc's kitchen board).
+        for (Map.Entry<String, PackingDishDTO> entry : dishRows.entrySet()) {
+            Integer slotId = Integer.valueOf(entry.getKey().substring(0, entry.getKey().indexOf('-')));
+            int done = kitchenService.findDoneQuantity(branch, day, slotEntities.get(slotId), dishEntities.get(entry.getKey()));
+            entry.getValue().setDone(done);
+        }
+
+        // A slot whose orders are all packed has nothing left to show.
+        List<PackingSlotDTO> result = new ArrayList<>();
+        for (PackingSlotDTO slotRow : slots.values()) {
+            if (!slotRow.getOrders().isEmpty()) {
+                result.add(slotRow);
+            }
         }
         return result;
     }

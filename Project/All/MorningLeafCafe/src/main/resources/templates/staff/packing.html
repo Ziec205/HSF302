@@ -29,6 +29,19 @@
                 th:text="(${slot.day == today} ? 'Hôm nay' : (${slot.day == today.plusDays(1)} ? 'Ngày mai' : ${#temporals.format(slot.day, 'EEEE')}))
                          + ' ' + ${#temporals.format(slot.day, 'dd/MM')} + ' · ' + ${slot.slotLabel}">Hôm nay 18/12 · 07:00 AM – 07:30 AM</h2>
 
+            <!-- Kitchen count of each dish in this slot (from the kitchen board) -->
+            <div class="card p-4">
+                <p class="text-label-md text-on-surface-variant mb-2">Bếp đã làm (đã làm / cần cho cả khung giờ)</p>
+                <ul class="flex flex-wrap gap-2">
+                    <li th:each="d : ${slot.dishes}" class="flex items-center gap-2 rounded border border-outline-variant px-3 py-1">
+                        <span class="text-on-surface" th:text="${d.dishName}">Latte</span>
+                        <span class="font-mono" th:text="${d.done} + '/' + ${d.needed}">3/5</span>
+                        <span th:if="${d.enough}" class="badge badge-success">Đủ</span>
+                        <span th:unless="${d.enough}" class="badge badge-warning" th:text="'Thiếu ' + ${d.shortage}">Thiếu 2</span>
+                    </li>
+                </ul>
+            </div>
+
             <div class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-gutter-md">
                 <article th:each="o : ${slot.orders}" class="card p-5 flex flex-col gap-3">
                     <div class="flex flex-wrap items-start justify-between gap-2">

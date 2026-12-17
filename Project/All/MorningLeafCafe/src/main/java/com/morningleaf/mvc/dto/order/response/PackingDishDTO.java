@@ -35,6 +35,16 @@ public class PackingDishDTO {
         return getAvailable() >= waiting;
     }
 
+    /** Portions the slot needs in all: orders already packed plus orders being packed (same count as the kitchen board). */
+    public int getNeeded() {
+        return packed + waiting;
+    }
+
+    /** Portions the orders being packed still lack. */
+    public int getShortage() {
+        return Math.max(0, waiting - getAvailable());
+    }
+
     public Integer getDishId() {
         return dishId;
     }
