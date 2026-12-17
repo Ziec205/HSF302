@@ -36,6 +36,11 @@
             <div class="flex flex-col md:items-end gap-1">
                 <span class="stat-label">Thành tiền</span>
                 <span class="font-mono text-headline-md text-primary tabular-nums" th:text="${@fmt.vnd(order.totalAmount)}">95.000 ₫</span>
+                <a th:href="@{/orders/{id}/invoice(id=${order.orderId})}"
+                   class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:underline">
+                    <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                    Xem và in hóa đơn
+                </a>
             </div>
         </div>
 
