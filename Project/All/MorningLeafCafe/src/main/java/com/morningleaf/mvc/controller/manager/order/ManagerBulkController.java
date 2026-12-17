@@ -66,8 +66,9 @@ public class ManagerBulkController {
             Principal principal,
             RedirectAttributes ra) {
         Account manager = accountService.getByUsername(principal.getName());
-        orderService.rejectBulk(manager, id, reasonCode, note);
-        ra.addFlashAttribute("success", "Đơn số lượng lớn #" + id + " đã bị từ chối. Đã tạo yêu cầu hoàn cọc và tặng voucher.");
+        boolean voucherIssued = orderService.rejectBulk(manager, id, reasonCode, note);
+        ra.addFlashAttribute("success", "Đơn số lượng lớn #" + id + " đã bị từ chối. Đã tạo yêu cầu hoàn cọc"
+                + (voucherIssued ? " và tặng voucher đền bù." : ", không tặng voucher."));
         return "redirect:/manager/bulk";
     }
 }
