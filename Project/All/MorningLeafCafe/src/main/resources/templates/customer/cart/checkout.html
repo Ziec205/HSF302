@@ -220,6 +220,17 @@
                     <span th:unless="${bulk}" class="badge badge-lime">THƯỜNG</span>
                 </div>
 
+                <!-- Buyer: the account, or what the guest types in the form (filled by refreshBuyer) -->
+                <div class="flex flex-col gap-1 pb-3 border-b border-outline-variant">
+                    <span class="stat-label">Người mua</span>
+                    <p id="buyer-name" class="font-title text-title-md text-on-surface"
+                       th:text="${currentUser != null} ? ${currentUser.fullName} : 'Chưa nhập họ tên'">Nguyễn Văn A</p>
+                    <p id="buyer-phone" class="font-body text-label-md text-on-surface-variant tabular-nums"
+                       th:text="${currentUser != null} ? ${currentUser.phone} : 'Chưa nhập số điện thoại'">0901234567</p>
+                    <p id="buyer-recipient" class="hidden font-body text-label-md text-on-surface-variant"></p>
+                    <p id="buyer-address" class="hidden font-body text-label-md text-on-surface-variant"></p>
+                </div>
+
                 <!-- Items -->
                 <div class="flex flex-col gap-gutter-sm">
                     <div th:each="line : ${cart.lines}" class="flex items-start justify-between gap-2">
@@ -397,7 +408,29 @@
                 return el ? el : null;
             }
 
+            // Keep the buyer block of the summary equal to what is typed in the form
+            function refreshBuyer() {
+                function val(id) {
+                    var el = document.getElementById(id);
+                    return el ? el.value.trim() : '';
+                }
+                if (document.getElementById('guestName')) {
+                    document.getElementById('buyer-name').textContent = val('guestName') || 'Chưa nhập họ tên';
+                    document.getElementById('buyer-phone').textContent = val('guestPhone') || 'Chưa nhập số điện thoại';
+                }
+                var recipient = [val('recipientName'), val('recipientPhone')].filter(Boolean).join(' • ');
+                var rows = {'buyer-recipient': recipient && 'Người nhận: ' + recipient,
+                            'buyer-address': val('deliveryAddress') && 'Giao đến: ' + val('deliveryAddress')};
+                Object.keys(rows).forEach(function (id) {
+                    var el = document.getElementById(id);
+                    el.textContent = rows[id] || '';
+                    el.classList.toggle('hidden', !isDelivery() || !rows[id]);
+                });
+            }
+            form.addEventListener('input', refreshBuyer);
+
             function refresh() {
+                refreshBuyer();
                 var slot = selected('slotId');
                 var isPre = slot && slot.getAttribute('data-preorder') === 'true';
                 document.getElementById('preorder-row').classList.toggle('hidden', !isPre);
@@ -525,7 +558,7 @@
                     fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=' + latInput.value + '&lon=' + lngInput.value)
                         .then(function (r) { return r.json(); })
                         .then(function (d) {
-                            if (d && d.display_name && !addressInput.value.trim()) addressInput.value = d.display_name.substring(0, 255);
+                            if (d && d.display_name && !addressInput.value.trim()) { addressInput.value = d.display_name.substring(0, 255); refreshBuyer(); }
                         })
                         .catch(function () {});
                 }

@@ -27,11 +27,22 @@
                       th:text="${paid} ? 'Đã thanh toán' : 'Chờ thanh toán'">Chờ thanh toán</span>
             </header>
 
+            <div class="flex flex-col gap-1 pb-4 border-b border-outline-variant">
+                <span class="stat-label">Người mua</span>
+                <p class="font-title text-title-md text-on-surface" th:text="${order.displayCustomerName}">Nguyễn Văn A</p>
+                <p th:unless="${#strings.isEmpty(order.displayCustomerPhone)}" class="page-subtitle tabular-nums"
+                   th:text="${order.displayCustomerPhone}">0901234567</p>
+            </div>
+
             <div class="flex flex-col gap-1">
                 <span class="stat-label">Thông tin nhận hàng</span>
                 <p class="font-title text-title-md text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</p>
                 <p class="page-subtitle tabular-nums"
                    th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')} + ' • ' + ${order.slot.label}">03/12/2026 • 07:00 AM – 07:30 AM</p>
+                <th:block th:if="${order.delivery}">
+                    <p class="page-subtitle" th:text="'Người nhận: ' + ${order.recipientName} + ' • ' + ${order.recipientPhone}">Người nhận: Trần B • 0901234567</p>
+                    <p class="page-subtitle" th:text="'Giao đến: ' + ${order.deliveryAddress}">Giao đến: 12 Lê Lợi, Quận 1</p>
+                </th:block>
             </div>
 
             <div class="flex flex-col gap-gutter-sm pt-4 border-t border-outline-variant">
