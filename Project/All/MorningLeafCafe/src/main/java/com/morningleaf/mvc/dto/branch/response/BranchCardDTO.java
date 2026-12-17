@@ -7,6 +7,7 @@ public class BranchCardDTO {
     private String branchName;
     private String address;
     private String hoursLabel;
+    private String imageUrl;
     private boolean open;
 
     public static BranchCardDTO toDto(Branch branch) {
@@ -15,6 +16,7 @@ public class BranchCardDTO {
         dto.branchName = branch.getBranchName();
         dto.address = branch.getAddress();
         dto.hoursLabel = branch.getHoursLabel();
+        dto.imageUrl = branch.getImageUrl();
         dto.open = branch.isOpen();
         return dto;
     }
@@ -33,6 +35,10 @@ public class BranchCardDTO {
 
     public String getHoursLabel() {
         return hoursLabel;
+    }
+
+    public String getImageUrl() {
+        return imageUrl;
     }
 
     public boolean isOpen() {
