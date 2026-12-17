@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!--/* One bill for the cart, checkout and QR payment pages, so they always look the same.
+       stage = 'cart' | 'checkout' (both read "cart") | 'order' (reads "order" and "payment").
+       "—" = no such amount, or not known yet. js in checkout.html fills the ids while the customer chooses. */-->
+<article th:fragment="bill(stage)" class="customer-panel bill-card" aria-label="Hóa đơn"
+         th:with="placed=${stage == 'order'}">
+    <header>
+        <div>
+            <h2>Hóa đơn</h2>
+            <p th:text="${placed} ? 'Mã đơn ' + ${order.code} : 'Mã đơn có sau khi đặt hàng'">Mã đơn #ML-0001</p>
+        </div>
+        <span th:if="${placed}" id="payment-status-badge" role="status" class="badge"
+              th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
+              th:text="${paid} ? 'Đã thanh toán' : 'Chờ thanh toán'">Chờ thanh toán</span>
+        <span th:unless="${placed}" class="badge badge-warning" th:text="${bulk} ? 'Đơn lớn' : 'Chưa đặt'">Chưa đặt</span>
+    </header>
+
+    <section>
+        <h3>Người mua</h3>
+        <p id="buyer-name" class="bill-strong"
+           th:text="${placed} ? ${order.displayCustomerName} : (${currentUser != null} ? ${currentUser.fullName} : 'Chưa nhập họ tên')">Nguyễn Văn A</p>
+        <p id="buyer-phone"
+           th:text="${placed} ? ${order.displayCustomerPhone} : (${currentUser != null} ? ${currentUser.phone} : 'Chưa nhập số điện thoại')">0901234567</p>
+    </section>
+
+    <section>
+        <h3>Thông tin nhận hàng</h3>
+        <p class="bill-strong" th:text="${placed} ? ${order.branch.branchName} : ${cart.branchName}">Morning Leaf - Quận 1</p>
+        <p id="bill-time" th:text="${#temporals.format(placed ? order.pickupDate : day, 'dd/MM/yyyy')} + ' • '
+                + (${placed} ? ${#temporals.format(order.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(order.slot.endTime, 'HH:mm')} : 'Chưa chọn giờ')">18/12/2026 • 07:00 – 07:30</p>
+        <p id="buyer-recipient" th:classappend="${placed and order.delivery} ? '' : 'hidden'"
+           th:text="${placed and order.delivery} ? 'Người nhận: ' + ${order.recipientName} + ' • ' + ${order.recipientPhone} : ''"></p>
+        <p id="buyer-address" th:classappend="${placed and order.delivery} ? '' : 'hidden'"
+           th:text="${placed and order.delivery} ? 'Giao đến: ' + ${order.deliveryAddress} : ''"></p>
+    </section>
+
+    <section>
+        <table class="bill">
+            <thead><tr><th scope="col">Tên món</th><th scope="col">Đơn giá</th><th scope="col">Số lượng</th><th scope="col">Tổng</th></tr></thead>
+            <tbody th:unless="${placed}">
+                <!--/* Combos first, then dishes, the same order as a placed order */-->
+                <th:block th:each="kind : ${ {'COMBO', 'DISH'} }">
+                <tr th:each="line : ${cart.lines}" th:if="${line.type.name() == kind}">
+                    <td><span th:text="${line.name}">Latte</span><span th:unless="${line.available}" class="block text-label-sm text-error">Không phục vụ vào ngày này</span></td>
+                    <td th:text="${@fmt.vnd(line.unitPrice)}">45.000 ₫</td>
+                    <td th:text="${line.quantity}">1</td>
+                    <td th:text="${@fmt.vnd(line.lineTotal)}">45.000 ₫</td>
+                </tr>
+                </th:block>
+                <tr th:if="${stage == 'checkout' and giftDishName != null}">
+                    <td><span th:text="${giftDishName}">Bánh sừng bò</span> <span class="badge badge-lime text-[10px]">Tặng kèm</span></td>
+                    <td>0 ₫</td>
+                    <td th:text="${giftQuantity}">1</td>
+                    <td>0 ₫</td>
+                </tr>
+            </tbody>
+            <tbody th:if="${placed}">
+                <tr th:each="c : ${order.combos}">
+                    <td th:text="${c.combo.comboName}">Combo Nắng sớm</td>
+                    <td th:text="${@fmt.vnd(c.unitPrice)}">95.000 ₫</td>
+                    <td th:text="${c.quantity}">1</td>
+                    <td th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</td>
+                </tr>
+                <tr th:each="d : ${order.dishes}">
+                    <td><span th:text="${d.dish.dishName}">Latte</span> <span th:if="${d.unitPrice.signum() == 0}" class="badge badge-lime text-[10px]">Tặng kèm</span></td>
+                    <td th:text="${@fmt.vnd(d.unitPrice)}">45.000 ₫</td>
+                    <td th:text="${d.quantity}">1</td>
+                    <td th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <dl th:with="voucherOff=${placed ? order.voucherDiscount : (stage == 'checkout' and giftDishName == null ? voucherDiscount : null)}">
+        <div><dt>Tạm tính</dt><dd th:text="${@fmt.vnd(placed ? order.subTotal : cart.total)}">110.000 ₫</dd></div>
+        <div><dt>Ưu đãi đặt trước</dt><dd id="bill-preorder" th:text="${placed and order.preOrderDiscount.signum() > 0} ? '−' + ${@fmt.vnd(order.preOrderDiscount)} : '—'">—</dd></div>
+        <div><dt>Voucher</dt><dd th:text="${voucherOff != null and voucherOff.signum() > 0} ? '−' + ${@fmt.vnd(voucherOff)} : '—'">—</dd></div>
+        <div><dt>Phí giao hàng</dt><dd id="fee" th:text="${placed and order.delivery} ? ${@fmt.vnd(order.deliveryFee)} : '—'">—</dd></div>
+        <div class="bill-total"><dt>Thành tiền</dt><dd id="total" th:text="${@fmt.vnd(placed ? order.totalAmount : cart.total)}">110.000 ₫</dd></div>
+        <th:block th:with="now=${placed ? (payment != null ? (payment.paymentType.name() == 'DEPOSIT' ? payment.amount : null) : (order.remainingAmount.signum() > 0 ? order.paidAmount : null)) : (depositOrder ? depositAmount : null)}">
+            <div th:if="${now != null}" class="js-deposit"><dt>Tiền đặt cọc</dt><dd id="deposit" th:text="${@fmt.vnd(now)}">55.000 ₫</dd></div>
+            <div th:if="${now != null}" class="js-deposit"><dt>Còn lại, trả khi nhận hàng</dt><dd id="deposit-rest" th:text="${@fmt.vnd((placed ? order.totalAmount : cart.total).subtract(now))}">55.000 ₫</dd></div>
+        </th:block>
+    </dl>
+</article>
+</body>
+</html>

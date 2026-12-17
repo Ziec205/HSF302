@@ -97,26 +97,9 @@
 
         <!-- Bill -->
         <aside aria-label="Tổng tiền" class="lg:col-span-5 lg:sticky lg:top-24">
-            <div class="customer-panel p-7 sm:p-8 flex flex-col gap-5">
-                <div class="flex items-center justify-between gap-3">
-                    <h2 class="text-[22px] font-medium tracking-[-0.01em]">Hóa đơn tạm tính</h2>
-                    <span th:if="${bulk}" class="px-3 py-1 rounded-full bg-[#E3F0AF] text-[#14291E] text-[12px] font-semibold">Đơn lớn</span>
-                </div>
-                <ul class="flex flex-col gap-3 text-[15px]">
-                    <li th:each="line : ${cart.lines}" class="flex items-baseline justify-between gap-4">
-                        <span class="min-w-0"><span th:text="${line.name}">Latte</span> <span class="text-[#57534E] tabular-nums" th:text="'× ' + ${line.quantity}">× 1</span></span>
-                        <span class="shrink-0 tabular-nums" th:text="${@fmt.vnd(line.lineTotal)}">45.000 ₫</span>
-                    </li>
-                </ul>
-                <div th:if="${cart.discount.signum() > 0}" class="pt-4 border-t border-stone-200 flex flex-col gap-2 text-[15px] text-[#57534E]">
-                    <p class="flex justify-between gap-4"><span>Giá mua lẻ</span><span class="tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span></p>
-                    <p class="flex justify-between gap-4 text-[#1E4D35]"><span>Combo tiết kiệm</span><span class="tabular-nums" th:text="'−' + ${@fmt.vnd(cart.discount)}">−15.000 ₫</span></p>
-                </div>
-                <p class="pt-4 border-t border-stone-200 flex items-baseline justify-between gap-4">
-                    <span class="text-[16px]">Thành tiền</span>
-                    <span class="text-[28px] font-semibold text-[#1E4D35] tabular-nums" th:text="${@fmt.vnd(cart.total)}">95.000 ₫</span>
-                </p>
-
+            <article th:replace="~{fragments/bill :: bill('cart')}"></article>
+            <div class="flex flex-col gap-4 pt-5">
+                <p th:if="${cart.discount.signum() > 0}" class="text-[14px] text-[#1E4D35]" th:text="'Bạn tiết kiệm ' + ${@fmt.vnd(cart.discount)} + ' nhờ mua combo.'">Bạn tiết kiệm 15.000 ₫ nhờ mua combo.</p>
                 <p th:if="${bulk}" role="note" class="text-[14px] leading-relaxed text-[#57534E]"
                    th:text="'Đơn trên ' + ${normalMaxItems} + ' món, hoặc trên ' + ${normalMaxPerItem} + ' phần một món, cần quản lý duyệt và đặt cọc ' + ${bulkDepositPercent} + '%.'">Đơn lớn</p>
                 <p th:if="${cart.hasUnavailable}" role="alert" class="rounded-2xl bg-[#FFDAD6] p-4 text-[14px] text-[#410002]">

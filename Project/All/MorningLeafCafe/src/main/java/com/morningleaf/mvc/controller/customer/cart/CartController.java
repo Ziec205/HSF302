@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -66,7 +67,13 @@ public class CartController {
         model.addAttribute("day", selectedDay);
         model.addAttribute("today", days.get(0));
         if (!cart.isEmpty()) {
-            model.addAttribute("bulk", cartService.classify(cart) == OrderType.BULK);
+            boolean bulk = cartService.classify(cart) == OrderType.BULK;
+            model.addAttribute("bulk", bulk);
+            // The bill shows the deposit already here, like on the checkout page
+            model.addAttribute("depositOrder", bulk || appSettings.needsDeposit(cart.getTotalQuantity()));
+            model.addAttribute("depositAmount", cart.getTotal()
+                    .multiply(BigDecimal.valueOf(appSettings.getBulkDepositPercent()))
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP));
             model.addAttribute("normalMaxItems", appSettings.getNormalMaxItems());
             model.addAttribute("normalMaxPerItem", appSettings.getNormalMaxPerItem());
             model.addAttribute("bulkDepositPercent", appSettings.getBulkDepositPercent());

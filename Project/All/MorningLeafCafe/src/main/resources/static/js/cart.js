@@ -151,8 +151,9 @@
         swap(await res.text());
     }
 
-    async function refreshCart(form) {
-        const res = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
+    // submitter: the clicked - / + button carries the new quantity
+    async function refreshCart(form, submitter) {
+        const res = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form, submitter))});
         if (!res.ok) throw new Error('update failed');
         swap(await res.text());
     }
@@ -233,7 +234,7 @@
         if (form.dataset.busy) return; // a double click must not add twice
         form.dataset.busy = '1';
         try {
-            await action(form);
+            await (action === add ? add(form) : refreshCart(form, e.submitter));
         } catch (err) {
             location.reload();
         } finally {

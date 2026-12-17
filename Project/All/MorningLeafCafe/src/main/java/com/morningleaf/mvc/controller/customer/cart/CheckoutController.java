@@ -195,6 +195,7 @@ public class CheckoutController {
         model.addAttribute("bulkDepositPercent", settings.getBulkDepositPercent());
         model.addAttribute("method", method);
         model.addAttribute("depositOrder", depositOrder);
+        model.addAttribute("depositAmount", percentOf(view.getTotal(), settings.getBulkDepositPercent()));
         model.addAttribute("fullPrepayMaxItems", settings.getFullPrepayMaxItems());
         model.addAttribute("voucherCode", voucherCode);
         model.addAttribute("voucherDiscount", voucherDiscount);
