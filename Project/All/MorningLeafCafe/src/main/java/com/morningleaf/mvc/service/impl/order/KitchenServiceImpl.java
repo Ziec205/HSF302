@@ -76,20 +76,12 @@ public class KitchenServiceImpl implements KitchenService {
 
     @Override
     public List<IngredientNeedDTO> findIngredientNeeds(Branch branch) {
-        // Portions still to make of each dish, all slots of today together.
+        // Orders from "Preparing" on have already taken their ingredients out of the stock (ORDER_USE).
+        // Only confirmed orders still need them, so only those are compared with the stock.
         Map<Dish, Integer> portions = new LinkedHashMap<>();
-        for (KitchenSlotDTO slot : findBoard(branch)) {
-            for (KitchenRowDTO row : slot.getRows()) {
-                if (row.getRemaining() == 0) {
-                    continue;
-                }
-                Dish dish = findDish(row.getDishId());
-                Integer before = portions.get(dish);
-                if (before == null) {
-                    portions.put(dish, row.getRemaining());
-                } else {
-                    portions.put(dish, before + row.getRemaining());
-                }
+        for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, LocalDate.now())) {
+            if (order.getStatus() == OrderStatus.CONFIRMED) {
+                stockService.addOrderPortions(order, portions);
             }
         }
         return stockService.findIngredientNeeds(branch, portions);

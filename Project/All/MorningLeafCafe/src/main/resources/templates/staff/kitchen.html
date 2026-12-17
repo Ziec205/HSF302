@@ -23,7 +23,7 @@
 
         <!-- Short ingredients come first in the list, so checking the first one is enough -->
         <div th:if="${!#lists.isEmpty(ingredients) and ingredients[0].short}" class="alert alert-error mt-gutter-md">
-            <strong>Thiếu nguyên liệu cho các món còn phải làm:</strong>
+            <strong>Thiếu nguyên liệu cho các đơn đã xác nhận:</strong>
             <ul class="list-disc pl-5 mt-1">
                 <li th:each="need : ${ingredients}" th:if="${need.short}"
                     th:text="${need.ingredientName} + ': thiếu ' + ${need.shortageText} + ' (cần ' + ${need.neededText} + ', còn ' + ${need.inStockText} + ')'">
@@ -92,7 +92,7 @@
 
         <section th:unless="${#lists.isEmpty(ingredients)}" class="card overflow-hidden mt-gutter-md">
             <div class="card-header">
-                <h2 class="card-title">Nguyên liệu cho các món còn phải làm</h2>
+                <h2 class="card-title">Nguyên liệu cho các đơn đã xác nhận (chưa trừ kho)</h2>
             </div>
             <table class="data-table">
                 <thead>

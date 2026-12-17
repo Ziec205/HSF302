@@ -15,7 +15,7 @@ public interface KitchenService {
     /** Today's dishes of the branch, summed over orders and grouped by pickup slot. Combos are split into dishes. */
     List<KitchenSlotDTO> findBoard(Branch branch);
 
-    /** Ingredients needed for the portions still to make today, next to the branch stock. */
+    /** Ingredients today's confirmed orders still need (not taken from the stock yet), next to the branch stock. */
     List<IngredientNeedDTO> findIngredientNeeds(Branch branch);
 
     /** "Done" click: every portion needed right now for this dish in this slot is made. */
