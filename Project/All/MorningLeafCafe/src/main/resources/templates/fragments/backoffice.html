@@ -118,6 +118,7 @@
         <nav aria-label="Điều hướng nhân viên" class="flex flex-col gap-1">
             <a th:replace="~{fragments/backoffice :: navLink('/staff', 'receipt_long', 'Hàng chờ đơn', true)}"></a>
             <a th:replace="~{fragments/backoffice :: navLink('/staff/menu', 'no_meals', 'Hết món', false)}"></a>
+            <a th:replace="~{fragments/backoffice :: navLink('/staff/kitchen', 'soup_kitchen', 'Bếp', false)}"></a>
             <a th:replace="~{fragments/backoffice :: navLink('/staff/refunds', 'currency_exchange', 'Hoàn tiền', false)}"></a>
         </nav>
     </div>

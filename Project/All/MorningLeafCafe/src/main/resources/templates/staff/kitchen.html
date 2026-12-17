@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Nhân viên – Bếp</title>
+    <!-- New orders show up without pressing F5 -->
+    <meta http-equiv="refresh" content="15">
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <h1 class="page-title" th:text="${noBranch} ? 'Bếp' : 'Bếp – ' + ${branchName}">Bếp – Morning Leaf Quận 1</h1>
+        <p class="page-subtitle" th:unless="${noBranch}"
+           th:text="'Món cần làm hôm nay ' + ${#temporals.format(today, 'dd/MM/yyyy')} + ', cộng dồn theo khung giờ. Trang tự làm mới mỗi 15 giây.'">
+            Món cần làm hôm nay, cộng dồn theo khung giờ.</p>
+    </header>
+
+    <div th:if="${noBranch}" class="alert alert-info">Bạn chưa được phân công vào chi nhánh nào. Hãy liên hệ Quản trị viên để được phân công.</div>
+
+    <th:block th:unless="${noBranch}">
+        <div th:if="${#lists.isEmpty(slots)}" class="alert alert-info mt-gutter-md">Hôm nay chưa có đơn nào cần làm.</div>
+
+        <!-- Short ingredients come first in the list, so checking the first one is enough -->
+        <div th:if="${!#lists.isEmpty(ingredients) and ingredients[0].short}" class="alert alert-error mt-gutter-md">
+            <strong>Thiếu nguyên liệu cho các món còn phải làm:</strong>
+            <ul class="list-disc pl-5 mt-1">
+                <li th:each="need : ${ingredients}" th:if="${need.short}"
+                    th:text="${need.ingredientName} + ': thiếu ' + ${need.shortageText} + ' (cần ' + ${need.neededText} + ', còn ' + ${need.inStockText} + ')'">
+                    Baguette: thiếu 2 pcs (cần 5 pcs, còn 3 pcs)</li>
+            </ul>
+        </div>
+
+        <section th:each="slot : ${slots}" class="card overflow-hidden mt-gutter-md">
+            <div class="card-header">
+                <h2 class="card-title" th:text="${slot.slotLabel}">07:00 AM – 08:00 AM</h2>
+                <span th:if="${slot.remainingTotal > 0}" class="badge badge-warning"
+                      th:text="'Còn ' + ${slot.remainingTotal} + ' phần'">Còn 6 phần</span>
+                <span th:unless="${slot.remainingTotal > 0}" class="badge badge-success">Đã làm xong</span>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Món</th>
+                    <th scope="col">Cần làm</th>
+                    <th scope="col">Đã làm</th>
+                    <th scope="col">Còn lại</th>
+                    <th scope="col" class="text-right">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <!-- Dishes still to cook first, finished ones below -->
+                <tr th:each="row : ${slot.rows}" th:unless="${row.finished}">
+                    <td class="cell-strong" th:text="${row.dishName}">Bánh mì</td>
+                    <td class="cell-mono" th:text="${row.needed}">3</td>
+                    <td class="cell-mono" th:text="${row.done}">0</td>
+                    <td class="cell-mono"><span class="badge badge-warning" th:text="${row.remaining}">3</span></td>
+                    <td class="cell-actions">
+                        <div class="flex justify-end gap-2">
+                            <form th:if="${row.canUndo}" th:action="@{/staff/kitchen/undo}" method="post">
+                                <input type="hidden" name="slotId" th:value="${row.slotId}">
+                                <input type="hidden" name="dishId" th:value="${row.dishId}">
+                                <button type="submit" class="btn btn-secondary btn-sm">Hoàn tác</button>
+                            </form>
+                            <form th:action="@{/staff/kitchen/done}" method="post">
+                                <input type="hidden" name="slotId" th:value="${row.slotId}">
+                                <input type="hidden" name="dishId" th:value="${row.dishId}">
+                                <button type="submit" class="btn btn-primary btn-sm">Đã làm xong</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="row : ${slot.rows}" th:if="${row.finished}" class="opacity-60">
+                    <td class="cell-strong" th:text="${row.dishName}">Bạc xỉu</td>
+                    <td class="cell-mono" th:text="${row.needed}">2</td>
+                    <td class="cell-mono" th:text="${row.done}">2</td>
+                    <td class="cell-mono">
+                        <span th:if="${row.extra > 0}" class="badge badge-neutral" th:text="'Dư ' + ${row.extra}">Dư 1</span>
+                        <span th:unless="${row.extra > 0}" class="badge badge-success">Xong</span>
+                    </td>
+                    <td class="cell-actions">
+                        <form th:if="${row.canUndo}" th:action="@{/staff/kitchen/undo}" method="post" class="flex justify-end">
+                            <input type="hidden" name="slotId" th:value="${row.slotId}">
+                            <input type="hidden" name="dishId" th:value="${row.dishId}">
+                            <button type="submit" class="btn btn-secondary btn-sm">Hoàn tác</button>
+                        </form>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+
+        <section th:unless="${#lists.isEmpty(ingredients)}" class="card overflow-hidden mt-gutter-md">
+            <div class="card-header">
+                <h2 class="card-title">Nguyên liệu cho các món còn phải làm</h2>
+            </div>
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th scope="col">Nguyên liệu</th>
+                    <th scope="col">Cần</th>
+                    <th scope="col">Tồn kho</th>
+                    <th scope="col">Tình trạng</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="need : ${ingredients}">
+                    <td class="cell-strong" th:text="${need.ingredientName}">Baguette</td>
+                    <td class="cell-mono" th:text="${need.neededText}">5 pcs</td>
+                    <td class="cell-mono" th:text="${need.inStockText}">3 pcs</td>
+                    <td>
+                        <span th:if="${need.short}" class="badge badge-danger" th:text="'Thiếu ' + ${need.shortageText}">Thiếu 2 pcs</span>
+                        <span th:unless="${need.short}" class="badge badge-success">Đủ</span>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+    </th:block>
+</section>
+</body>
+</html>
