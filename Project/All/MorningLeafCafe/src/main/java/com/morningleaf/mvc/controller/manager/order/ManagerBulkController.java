@@ -3,6 +3,7 @@ package com.morningleaf.mvc.controller.manager.order;
 import com.morningleaf.mvc.dto.order.response.StaffOrderViewDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
+import com.morningleaf.mvc.entity.order.RejectReason;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.order.OrderService;
 import org.springframework.stereotype.Controller;
@@ -59,11 +60,12 @@ public class ManagerBulkController {
     @PostMapping("/{id}/reject")
     public String reject(
             @PathVariable Integer id,
-            @RequestParam("reason") String reason,
+            @RequestParam(name = "rejectReasonCode", required = false) RejectReason reasonCode,
+            @RequestParam(name = "reason", required = false) String note,
             Principal principal,
             RedirectAttributes ra) {
         Account manager = accountService.getByUsername(principal.getName());
-        orderService.rejectBulk(manager, id, reason);
+        orderService.rejectBulk(manager, id, reasonCode, note);
         ra.addFlashAttribute("success", "Đơn số lượng lớn #" + id + " đã bị từ chối. Đã tạo yêu cầu hoàn cọc và tặng voucher.");
         return "redirect:/manager/bulk";
     }

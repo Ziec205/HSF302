@@ -1051,16 +1051,26 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.save(order);
     }
 
-    /** Manager rejects a bulk order: the deposit is refunded and the customer gets a voucher. */
+    /** Manager rejects a bulk order: the deposit is refunded; a voucher too, except for a suspected fake order. */
     @Override
     @Transactional
-    public void rejectBulk(Account manager, Integer orderId, String reason) {
+    public boolean rejectBulk(Account manager, Integer orderId, RejectReason reasonCode, String note) {
+        if (reasonCode == null) {
+            throw new BusinessException("Vui lòng chọn lý do từ chối đơn số lượng lớn");
+        }
+        if (reasonCode == RejectReason.OTHER && (note == null || note.isBlank())) {
+            throw new BusinessException("Vui lòng nhập ghi chú khi chọn lý do \"Khác\"");
+        }
         Order order = getBulkAwaiting(manager, orderId);
-        String why = requireReason(reason, "Vui lòng nhập lý do từ chối đơn số lượng lớn");
+        String why = reasonCode.format(note);
         LocalDateTime now = LocalDateTime.now();
         refundAll(order, manager, "Đơn số lượng lớn bị từ chối: " + why);
         closeOrder(order, OrderStatus.REJECTED, "Đơn số lượng lớn bị từ chối: " + why, now);
-        issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Xin lỗi bạn, đơn số lượng lớn " + order.getCode() + " đã bị từ chối");
+        if (!reasonCode.isEligibleForCompensationVoucher()) {
+            return false; // suspected fake order: refund only, no voucher
+        }
+        return issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION,
+                "Xin lỗi bạn, đơn số lượng lớn " + order.getCode() + " đã bị từ chối: " + why);
     }
 
     // ------------------------------------------------------------------ A5: scheduled jobs
