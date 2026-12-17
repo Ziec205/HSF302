@@ -1,6 +1,7 @@
 package com.morningleaf.mvc.service.impl.inventory;
 
 import com.morningleaf.mvc.dto.inventory.request.StockChangeDTO;
+import com.morningleaf.mvc.dto.inventory.response.IngredientNeedDTO;
 import com.morningleaf.mvc.dto.inventory.response.StockMovementViewDTO;
 import com.morningleaf.mvc.dto.inventory.response.StockRowDTO;
 import com.morningleaf.mvc.dto.inventory.response.UnitOptionDTO;
@@ -316,6 +317,69 @@ public class StockServiceImpl implements StockService {
         stock.setMinQuantity(minQuantity.setScale(6, RoundingMode.HALF_UP));
         stock.setUpdatedAt(LocalDateTime.now());
         branchIngredientRepository.save(stock);
+    }
+
+    @Override
+    public List<IngredientNeedDTO> findIngredientNeeds(Branch branch, Map<Dish, Integer> portions) {
+        // TreeMap keeps the ingredients sorted by id, so the list has the same order on every refresh.
+        Map<Integer, BigDecimal> needById = new TreeMap<>();
+        Map<Integer, Ingredient> ingredientById = new HashMap<>();
+        for (Map.Entry<Dish, Integer> entry : portions.entrySet()) {
+            addRecipe(entry.getKey(), entry.getValue(), needById, ingredientById);
+        }
+
+        List<IngredientNeedDTO> shortRows = new ArrayList<>();
+        List<IngredientNeedDTO> enoughRows = new ArrayList<>();
+        for (Map.Entry<Integer, BigDecimal> entry : needById.entrySet()) {
+            Ingredient ingredient = ingredientById.get(entry.getKey());
+            IngredientNeedDTO row = new IngredientNeedDTO(ingredient.getIngredientId(), ingredient.getIngredientName(),
+                    ingredient.getBaseUnit().getSymbol(), entry.getValue(), currentQuantity(branch, ingredient));
+            if (row.isShort()) {
+                shortRows.add(row);
+            } else {
+                enoughRows.add(row);
+            }
+        }
+
+        // Short ingredients first, so the kitchen sees them at the top.
+        shortRows.addAll(enoughRows);
+        return shortRows;
+    }
+
+    /** Adds the recipe of one dish, times the portions, to the needed amount of each ingredient (base unit). */
+    private void addRecipe(Dish dish, int portions, Map<Integer, BigDecimal> needById, Map<Integer, Ingredient> ingredientById) {
+        if (portions <= 0) {
+            return;
+        }
+        for (DishIngredient recipeLine : dishIngredientRepository.findByDishOrderByDishIngredientIdAsc(dish)) {
+            Ingredient ingredient = recipeLine.getIngredient();
+            BigDecimal perPortion = recipeLine.getBaseQuantity();
+            if (ingredient == null || perPortion == null) {
+                continue;
+            }
+            if (perPortion.signum() <= 0) {
+                continue;
+            }
+
+            Integer id = ingredient.getIngredientId();
+            BigDecimal need = perPortion.multiply(BigDecimal.valueOf(portions)).setScale(6, RoundingMode.HALF_UP);
+            ingredientById.put(id, ingredient);
+            BigDecimal before = needById.get(id);
+            if (before == null) {
+                needById.put(id, need);
+            } else {
+                needById.put(id, before.add(need));
+            }
+        }
+    }
+
+    /** Stock of the ingredient in the branch now. 0 when the branch never had it. */
+    private BigDecimal currentQuantity(Branch branch, Ingredient ingredient) {
+        Optional<BranchIngredient> found = branchIngredientRepository.findByBranchAndIngredient(branch, ingredient);
+        if (found.isEmpty()) {
+            return BigDecimal.ZERO;
+        }
+        return found.get().getQuantity();
     }
 
     private Branch requireOpenBranch(Account manager) {
