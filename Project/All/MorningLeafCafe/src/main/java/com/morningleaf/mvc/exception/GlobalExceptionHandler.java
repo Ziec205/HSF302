@@ -8,6 +8,9 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.ModelAndView;
 import org.springframework.web.servlet.support.RequestContextUtils;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 /** @ControllerAdvice: one place to turn exceptions into user-friendly pages. */
 @ControllerAdvice
@@ -47,6 +50,26 @@ public class GlobalExceptionHandler {
         ModelAndView mv = new ModelAndView("error/error");
         mv.addObject("title", "Không tìm thấy");
         mv.addObject("message", ex.getMessage());
+        return mv;
+    }
+
+    /** A link to a page that does not exist: show our error page, not Spring's JSON / Whitelabel page. */
+    @ExceptionHandler(NoResourceFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    public ModelAndView handleNoPage(NoResourceFoundException ex) {
+        ModelAndView mv = new ModelAndView("error/error");
+        mv.addObject("title", "Không tìm thấy trang");
+        mv.addObject("message", "Trang bạn tìm không tồn tại hoặc đã bị xóa.");
+        return mv;
+    }
+
+    /** A wrong value in the address, e.g. /orders/abc or /menu?branchId=abc where a number is expected. */
+    @ExceptionHandler({MethodArgumentTypeMismatchException.class, MissingServletRequestParameterException.class})
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    public ModelAndView handleBadAddress(Exception ex) {
+        ModelAndView mv = new ModelAndView("error/error");
+        mv.addObject("title", "Đường dẫn không hợp lệ");
+        mv.addObject("message", "Đường dẫn bạn mở có giá trị không đúng. Vui lòng quay lại và thử lại.");
         return mv;
     }
 }
