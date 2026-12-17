@@ -6,6 +6,8 @@ import com.morningleaf.mvc.dto.order.request.CartLine;
 import com.morningleaf.mvc.dto.order.response.CartView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.OrderType;
+import com.morningleaf.mvc.exception.BusinessException;
+import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.CartService;
 import jakarta.servlet.http.HttpSession;
@@ -16,11 +18,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 
 @Controller
 @RequestMapping("/cart")
@@ -94,6 +98,26 @@ public class CartController {
         redirect.addAttribute("tab", tab);
         redirect.addAttribute("day", day);
         return "redirect:/menu";
+    }
+
+    /** Same as {@link #add} for js/cart.js: answers with JSON, so the menu page stays where it is. */
+    @PostMapping(value = "/add", headers = "X-Requested-With=fetch")
+    @ResponseBody
+    public Map<String, Object> addWithoutReload(@RequestParam Integer branchId,
+                                                @RequestParam CartLine.Type type,
+                                                @RequestParam Integer refId,
+                                                @RequestParam(defaultValue = "1") int quantity,
+                                                HttpSession session) {
+        Cart cart = getCart(session);
+        if (!cart.isEmpty() && cart.getBranchId() != null && !cart.getBranchId().equals(branchId)) {
+            return Map.of("ok", false, "needsConfirm", true);
+        }
+        try {
+            cartService.add(cart, branchId, type, refId, quantity);
+        } catch (BusinessException | NotFoundException ex) {
+            return Map.of("ok", false, "message", ex.getMessage());
+        }
+        return Map.of("ok", true, "message", "Đã thêm vào giỏ hàng.", "count", cart.getTotalQuantity());
     }
 
     @PostMapping("/remove")

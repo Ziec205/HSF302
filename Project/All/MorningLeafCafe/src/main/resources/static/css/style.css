@@ -31,7 +31,30 @@
     --ml-font-mono: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
 }
 
-html { scroll-behavior: smooth; }
+html { scroll-behavior: smooth; scrollbar-gutter: stable; }
+
+/* ---------- Smooth change between pages (browsers without support just load the page) ---------- */
+@view-transition { navigation: auto; }
+::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: 140ms; }
+#site-navbar { view-transition-name: site-navbar; }
+
+/* ---------- Cart feedback (js/cart.js) ---------- */
+#cart-toast {
+    position: fixed; left: 50%; bottom: 24px; z-index: 60; max-width: calc(100vw - 32px);
+    padding: 12px 20px; border-radius: 9999px; background: var(--ml-primary); color: var(--ml-on-primary);
+    font-size: 14px; line-height: 20px; font-weight: 600; box-shadow: 0 8px 24px rgb(0 0 0 / .18);
+    opacity: 0; transform: translate(-50%, 12px); pointer-events: none; transition: opacity 160ms ease-out, transform 160ms ease-out;
+}
+#cart-toast.is-open { opacity: 1; transform: translate(-50%, 0); }
+#cart-toast.is-error { background: var(--ml-error); }
+.cart-bump { animation: cart-bump 260ms ease-out; }
+@keyframes cart-bump { 40% { transform: scale(1.35); } }
+@media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    @view-transition { navigation: none; }
+    .cart-bump { animation: none; }
+    #cart-toast { transition: none; }
+}
 body { font-family: var(--ml-font-body); color: var(--ml-text); background: var(--ml-surface); -webkit-font-smoothing: antialiased; }
 
 .material-symbols-outlined {

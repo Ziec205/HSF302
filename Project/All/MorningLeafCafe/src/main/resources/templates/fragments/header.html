@@ -51,8 +51,8 @@
                     <path d="M3 6h18"/>
                     <path d="M16 10a4 4 0 0 1-8 0"/>
                 </svg>
-                <span th:if="${cartCount != null and cartCount > 0}"
-                      th:text="${cartCount}"
+                <span id="cart-badge" th:text="${cartCount ?: 0}"
+                      th:classappend="${cartCount != null and cartCount > 0} ? '' : 'hidden'"
                       class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#C46D3B] text-white font-mono text-[10px] font-semibold">0</span>
             </a>
 

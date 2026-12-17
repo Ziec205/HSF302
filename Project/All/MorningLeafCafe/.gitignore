@@ -41,3 +41,5 @@ uploads/
 .env.*
 !.env.example
 *.local.properties
+### Tailwind build ###
+node_modules/

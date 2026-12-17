@@ -14,15 +14,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title layout:title-pattern="$CONTENT_TITLE — Morning Leaf Cafe">Morning Leaf Cafe</title>
     <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}">
-    <!-- Tailwind (layout utilities) + Morning Leaf design tokens -->
-    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
-    <script th:src="@{/js/tailwind.config.js}"></script>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500&display=swap" rel="stylesheet">
     <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=block" rel="stylesheet">
     <!-- Global stylesheet used by all pages -->
     <link rel="stylesheet" th:href="@{/css/style.css}">
+    <!-- Tailwind built ahead of time, so the first paint already has its styles (no flash between pages). Rebuild: README -->
+    <link rel="stylesheet" th:href="@{/css/tailwind.css}">
+    <!-- Tailwind CDN, deferred: only adds classes that are not in tailwind.css yet -->
+    <script defer src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script defer th:src="@{/js/tailwind.config.js}"></script>
 </head>
 <body class="bg-surface text-on-surface font-body min-h-screen antialiased">
 

@@ -62,6 +62,13 @@ src/main/resources
 └── static        # css, js, images
 ```
 
+**CSS Tailwind** được build sẵn vào `static/css/tailwind.css` để trang hiện đúng giao diện ngay, không bị giật khi chuyển trang. Class mới chưa build vẫn chạy nhờ bản CDN, nên lúc code không cần làm gì. Trước khi nộp hoặc demo thì build lại (cần Node.js), chạy trong `Project/All/MorningLeafCafe`:
+
+```
+npm install --no-save --no-package-lock tailwindcss@3.4.17 @tailwindcss/forms @tailwindcss/container-queries
+npx tailwindcss -c tailwind.build.cjs -o src/main/resources/static/css/tailwind.css --minify
+```
+
 Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V22`, file kế tiếp là `V23__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
