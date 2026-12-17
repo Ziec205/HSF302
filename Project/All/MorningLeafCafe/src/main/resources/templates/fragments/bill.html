@@ -10,6 +10,7 @@
         <div>
             <h2>Hóa đơn</h2>
             <p th:text="${placed} ? 'Mã đơn ' + ${order.code} : 'Mã đơn có sau khi đặt hàng'">Mã đơn #ML-0001</p>
+            <p th:if="${placed}" id="bill-order-date" th:text="'Ngày đặt ' + ${@fmt.dateTime(order.orderDate)}">Ngày đặt 17/12/2026 07:32</p>
         </div>
         <span th:if="${placed}" id="payment-status-badge" role="status" class="badge"
               th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
