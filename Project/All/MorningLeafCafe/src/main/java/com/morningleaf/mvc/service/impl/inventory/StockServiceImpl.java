@@ -40,6 +40,12 @@ import java.util.*;
 @Service
 @Transactional(readOnly = true)
 public class StockServiceImpl implements StockService {
+    /** Today's orders that will still take stock when they move to "Preparing". */
+    private static final Set<OrderStatus> NOT_TAKEN_YET = EnumSet.of(
+            OrderStatus.AWAITING_APPROVAL,
+            OrderStatus.PENDING,
+            OrderStatus.CONFIRMED);
+
     private static final BigDecimal MAX_STOCK = new BigDecimal("999999999999");
 
     private final BranchIngredientRepository branchIngredientRepository;
@@ -344,6 +350,157 @@ public class StockServiceImpl implements StockService {
         // Short ingredients first, so the kitchen sees them at the top.
         shortRows.addAll(enoughRows);
         return shortRows;
+    }
+
+    @Override
+    public void addOrderPortions(Order order, Map<Dish, Integer> portions) {
+        for (OrderDish line : order.getDishes()) {
+            addPortions(portions, line.getDish(), line.getQuantity());
+        }
+        // shortcut: uses the combo's dishes as they are now, not at order time; snapshot them if combos get edited mid-day
+        for (OrderCombo line : order.getCombos()) {
+            for (ComboDish item : line.getCombo().getItems()) {
+                addPortions(portions, item.getDish(), item.getQuantity() * line.getQuantity());
+            }
+        }
+    }
+
+    @Override
+    public void checkStockForNewOrder(Order order) {
+        LocalDate today = LocalDate.now();
+        if (!today.equals(order.getPickupDate())) {
+            return; // later days are limited by the daily quota; the manager imports stock before then
+        }
+
+        Map<Dish, Integer> mine = new LinkedHashMap<>();
+        addOrderPortions(order, mine);
+        List<IngredientNeedDTO> myNeeds = findIngredientNeeds(order.getBranch(), mine);
+        if (myNeeds.isEmpty()) {
+            return; // no recipe: nothing to check
+        }
+
+        // Add today's accepted orders that have not taken their stock yet: they will need it too.
+        Map<Dish, Integer> all = new LinkedHashMap<>(mine);
+        for (Order other : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(order.getBranch(), today)) {
+            if (NOT_TAKEN_YET.contains(other.getStatus())) {
+                addOrderPortions(other, all);
+            }
+        }
+
+        // Only ingredients of this order can stop it; another dish being short is not this customer's problem.
+        Set<Integer> myIngredients = new HashSet<>();
+        for (IngredientNeedDTO need : myNeeds) {
+            myIngredients.add(need.getIngredientId());
+        }
+        List<String> shortItems = new ArrayList<>();
+        for (IngredientNeedDTO need : findIngredientNeeds(order.getBranch(), all)) {
+            if (need.isShort() && myIngredients.contains(need.getIngredientId())) {
+                shortItems.add(need.getIngredientName());
+            }
+        }
+        if (!shortItems.isEmpty()) {
+            throw new BusinessException("Chi nhánh không đủ nguyên liệu cho đơn hôm nay (" + String.join(", ", shortItems)
+                    + "). Vui lòng bớt món hoặc chọn ngày khác.");
+        }
+    }
+
+    @Override
+    @Transactional
+    public void useForOrder(Order order) {
+        if (stockMovementRepository.existsByOrderAndMovementType(order, StockMovementType.ORDER_USE)) {
+            return; // already taken once
+        }
+
+        Map<Dish, Integer> portions = new LinkedHashMap<>();
+        addOrderPortions(order, portions);
+        // TreeMap keeps ingredient ids sorted, so stock rows are always locked in the same order (no deadlock).
+        Map<Integer, BigDecimal> needById = new TreeMap<>();
+        Map<Integer, Ingredient> ingredientById = new HashMap<>();
+        for (Map.Entry<Dish, Integer> entry : portions.entrySet()) {
+            addRecipe(entry.getKey(), entry.getValue(), needById, ingredientById);
+        }
+
+        // Pass 1: lock and check every ingredient first, so nothing is taken when one of them is short.
+        Branch branch = order.getBranch();
+        Map<Integer, BranchIngredient> stockById = new HashMap<>();
+        List<String> shortItems = new ArrayList<>();
+        for (Map.Entry<Integer, BigDecimal> entry : needById.entrySet()) {
+            Ingredient ingredient = ingredientById.get(entry.getKey());
+            BranchIngredient stock = lockStock(branch, ingredient);
+            stockById.put(entry.getKey(), stock);
+
+            BigDecimal need = entry.getValue();
+            if (stock.getQuantity().compareTo(need) < 0) {
+                String symbol = ingredient.getBaseUnit().getSymbol();
+                shortItems.add(ingredient.getIngredientName() + " (cần " + StockRowDTO.format(need) + " " + symbol
+                        + ", còn " + StockRowDTO.format(stock.getQuantity()) + " " + symbol + ")");
+            }
+        }
+        if (!shortItems.isEmpty()) {
+            throw new BusinessException("Không đủ nguyên liệu cho đơn " + order.getCode() + ": "
+                    + String.join(", ", shortItems) + ".");
+        }
+
+        // Pass 2: take the stock, one ORDER_USE line per ingredient.
+        LocalDateTime now = LocalDateTime.now();
+        for (Map.Entry<Integer, BigDecimal> entry : needById.entrySet()) {
+            BranchIngredient stock = stockById.get(entry.getKey());
+            BigDecimal balance = stock.getQuantity().subtract(entry.getValue());
+            stock.setQuantity(balance);
+            stock.setUpdatedAt(now);
+            branchIngredientRepository.save(stock);
+
+            saveOrderMovement(order, ingredientById.get(entry.getKey()), StockMovementType.ORDER_USE,
+                    entry.getValue().negate(), balance, "Dùng cho đơn " + order.getCode(), now);
+        }
+    }
+
+    @Override
+    @Transactional
+    public void returnForOrder(Order order) {
+        if (stockMovementRepository.existsByOrderAndMovementType(order, StockMovementType.ORDER_RETURN)) {
+            return; // already given back once
+        }
+
+        // No ORDER_USE lines = the order was closed before "Preparing", so there is nothing to give back.
+        List<StockMovement> usedLines = stockMovementRepository.findByOrderAndMovementTypeOrderByIngredientIngredientIdAsc(
+                order, StockMovementType.ORDER_USE);
+        LocalDateTime now = LocalDateTime.now();
+        for (StockMovement used : usedLines) {
+            BigDecimal back = used.getChangeQty().negate();
+            BranchIngredient stock = lockStock(used.getBranch(), used.getIngredient());
+            BigDecimal balance = stock.getQuantity().add(back);
+            stock.setQuantity(balance);
+            stock.setUpdatedAt(now);
+            branchIngredientRepository.save(stock);
+
+            saveOrderMovement(order, used.getIngredient(), StockMovementType.ORDER_RETURN,
+                    back, balance, "Hoàn kho từ đơn " + order.getCode(), now);
+        }
+    }
+
+    private void addPortions(Map<Dish, Integer> portions, Dish dish, int quantity) {
+        Integer before = portions.get(dish);
+        if (before == null) {
+            portions.put(dish, quantity);
+        } else {
+            portions.put(dish, before + quantity);
+        }
+    }
+
+    /** ORDER_USE / ORDER_RETURN lines have an order and no person (shown as "System"). */
+    private void saveOrderMovement(Order order, Ingredient ingredient, StockMovementType type,
+                                   BigDecimal change, BigDecimal balance, String note, LocalDateTime now) {
+        StockMovement movement = new StockMovement();
+        movement.setBranch(order.getBranch());
+        movement.setIngredient(ingredient);
+        movement.setMovementType(type);
+        movement.setChangeQty(change);
+        movement.setBalanceAfter(balance);
+        movement.setOrder(order);
+        movement.setNote(note);
+        movement.setCreatedAt(now);
+        stockMovementRepository.save(movement);
     }
 
     /** Adds the recipe of one dish, times the portions, to the needed amount of each ingredient (base unit). */

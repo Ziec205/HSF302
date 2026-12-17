@@ -42,6 +42,7 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.account.AntiSpamService;
 import com.morningleaf.mvc.service.branch.SlotService;
+import com.morningleaf.mvc.service.inventory.StockService;
 import com.morningleaf.mvc.service.order.CartService;
 import com.morningleaf.mvc.service.order.DeliveryService;
 import com.morningleaf.mvc.service.order.OrderService;
@@ -86,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentService paymentService;
     private final AccountService accountService;
     private final DeliveryService deliveryService;
+    private final StockService stockService;
     // Implemented by other members (P6, V6, F9): looked up lazily so the app still starts before they are merged.
     private final ObjectProvider<CartService> cartServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
@@ -96,6 +98,7 @@ public class OrderServiceImpl implements OrderService {
                             DishRepository dishRepository, ComboRepository comboRepository,
                             SlotService slotService, AppSettings settings, PaymentService paymentService,
                             AccountService accountService, DeliveryService deliveryService,
+                            StockService stockService,
                             ObjectProvider<CartService> cartServiceProvider,
                             ObjectProvider<VoucherService> voucherServiceProvider,
                             ObjectProvider<AntiSpamService> antiSpamServiceProvider) {
@@ -110,6 +113,7 @@ public class OrderServiceImpl implements OrderService {
         this.paymentService = paymentService;
         this.accountService = accountService;
         this.deliveryService = deliveryService;
+        this.stockService = stockService;
         this.cartServiceProvider = cartServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
         this.antiSpamServiceProvider = antiSpamServiceProvider;
@@ -448,6 +452,7 @@ public class OrderServiceImpl implements OrderService {
             order.setPaymentStatus(OrderPaymentStatus.UNPAID);
         }
 
+        stockService.checkStockForNewOrder(order); // orders for today need the ingredients on the shelf now
         Order saved = orderRepository.save(order);
         if (voucher != null) {
             voucherService.markUsed(voucher, owner, saved);
@@ -685,6 +690,7 @@ public class OrderServiceImpl implements OrderService {
             order.setPaymentStatus(OrderPaymentStatus.UNPAID);
         }
 
+        stockService.checkStockForNewOrder(order); // orders for today need the ingredients on the shelf now
         Order saved = orderRepository.save(order);
         if (voucher != null) {
             voucherService.markUsed(voucher, customer, saved);
@@ -922,7 +928,12 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime now = LocalDateTime.now();
         assignStaff(order, user);
         switch (target) {
-            case CONFIRMED, PREPARING -> order.setStatus(target);
+            case CONFIRMED -> order.setStatus(OrderStatus.CONFIRMED);
+            case PREPARING -> {
+                // The kitchen starts cooking: take the recipe ingredients of the whole order (fails when stock is short).
+                stockService.useForOrder(order);
+                order.setStatus(OrderStatus.PREPARING);
+            }
             case READY -> {
                 order.setStatus(OrderStatus.READY);
                 order.setReadyAt(now);
@@ -1115,6 +1126,7 @@ public class OrderServiceImpl implements OrderService {
 
     /** Final status of an order that will not be picked up; the voucher goes back to the customer. */
     private void closeOrder(Order order, OrderStatus status, String reason, LocalDateTime now) {
+        stockService.returnForOrder(order); // gives back the ingredients if the kitchen had already started
         order.setStatus(status);
         order.setStatusReason(reason.length() > 500 ? reason.substring(0, 500) : reason);
         order.setCancelledAt(now);
