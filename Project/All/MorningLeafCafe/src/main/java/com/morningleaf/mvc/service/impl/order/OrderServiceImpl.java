@@ -376,14 +376,12 @@ public class OrderServiceImpl implements OrderService {
                 giftOd.setOrder(order);
                 giftOd.setDish(giftDish);
                 giftOd.setQuantity(giftQty);
-                giftOd.setUnitPrice(giftDish.getPrice());
+                giftOd.setUnitPrice(BigDecimal.ZERO);
                 order.getDishes().add(giftOd);
                 portions.merge(giftDish, giftQty, Integer::sum);
                 quantity += giftQty;
 
-                BigDecimal giftLineTotal = voucherService.giftValueFor(voucher);
-                subTotal = subTotal.add(giftLineTotal);
-                voucherDiscount = giftLineTotal;
+                voucherDiscount = BigDecimal.ZERO;
             } else {
                 voucherDiscount = voucherService.discountFor(voucher, subTotal);
             }
