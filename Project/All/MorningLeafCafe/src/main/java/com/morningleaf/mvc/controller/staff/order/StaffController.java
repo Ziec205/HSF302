@@ -202,6 +202,9 @@ public class StaffController {
         Account user = currentUser(principal);
         Order order = orderService.getForBranchUser(user, id);
         model.addAttribute("order", StaffOrderViewDTO.toDto(order, orderService.isLate(order)));
+        // "Mark ready" stays off until the kitchen has made every dish of the order.
+        model.addAttribute("kitchenReady", order.getStatus() != OrderStatus.PREPARING
+                || packingService.isReadyToPack(order.getBranch(), id));
         model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("failReasons", DeliveryFailReason.values());
         model.addAttribute("rejectReasons", RejectReason.values());
@@ -227,8 +230,8 @@ public class StaffController {
             }
             effectiveReason = rejectReasonCode.format(reason);
         }
-        // From the packing page an order can be ready only when the kitchen has made all its dishes.
-        if (target == OrderStatus.READY && "packing".equalsIgnoreCase(back)
+        // An order can be ready only when the kitchen has made all its dishes (packing page, order page and queue alike).
+        if (target == OrderStatus.READY
                 && user.getBranch() != null && !packingService.isReadyToPack(user.getBranch(), id)) {
             throw new BusinessException("Bếp chưa làm đủ món cho đơn #" + id + ", chưa thể chuyển sang \"Đã sẵn sàng\".");
         }

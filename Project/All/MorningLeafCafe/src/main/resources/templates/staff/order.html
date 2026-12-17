@@ -206,7 +206,12 @@
                         <form th:if="${order.status.name() == 'PREPARING'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="READY"/>
-                            <button type="submit" class="btn btn-primary">Đánh dấu sẵn sàng</button>
+                            <button type="submit" class="btn btn-primary disabled:opacity-40" th:disabled="${!kitchenReady}">Đánh dấu sẵn sàng</button>
+                            <p th:unless="${kitchenReady}" class="text-label-sm text-on-surface-variant mt-1">
+                                Bếp chưa làm đủ món. Xem
+                                <a th:href="@{/staff/kitchen}" class="text-primary hover:underline">Bếp</a> hoặc
+                                <a th:href="@{/staff/packing}" class="text-primary hover:underline">Chia đơn</a>.
+                            </p>
                         </form>
                         <form th:if="${order.status.name() == 'READY' and order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
