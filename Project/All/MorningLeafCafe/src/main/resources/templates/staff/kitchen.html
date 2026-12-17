@@ -10,7 +10,7 @@
     <header class="pb-4 border-b border-outline-variant">
         <h1 class="page-title" th:text="${noBranch} ? 'Bếp' : 'Bếp – ' + ${branchName}">Bếp – Morning Leaf Quận 1</h1>
         <p class="page-subtitle" th:unless="${noBranch}"
->Món cần làm của các đơn đã xác nhận, cộng dồn theo khung giờ. Đơn mới tự hiện, không cần tải lại trang.</p>
+>Nhân viên bấm “Bắt đầu chuẩn bị” đơn nào, món của đơn đó hiện ngay tại đây.</p>
         <p id="kitchen-offline" role="status" class="hidden text-label-md text-error">Mất kết nối, đang thử lại…</p>
     </header>
 
@@ -18,19 +18,11 @@
 
     <!-- The script below replaces this block when something changes -->
     <div id="kitchen-live" th:unless="${noBranch}">
-        <nav class="flex flex-wrap gap-2 mt-gutter-md" aria-label="Ngày nhận hàng">
-            <a th:each="d : ${days}" th:href="@{/staff/kitchen(day=${d.key})}" class="btn btn-sm"
-               th:classappend="${d.key == day} ? 'btn-primary' : 'btn-secondary'"
-               th:attr="aria-current=${d.key == day ? 'date' : null}"
-               th:text="(${d.key == today} ? 'Hôm nay' : (${d.key == today.plusDays(1)} ? 'Ngày mai' : ${#temporals.format(d.key, 'EEEE')}))
-                        + ' ' + ${#temporals.format(d.key, 'dd/MM')} + ' · ' + ${d.value} + ' đơn'">Hôm nay 18/12 · 3 đơn</a>
-        </nav>
-
-        <div th:if="${#lists.isEmpty(slots)}" class="alert alert-info mt-gutter-md" th:text="'Ngày ' + ${#temporals.format(day, 'dd/MM')} + ' chưa có món nào cần làm.'">Ngày này chưa có món nào cần làm.</div>
+        <div th:if="${boards.isEmpty()}" class="alert alert-info mt-gutter-md">Chưa có món nào cần làm. Món sẽ hiện ngay khi nhân viên bấm “Bắt đầu chuẩn bị”.</div>
 
         <!-- Short ingredients come first in the list, so checking the first one is enough -->
         <div th:if="${!#lists.isEmpty(ingredients) and ingredients[0].short}" class="alert alert-error mt-gutter-md">
-            <strong>Thiếu nguyên liệu cho các đơn đã xác nhận:</strong>
+            <strong>Kho không đủ cho các đơn sắp chuẩn bị:</strong>
             <ul class="list-disc pl-5 mt-1">
                 <li th:each="need : ${ingredients}" th:if="${need.short}"
                     th:text="${need.ingredientName} + ': thiếu ' + ${need.shortageText} + ' (cần ' + ${need.neededText} + ', còn ' + ${need.inStockText} + ')'">
@@ -38,9 +30,13 @@
             </ul>
         </div>
 
-        <section th:each="slot : ${slots}" class="card overflow-hidden mt-gutter-md">
+        <th:block th:each="board : ${boards}" th:with="day=${board.key}">
+        <section th:each="slot : ${board.value}" class="card overflow-hidden mt-gutter-md">
             <div class="card-header">
-                <h2 class="card-title" th:text="${slot.slotLabel}">07:00 AM – 08:00 AM</h2>
+                <h2 class="card-title">
+                    <span th:text="(${day == today} ? 'Hôm nay' : (${day == today.plusDays(1)} ? 'Ngày mai' : ${#temporals.format(day, 'EEEE')}))
+                                   + ' ' + ${#temporals.format(day, 'dd/MM')} + ' · ' + ${slot.slotLabel}">Ngày mai 18/12 · 07:00 AM – 08:00 AM</span>
+                </h2>
                 <span th:if="${slot.remainingTotal > 0}" class="badge badge-warning"
                       th:text="'Còn ' + ${slot.remainingTotal} + ' phần'">Còn 6 phần</span>
                 <span th:unless="${slot.remainingTotal > 0}" class="badge badge-success">Đã làm xong</span>
@@ -57,7 +53,7 @@
                 </thead>
                 <tbody>
                 <!-- Dishes still to cook first, finished ones below -->
-                <tr th:each="row : ${slot.rows}" th:unless="${row.finished}" th:attr="data-dish=${row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
+                <tr th:each="row : ${slot.rows}" th:unless="${row.finished}" th:attr="data-dish=${day + '-' + row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
                     <td class="cell-strong" th:text="${row.dishName}">Bánh mì</td>
                     <td class="cell-mono" th:text="${row.needed}">3</td>
                     <td class="cell-mono" th:text="${row.done}">0</td>
@@ -79,7 +75,7 @@
                         </div>
                     </td>
                 </tr>
-                <tr th:each="row : ${slot.rows}" th:if="${row.finished}" class="opacity-60" th:attr="data-dish=${row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
+                <tr th:each="row : ${slot.rows}" th:if="${row.finished}" class="opacity-60" th:attr="data-dish=${day + '-' + row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
                     <td class="cell-strong" th:text="${row.dishName}">Bạc xỉu</td>
                     <td class="cell-mono" th:text="${row.needed}">2</td>
                     <td class="cell-mono" th:text="${row.done}">2</td>
@@ -99,10 +95,11 @@
                 </tbody>
             </table>
         </section>
+        </th:block>
 
         <section th:unless="${#lists.isEmpty(ingredients)}" class="card overflow-hidden mt-gutter-md">
             <div class="card-header">
-                <h2 class="card-title">Nguyên liệu cho các đơn đã xác nhận (chưa trừ kho)</h2>
+                <h2 class="card-title">Nguyên liệu cho các đơn sắp chuẩn bị</h2>
             </div>
             <table class="data-table">
                 <thead>

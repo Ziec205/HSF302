@@ -70,7 +70,7 @@ class KitchenServiceImplTest {
     @Test
     void addsUpTheSameDishFromDifferentOrders() {
         // The example of the task: coffee + bread, bread + bac xiu, bac xiu + bread
-        Order first = order(OrderStatus.CONFIRMED, slot7);
+        Order first = order(OrderStatus.PREPARING, slot7);
         addDish(first, coffee, 1);
         addDish(first, bread, 1);
         Order second = order(OrderStatus.PREPARING, slot7);
@@ -95,7 +95,8 @@ class KitchenServiceImplTest {
         addDish(order(OrderStatus.CANCELLED, slot7), bread, 1);
         addDish(order(OrderStatus.REJECTED, slot7), bread, 1);
         addDish(order(OrderStatus.EXPIRED, slot7), bread, 1);
-        addDish(order(OrderStatus.CONFIRMED, slot7), bread, 2);
+        addDish(order(OrderStatus.CONFIRMED, slot7), bread, 1); // staff has not started it yet
+        addDish(order(OrderStatus.PREPARING, slot7), bread, 2);
 
         List<KitchenSlotDTO> board = kitchenService.findBoard(branch);
 
@@ -108,7 +109,7 @@ class KitchenServiceImplTest {
         addComboItem(breakfast, bread, 1);
         addComboItem(breakfast, coffee, 2);
 
-        Order order = order(OrderStatus.CONFIRMED, slot7);
+        Order order = order(OrderStatus.PREPARING, slot7);
         addCombo(order, breakfast, 2);
         addDish(order, bread, 1);
 
@@ -120,8 +121,8 @@ class KitchenServiceImplTest {
 
     @Test
     void keepsEachPickupSlotApart() {
-        addDish(order(OrderStatus.CONFIRMED, slot7), bread, 2);
-        addDish(order(OrderStatus.CONFIRMED, slot8), bread, 5);
+        addDish(order(OrderStatus.PREPARING, slot7), bread, 2);
+        addDish(order(OrderStatus.PREPARING, slot8), bread, 5);
 
         List<KitchenSlotDTO> board = kitchenService.findBoard(branch);
 
@@ -132,7 +133,7 @@ class KitchenServiceImplTest {
 
     @Test
     void showsWhatIsLeftAfterNewOrdersComeIn() {
-        addDish(order(OrderStatus.CONFIRMED, slot7), bread, 5);
+        addDish(order(OrderStatus.PREPARING, slot7), bread, 5);
         todayProgress.add(progress(slot7, bread, 3, 0));
 
         KitchenRowDTO row = findRow(kitchenService.findBoard(branch), bread);
@@ -146,7 +147,7 @@ class KitchenServiceImplTest {
 
     @Test
     void showsExtraWhenAnOrderIsCancelledAfterCooking() {
-        addDish(order(OrderStatus.CONFIRMED, slot7), bread, 2);
+        addDish(order(OrderStatus.PREPARING, slot7), bread, 2);
         todayProgress.add(progress(slot7, bread, 3, null));
 
         KitchenRowDTO row = findRow(kitchenService.findBoard(branch), bread);

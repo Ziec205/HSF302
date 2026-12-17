@@ -20,11 +20,14 @@ public interface KitchenService {
         return findBoard(branch, LocalDate.now());
     }
 
-    /** Today, then the later days with orders still to cook. Value = number of those orders. */
-    Map<LocalDate, Long> findWorkDays(Branch branch);
+    /**
+     * The whole kitchen board: today, then every later day with orders being prepared.
+     * An order shows up when staff presses "Start preparing". Days without dishes are left out.
+     */
+    Map<LocalDate, List<KitchenSlotDTO>> findBoards(Branch branch);
 
-    /** Ingredients the confirmed orders of this day still need (not taken from the stock yet), next to the branch stock. */
-    List<IngredientNeedDTO> findIngredientNeeds(Branch branch, LocalDate day);
+    /** Ingredients the confirmed orders, today and later, will need when staff starts them, next to the branch stock. */
+    List<IngredientNeedDTO> findIngredientNeeds(Branch branch);
 
     /** "Done" click: every portion needed right now for this dish in this slot is made. */
     void markDone(Account staff, LocalDate day, Integer slotId, Integer dishId);

@@ -28,16 +28,14 @@ import java.util.*;
 @Service
 @Transactional(readOnly = true)
 public class KitchenServiceImpl implements KitchenService {
-    /** Orders the kitchen does not cook: not accepted yet, or closed before cooking. */
+    /** Orders the kitchen does not see: staff has not pressed "Start preparing" yet, or closed before cooking. */
     private static final Set<OrderStatus> NOT_COOKED = EnumSet.of(
             OrderStatus.AWAITING_APPROVAL,
             OrderStatus.PENDING,
+            OrderStatus.CONFIRMED,
             OrderStatus.CANCELLED,
             OrderStatus.REJECTED,
             OrderStatus.EXPIRED);
-
-    /** Orders the kitchen still has to cook. */
-    private static final Set<OrderStatus> TO_COOK = EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING);
 
     private final OrderRepository orderRepository;
     private final KitchenProgressRepository kitchenProgressRepository;
@@ -58,14 +56,20 @@ public class KitchenServiceImpl implements KitchenService {
     }
 
     @Override
-    public Map<LocalDate, Long> findWorkDays(Branch branch) {
+    public Map<LocalDate, List<KitchenSlotDTO>> findBoards(Branch branch) {
         LocalDate today = LocalDate.now();
-        Map<LocalDate, Long> days = new LinkedHashMap<>();
-        days.put(today, 0L);
-        for (Object[] row : orderRepository.countByPickupDateFrom(branch, today, TO_COOK)) {
-            days.put((LocalDate) row[0], (Long) row[1]);
+        Set<LocalDate> days = new LinkedHashSet<>();
+        days.add(today);
+        days.addAll(orderRepository.findPickupDatesFrom(branch, today, OrderStatus.PREPARING));
+
+        Map<LocalDate, List<KitchenSlotDTO>> boards = new LinkedHashMap<>();
+        for (LocalDate day : days) {
+            List<KitchenSlotDTO> slots = findBoard(branch, day);
+            if (!slots.isEmpty()) {
+                boards.put(day, slots);
+            }
         }
-        return days;
+        return boards;
     }
 
     @Override
@@ -88,13 +92,15 @@ public class KitchenServiceImpl implements KitchenService {
     }
 
     @Override
-    public List<IngredientNeedDTO> findIngredientNeeds(Branch branch, LocalDate day) {
+    public List<IngredientNeedDTO> findIngredientNeeds(Branch branch) {
         // Orders from "Preparing" on have already taken their ingredients out of the stock (ORDER_USE).
         // Only confirmed orders still need them, so only those are compared with the stock.
         Map<Dish, Integer> portions = new LinkedHashMap<>();
-        for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day)) {
-            if (order.getStatus() == OrderStatus.CONFIRMED) {
-                stockService.addOrderPortions(order, portions);
+        for (LocalDate day : orderRepository.findPickupDatesFrom(branch, LocalDate.now(), OrderStatus.CONFIRMED)) {
+            for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day)) {
+                if (order.getStatus() == OrderStatus.CONFIRMED) {
+                    stockService.addOrderPortions(order, portions);
+                }
             }
         }
         return stockService.findIngredientNeeds(branch, portions);
