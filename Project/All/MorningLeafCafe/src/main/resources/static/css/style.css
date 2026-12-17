@@ -77,16 +77,16 @@ html { scroll-behavior: smooth; scrollbar-gutter: stable; }
 
 /* Items of a bill: name, unit price, quantity, total (cart, checkout, QR payment, order detail) */
 .bill { width: 100%; border-collapse: collapse; font-size: 14px; line-height: 20px; color: #1C1917; }
-.bill th { padding: 0 0 8px 12px; font-size: 12px; line-height: 16px; font-weight: 600; color: #57534E; text-align: right; vertical-align: bottom; border-bottom: 1px solid #D6D3D1; white-space: nowrap; }
-.bill td { padding: 10px 0 10px 12px; text-align: right; vertical-align: top; white-space: nowrap; font-variant-numeric: tabular-nums; }
-.bill tr > :first-child { padding-left: 0; text-align: left; white-space: normal; }
-.bill tr > :nth-child(3) { text-align: center; }
+.bill th, .bill td { padding: 10px 0 10px 16px; text-align: center; vertical-align: middle; white-space: nowrap; }
+.bill th { padding-top: 0; padding-bottom: 8px; font-size: 12px; line-height: 16px; font-weight: 600; color: #57534E; border-bottom: 1px solid #D6D3D1; }
+.bill td { font-variant-numeric: tabular-nums; }
+.bill tr > :first-child { width: 100%; padding-left: 0; text-align: left; white-space: normal; } /* the name takes the free width, the numbers stay together */
 .bill tbody tr + tr td { border-top: 1px solid rgb(214 211 209 / .6); }
+.bill tbody tr:last-child td { padding-bottom: 0; }
 .bill td:first-child, .bill td:last-child { font-weight: 500; }
 @media (max-width: 480px) {
     .bill { font-size: 13px; }
-    .bill th, .bill td { padding-left: 8px; }
-    .bill th { white-space: normal; }
+    .bill th, .bill td { padding-left: 10px; }
 }
 
 /* One section of the checkout form, separated by a thin line like on the home page */
