@@ -69,7 +69,7 @@ npm install --no-save --no-package-lock tailwindcss@3.4.17 @tailwindcss/forms @t
 npx tailwindcss -c tailwind.build.cjs -o src/main/resources/static/css/tailwind.css --minify
 ```
 
-Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V22`, file kế tiếp là `V23__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V23`, file kế tiếp là `V24__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
@@ -111,7 +111,7 @@ Chi tiết từng nhiệm vụ nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](P
 CREATE DATABASE MorningLeafCafeDB;
 ```
 
-Lần chạy app đầu tiên, **Flyway** tự tạo bảng (V1 → V22). Sau đó nạp dữ liệu chung của nhóm ở bước 5.
+Lần chạy app đầu tiên, **Flyway** tự tạo bảng (V1 → V23). Sau đó nạp dữ liệu chung của nhóm ở bước 5.
 
 ### 3. Tạo file `.env`
 
@@ -145,7 +145,7 @@ Cả nhóm dùng chung bộ dữ liệu trong [`demo_data.sql`](Project/All/Morn
 
 > **Script xóa hết** đơn hàng, chi nhánh, tài khoản đang có trong `MorningLeafCafeDB` rồi tạo lại. Sao lưu trước nếu còn cần dữ liệu cũ.
 
-1. Pull nhánh `Dev` mới nhất và chạy app một lần để Flyway lên đủ `V22`, rồi tắt app.
+1. Pull nhánh `Dev` mới nhất và chạy app một lần để Flyway lên đủ `V23`, rồi tắt app.
 2. Mở terminal ở `Project/All/MorningLeafCafe/demo` và chạy (nhập mật khẩu `sa` khi được hỏi):
 
 ```

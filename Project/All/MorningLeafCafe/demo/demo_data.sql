@@ -30,6 +30,7 @@ DELETE FROM recurring_orders;
 DELETE FROM combo_dishes;
 DELETE FROM combos;
 DELETE FROM branch_dishes;
+IF OBJECT_ID(N'kitchen_progress') IS NOT NULL DELETE FROM kitchen_progress; -- bảng bếp, có từ V23
 DELETE FROM pickup_slots;
 DELETE FROM receiving_accounts WHERE account_type = 'CASH';
 UPDATE vouchers SET branch_id = NULL, used_count = 0;
