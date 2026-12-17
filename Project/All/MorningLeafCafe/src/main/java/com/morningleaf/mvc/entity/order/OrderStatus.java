@@ -5,19 +5,19 @@ import java.util.Set;
 
 /** Order workflow (BR17: status only moves forward). */
 public enum OrderStatus {
-    AWAITING_APPROVAL("Awaiting approval"),
-    PENDING("Pending"),
-    CONFIRMED("Confirmed"),
-    PREPARING("Preparing"),
-    READY("Ready"),
-    OUT_FOR_DELIVERY("Out for delivery"),
-    DELIVERED("Delivered"),
-    DELIVERY_FAILED("Delivery failed"),
-    COMPLETED("Completed"),
-    CANCELLED("Cancelled"),
-    REJECTED("Rejected"),
-    NO_SHOW("No-show"),
-    EXPIRED("Expired");
+    AWAITING_APPROVAL("Chờ duyệt"),
+    PENDING("Chờ xác nhận"),
+    CONFIRMED("Đã xác nhận"),
+    PREPARING("Đang chuẩn bị"),
+    READY("Sẵn sàng"),
+    OUT_FOR_DELIVERY("Đang giao"),
+    DELIVERED("Đã giao"),
+    DELIVERY_FAILED("Giao thất bại"),
+    COMPLETED("Hoàn thành"),
+    CANCELLED("Đã hủy"),
+    REJECTED("Bị từ chối"),
+    NO_SHOW("Không đến nhận"),
+    EXPIRED("Hết hạn");
 
     private final String label;
 

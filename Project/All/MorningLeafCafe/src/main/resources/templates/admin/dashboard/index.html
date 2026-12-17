@@ -463,34 +463,11 @@
             var dailyLabels = /*[[${report.dailyLabels}]]*/ [];
             var dailyRevenue = /*[[${report.dailyRevenue}]]*/ [];
             var dailyOrders = /*[[${report.dailyOrders}]]*/ [];
-            var statusLabelsRaw = /*[[${report.statusLabels}]]*/ [];
+            var statusLabels = /*[[${report.statusLabels}]]*/ [];
             var statusCounts = /*[[${report.statusCounts}]]*/ [];
             var slotLabels = /*[[${report.slotLabels}]]*/ [];
             var slotCounts = /*[[${report.slotCounts}]]*/ [];
             var branchRows = /*[[${report.branchRows}]]*/ [];
-
-            var statusViMap = {
-                'Pending Payment': 'Chờ thanh toán',
-                'Awaiting Approval': 'Chờ duyệt đơn lớn',
-                'Pending': 'Chờ xác nhận',
-                'Confirmed': 'Đã xác nhận',
-                'Preparing': 'Đang pha chế',
-                'Ready': 'Sẵn sàng nhận',
-                'Ready for Pickup': 'Sẵn sàng nhận',
-                'Delivering': 'Đang giao',
-                'Out for Delivery': 'Đang giao',
-                'Completed': 'Hoàn thành',
-                'Delivered': 'Đã giao',
-                'Cancelled': 'Đã hủy',
-                'Rejected': 'Từ chối',
-                'Expired': 'Hết hạn',
-                'No-Show': 'Không đến nhận',
-                'No Show': 'Không đến nhận',
-                'Delivery Failed': 'Giao thất bại'
-            };
-            var statusLabels = statusLabelsRaw.map(function (lbl) {
-                return statusViMap[lbl] || lbl;
-            });
 
             function fmtVndShort(v) {
                 var n = Number(v) || 0;

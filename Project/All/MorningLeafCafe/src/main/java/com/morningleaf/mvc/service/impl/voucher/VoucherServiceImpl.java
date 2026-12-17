@@ -75,20 +75,20 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     public Voucher getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Voucher not found");
+            throw new NotFoundException("Không tìm thấy voucher");
         }
         return voucherRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Voucher not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy voucher"));
     }
 
     @Override
     @Transactional
     public Voucher save(Account admin, VoucherDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN) {
-            throw new BusinessException("Only an Admin can manage vouchers");
+            throw new BusinessException("Chỉ Admin mới được quản lý voucher");
         }
         if (dto == null || dto.getCode() == null || dto.getCode().isBlank()) {
-            throw new BusinessException("Voucher code is required");
+            throw new BusinessException("Vui lòng nhập mã voucher");
         }
         String normalizedCode = dto.getCode().trim().toUpperCase(Locale.ROOT);
         boolean isEdit = dto.getVoucherId() != null;
@@ -96,66 +96,66 @@ public class VoucherServiceImpl implements VoucherService {
                 ? voucherRepository.existsByCodeIgnoreCaseAndVoucherIdNot(normalizedCode, dto.getVoucherId())
                 : voucherRepository.existsByCodeIgnoreCase(normalizedCode);
         if (codeTaken) {
-            throw new BusinessException("Voucher code already exists: " + normalizedCode);
+            throw new BusinessException("Mã voucher đã tồn tại: " + normalizedCode);
         }
 
         if (dto.getDiscountType() == null) {
-            throw new BusinessException("Discount type is required");
+            throw new BusinessException("Vui lòng chọn loại giảm giá");
         }
         Dish buyDish = null;
         Dish giftDish = null;
         if (dto.getDiscountType() == DiscountType.BUY_X_GET_Y) {
             if (dto.getBuyDishId() == null || dto.getBuyQuantity() == null || dto.getBuyQuantity() < 1) {
-                throw new BusinessException("Buy dish and buy quantity (>= 1) are required for Buy X Get Y");
+                throw new BusinessException("Voucher Mua X tặng Y cần món phải mua và số lượng mua (từ 1)");
             }
             if (dto.getGiftDishId() == null || dto.getGiftQuantity() == null || dto.getGiftQuantity() < 1) {
-                throw new BusinessException("Gift dish and gift quantity (>= 1) are required for Buy X Get Y");
+                throw new BusinessException("Voucher Mua X tặng Y cần món tặng và số lượng tặng (từ 1)");
             }
             buyDish = dishRepository.findById(dto.getBuyDishId())
-                    .orElseThrow(() -> new NotFoundException("Buy dish not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy món phải mua"));
             giftDish = dishRepository.findById(dto.getGiftDishId())
-                    .orElseThrow(() -> new NotFoundException("Gift dish not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy món tặng"));
             BigDecimal computedGiftValue = giftDish.getPrice().multiply(BigDecimal.valueOf(dto.getGiftQuantity()));
             dto.setDiscountValue(computedGiftValue.compareTo(BigDecimal.ZERO) > 0 ? computedGiftValue : BigDecimal.ONE);
             dto.setMaxDiscount(null);
         } else {
             if (dto.getDiscountValue() == null || dto.getDiscountValue().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessException("Discount value must be greater than 0");
+                throw new BusinessException("Mức giảm phải lớn hơn 0");
             }
             if (dto.getDiscountType() == DiscountType.PERCENT
                     && dto.getDiscountValue().compareTo(HUNDRED) > 0) {
-                throw new BusinessException("Percentage discount cannot exceed 100%");
+                throw new BusinessException("Giảm theo phần trăm không được quá 100%");
             }
             if (dto.getMaxDiscount() != null && dto.getMaxDiscount().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessException("Max discount must be greater than 0");
+                throw new BusinessException("Mức giảm tối đa phải lớn hơn 0");
             }
         }
         if (dto.getMinOrderAmount() != null && dto.getMinOrderAmount().compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException("Minimum order amount cannot be negative");
+            throw new BusinessException("Giá trị đơn tối thiểu không được âm");
         }
 
         if (dto.getVoucherType() == VoucherType.PUBLIC) {
             if (dto.getStartAt() == null || dto.getEndAt() == null) {
-                throw new BusinessException("Public vouchers require both start date and end date");
+                throw new BusinessException("Voucher công khai cần ngày bắt đầu và ngày kết thúc");
             }
             if (!dto.getEndAt().isAfter(dto.getStartAt())) {
-                throw new BusinessException("End date must be after start date");
+                throw new BusinessException("Ngày kết thúc phải sau ngày bắt đầu");
             }
         } else if (dto.getVoucherType() == VoucherType.PERSONAL) {
             if (dto.getValidDays() == null || dto.getValidDays() < 1) {
-                throw new BusinessException("Personal vouchers require valid days (at least 1)");
+                throw new BusinessException("Voucher cá nhân cần số ngày hiệu lực (từ 1 trở lên)");
             }
             if (dto.getStartAt() != null && dto.getEndAt() != null && !dto.getEndAt().isAfter(dto.getStartAt())) {
-                throw new BusinessException("End date must be after start date");
+                throw new BusinessException("Ngày kết thúc phải sau ngày bắt đầu");
             }
         } else {
-            throw new BusinessException("Voucher type is required");
+            throw new BusinessException("Vui lòng chọn loại voucher");
         }
 
         Branch branch = null;
         if (dto.getBranchId() != null) {
             branch = branchRepository.findById(dto.getBranchId())
-                    .orElseThrow(() -> new NotFoundException("Branch not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
         }
 
         Voucher voucher = isEdit ? getById(dto.getVoucherId()) : new Voucher();
@@ -198,24 +198,24 @@ public class VoucherServiceImpl implements VoucherService {
     @Transactional
     public List<CustomerVoucher> issue(Account admin, IssueVoucherDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN) {
-            throw new BusinessException("Only an Admin can issue personal vouchers");
+            throw new BusinessException("Chỉ Admin mới được tặng voucher cá nhân");
         }
         if (dto == null || dto.getVoucherId() == null) {
-            throw new BusinessException("Please choose a voucher to issue");
+            throw new BusinessException("Vui lòng chọn voucher để tặng");
         }
         if (dto.getCustomerIds() == null || dto.getCustomerIds().isEmpty()) {
-            throw new BusinessException("Please choose at least one customer");
+            throw new BusinessException("Vui lòng chọn ít nhất một khách hàng");
         }
 
         Voucher voucher = getById(dto.getVoucherId());
         if (voucher.getVoucherType() != VoucherType.PERSONAL) {
-            throw new BusinessException("Only PERSONAL vouchers can be issued to customers");
+            throw new BusinessException("Chỉ voucher cá nhân mới tặng được cho khách");
         }
         if (!voucher.isActive()) {
-            throw new BusinessException("Cannot issue an inactive voucher");
+            throw new BusinessException("Không thể tặng voucher đang tắt");
         }
         if (voucher.getValidDays() == null || voucher.getValidDays() < 1) {
-            throw new BusinessException("This personal voucher has no valid days configured");
+            throw new BusinessException("Voucher cá nhân này chưa có số ngày hiệu lực");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -225,9 +225,9 @@ public class VoucherServiceImpl implements VoucherService {
 
         for (Integer customerId : uniqueCustomerIds) {
             Account customer = accountRepository.findById(customerId)
-                    .orElseThrow(() -> new NotFoundException("Customer account not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản khách hàng"));
             if (customer.getRole() != Role.CUSTOMER) {
-                throw new BusinessException("Vouchers can only be issued to CUSTOMER accounts: " + customer.getUsername());
+                throw new BusinessException("Chỉ tặng voucher được cho tài khoản khách hàng: " + customer.getUsername());
             }
             CustomerVoucher cv = new CustomerVoucher();
             cv.setVoucher(voucher);
@@ -440,51 +440,51 @@ public class VoucherServiceImpl implements VoucherService {
     @Override
     public Voucher validate(Account customer, String code, Branch branch, BigDecimal subTotal) {
         if (code == null || code.isBlank()) {
-            throw new BusinessException("Please enter a voucher code");
+            throw new BusinessException("Vui lòng nhập mã voucher");
         }
         if (customer == null) {
-            throw new BusinessException("Please sign in to apply a voucher");
+            throw new BusinessException("Vui lòng đăng nhập để dùng voucher");
         }
         Voucher voucher = voucherRepository.findByCodeIgnoreCase(code.trim())
-                .orElseThrow(() -> new BusinessException("Voucher code not found: " + code.trim()));
+                .orElseThrow(() -> new BusinessException("Không tìm thấy mã voucher: " + code.trim()));
 
         if (!voucher.isActive()) {
-            throw new BusinessException("This voucher is no longer active");
+            throw new BusinessException("Voucher này không còn hoạt động");
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (voucher.getStartAt() != null && now.isBefore(voucher.getStartAt())) {
-            throw new BusinessException("This voucher is not valid yet");
+            throw new BusinessException("Voucher này chưa đến ngày sử dụng");
         }
         if (voucher.getEndAt() != null && now.isAfter(voucher.getEndAt())) {
-            throw new BusinessException("This voucher has expired");
+            throw new BusinessException("Voucher này đã hết hạn");
         }
 
         if (voucher.getBranch() != null) {
             if (branch == null || !Objects.equals(branch.getBranchId(), voucher.getBranch().getBranchId())) {
-                throw new BusinessException("This voucher is only valid at " + voucher.getBranch().getBranchName());
+                throw new BusinessException("Voucher này chỉ dùng được tại " + voucher.getBranch().getBranchName());
             }
         }
 
         BigDecimal safeSubTotal = subTotal == null ? BigDecimal.ZERO : subTotal;
         BigDecimal minOrder = voucher.getMinOrderAmount() == null ? BigDecimal.ZERO : voucher.getMinOrderAmount();
         if (safeSubTotal.compareTo(minOrder) < 0) {
-            throw new BusinessException("Order subtotal does not meet the minimum amount for this voucher");
+            throw new BusinessException("Đơn chưa đạt giá trị tối thiểu để dùng voucher này");
         }
 
         if (voucher.getUsageLimit() != null && voucher.getUsedCount() >= voucher.getUsageLimit()) {
-            throw new BusinessException("This voucher has reached its usage limit");
+            throw new BusinessException("Voucher này đã hết lượt sử dụng");
         }
 
         long customerUses = voucherRepository.countUsesByCustomer(voucher, customer);
         if (customerUses >= voucher.getPerCustomerLimit()) {
-            throw new BusinessException("You have already used this voucher the maximum number of times");
+            throw new BusinessException("Bạn đã dùng hết số lượt của voucher này");
         }
 
         if (voucher.getVoucherType() == VoucherType.PERSONAL) {
             boolean hasAvailable = findAvailablePersonalEntry(customer, voucher, now).isPresent();
             if (!hasAvailable) {
-                throw new BusinessException("This personal voucher is not available in your wallet or has expired");
+                throw new BusinessException("Voucher cá nhân này không có trong ví của bạn hoặc đã hết hạn");
             }
         }
 
@@ -528,7 +528,7 @@ public class VoucherServiceImpl implements VoucherService {
         if (managed.getVoucherType() == VoucherType.PERSONAL && customer != null) {
             LocalDateTime now = LocalDateTime.now();
             CustomerVoucher cv = findAvailablePersonalEntry(customer, managed, now)
-                    .orElseThrow(() -> new BusinessException("Personal voucher is no longer available in your wallet"));
+                    .orElseThrow(() -> new BusinessException("Voucher cá nhân không còn trong ví của bạn"));
             cv.setStatus(CustomerVoucherStatus.USED);
             cv.setUsedAt(now);
             cv.setUsedOrder(order);

@@ -41,6 +41,7 @@ public enum RejectReason {
         }
         String normalized = reason.trim().toLowerCase();
         return normalized.startsWith(SUSPECTED_FAKE.label.toLowerCase())
-                || normalized.startsWith("rejected: " + SUSPECTED_FAKE.label.toLowerCase());
+                || normalized.startsWith("rejected: " + SUSPECTED_FAKE.label.toLowerCase())
+                || normalized.startsWith("bị từ chối: " + SUSPECTED_FAKE.label.toLowerCase());
     }
 }

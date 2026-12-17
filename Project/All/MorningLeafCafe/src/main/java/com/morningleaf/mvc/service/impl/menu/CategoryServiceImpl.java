@@ -33,9 +33,9 @@ public class CategoryServiceImpl implements CategoryService {
     @Override
     public Category getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Category not found");
+            throw new NotFoundException("Không tìm thấy danh mục");
         }
-        return categoryRepository.findById(id).orElseThrow(() -> new NotFoundException("Category not found"));
+        return categoryRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy danh mục"));
     }
 
     @Override
@@ -44,14 +44,14 @@ public class CategoryServiceImpl implements CategoryService {
         if (dto == null || dto.getCategoryName() == null || dto.getCategoryName().isBlank()
                 || dto.getCategoryName().length() > 100 || dto.getType() == null
                 || (dto.getDescription() != null && dto.getDescription().length() > 255)) {
-            throw new BusinessException("A valid category name, type and description are required");
+            throw new BusinessException("Vui lòng nhập tên, loại và mô tả danh mục hợp lệ");
         }
         Integer id = dto.getCategoryId();
         Category category = id == null ? new Category() : getById(id);
         boolean duplicate = id == null ? categoryRepository.existsByCategoryName(dto.getCategoryName())
                 : categoryRepository.existsByCategoryNameAndCategoryIdNot(dto.getCategoryName(), id);
         if (duplicate) {
-            throw new BusinessException("Category name already exists");
+            throw new BusinessException("Tên danh mục đã tồn tại");
         }
         category.setCategoryName(dto.getCategoryName());
         category.setType(dto.getType());

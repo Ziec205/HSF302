@@ -231,12 +231,12 @@ public class StockServiceImpl implements StockService {
         Branch branch = requireOpenBranch(manager);
         StockMovementType type = form.getMovementType();
         if (!type.isManual()) {
-            throw new BusinessException("Order movements are recorded by the system.");
+            throw new BusinessException("Thay đổi kho theo đơn do hệ thống tự ghi.");
         }
 
         Ingredient ingredient = ingredientService.getById(form.getIngredientId());
         if (type == StockMovementType.IMPORT && !ingredient.isActive()) {
-            throw new BusinessException(ingredient.getIngredientName() + " is no longer used, so it cannot be imported.");
+            throw new BusinessException(ingredient.getIngredientName() + " không còn được dùng nên không thể nhập kho.");
         }
 
         UnitOptionDTO unit = findUnit(ingredient, form.getUnitKey());
@@ -251,23 +251,23 @@ public class StockServiceImpl implements StockService {
         if (type == StockMovementType.ADJUST) {
             //Adjust: the Manager counted the shelf, so the typed quantity is the new stock.
             if (note == null) {
-                throw new BusinessException("Please write why the stock is adjusted.");
+                throw new BusinessException("Vui lòng ghi lý do điều chỉnh kho.");
             }
             change = baseQty.subtract(current);
             if (change.signum() == 0) {
-                throw new BusinessException("Stock is already " + StockRowDTO.format(current) + " " + symbol + ".");
+                throw new BusinessException("Tồn kho hiện đã là " + StockRowDTO.format(current) + " " + symbol + ".");
             }
         } else if (type == StockMovementType.IMPORT) {
             if (baseQty.signum() <= 0) {
-                throw new BusinessException("Import quantity must be more than 0.");
+                throw new BusinessException("Số lượng nhập phải lớn hơn 0.");
             }
             change = baseQty;
         } else {
             if (baseQty.signum() <= 0) {
-                throw new BusinessException("Dispose quantity must be more than 0.");
+                throw new BusinessException("Số lượng hủy phải lớn hơn 0.");
             }
             if (baseQty.compareTo(current) > 0) {
-                throw new BusinessException("Only " + StockRowDTO.format(current) + " " + symbol + " left, cannot dispose "
+                throw new BusinessException("Chỉ còn " + StockRowDTO.format(current) + " " + symbol + ", không thể hủy "
                         + StockRowDTO.format(baseQty) + " " + symbol + ".");
             }
             change = baseQty.negate();
@@ -275,7 +275,7 @@ public class StockServiceImpl implements StockService {
 
         BigDecimal balance = current.add(change);
         if (balance.compareTo(MAX_STOCK) > 0) {
-            throw new BusinessException("Stock would be too large. Please check the quantity and unit.");
+            throw new BusinessException("Tồn kho quá lớn. Vui lòng kiểm tra số lượng và đơn vị.");
         }
 
         LocalDateTime now = LocalDateTime.now();
@@ -302,13 +302,13 @@ public class StockServiceImpl implements StockService {
     public void updateMinQuantity(Account manager, Integer ingredientId, BigDecimal minQuantity) {
         Branch branch = requireOpenBranch(manager);
         if (minQuantity == null) {
-            throw new BusinessException("Please enter a minimum level.");
+            throw new BusinessException("Vui lòng nhập mức tối thiểu.");
         }
         if (minQuantity.signum() < 0) {
-            throw new BusinessException("Minimum level cannot be negative.");
+            throw new BusinessException("Mức tối thiểu không được âm.");
         }
         if (minQuantity.compareTo(MAX_STOCK) > 0) {
-            throw new BusinessException("Minimum level is too large.");
+            throw new BusinessException("Mức tối thiểu quá lớn.");
         }
 
         Ingredient ingredient = ingredientService.getById(ingredientId);
@@ -321,10 +321,10 @@ public class StockServiceImpl implements StockService {
     private Branch requireOpenBranch(Account manager) {
         Branch branch = manager.getBranch();
         if (branch == null) {
-            throw new BusinessException("You are not assigned to a branch yet.");
+            throw new BusinessException("Bạn chưa được phân công chi nhánh.");
         }
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("This branch is closed. Its stock can no longer be changed.");
+            throw new BusinessException("Chi nhánh đã đóng cửa, không thể thay đổi kho.");
         }
         return branch;
     }
@@ -349,7 +349,7 @@ public class StockServiceImpl implements StockService {
                 return option;
             }
         }
-        throw new BusinessException("This unit cannot be used for " + ingredient.getIngredientName() + ".");
+        throw new BusinessException("Không thể dùng đơn vị này cho " + ingredient.getIngredientName() + ".");
     }
 
     /** Labels look like "kg (Kilogram)" or "Bag 500g (= 500 g)": keep the part before " (". */

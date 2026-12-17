@@ -14,14 +14,14 @@ import org.springframework.format.annotation.DateTimeFormat;
 /** Weekly recurring order form (F-CU10, BR32). */
 public class RecurringOrderDTO {
 
-    @NotNull(message = "Please choose a pickup slot")
+    @NotNull(message = "Vui lòng chọn khung giờ nhận")
     private Integer slotId;
 
-    @NotEmpty(message = "Choose at least one weekday")
+    @NotEmpty(message = "Vui lòng chọn ít nhất một ngày trong tuần")
     private List<DayOfWeek> days = new ArrayList<>();
 
-    @NotNull(message = "Start date is required")
-    @Future(message = "Start date must be in the future")
+    @NotNull(message = "Vui lòng chọn ngày bắt đầu")
+    @Future(message = "Ngày bắt đầu phải ở trong tương lai")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate startDate;
 
@@ -31,7 +31,7 @@ public class RecurringOrderDTO {
     // Always BANK_TRANSFER: generated orders go through checkout, which takes QR payment only.
     private PaymentMethod paymentMethod;
 
-    @Size(max = 500, message = "Note must not exceed 500 characters")
+    @Size(max = 500, message = "Ghi chú không được quá 500 ký tự")
     private String note;
 
     public Integer getSlotId() {

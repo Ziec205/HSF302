@@ -87,7 +87,7 @@ public class FinanceServiceImpl implements FinanceService {
     private ReceivingAccount createDrawer(Branch branch) {
         ReceivingAccount drawer = new ReceivingAccount();
         drawer.setAccountType(ReceivingAccountType.CASH);
-        drawer.setAccountName("Cash drawer – " + branch.getBranchName());
+        drawer.setAccountName("Két tiền mặt – " + branch.getBranchName());
         drawer.setBranch(branch);
         return accountRepository.save(drawer);
     }
@@ -201,10 +201,10 @@ public class FinanceServiceImpl implements FinanceService {
     public Reconciliation reconcile(Account admin, LocalDate day, Integer accountId, BigDecimal actualAmount, String note) {
         requireAdmin(admin);
         if (day == null || accountId == null || actualAmount == null) {
-            throw new BusinessException("Please choose a day and an account and enter the real amount");
+            throw new BusinessException("Vui lòng chọn ngày, tài khoản và nhập số tiền thực tế");
         }
         if (day.isAfter(LocalDate.now())) {
-            throw new BusinessException("You cannot reconcile a day in the future");
+            throw new BusinessException("Không thể đối soát ngày trong tương lai");
         }
         ReceivingAccount account = getAccount(accountId);
         BigDecimal expected = expectedNet(day, accountId);
@@ -236,7 +236,7 @@ public class FinanceServiceImpl implements FinanceService {
 
     @Override
     public ReceivingAccount getAccount(Integer id) {
-        return accountRepository.findById(id).orElseThrow(() -> new NotFoundException("Receiving account not found"));
+        return accountRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản nhận tiền"));
     }
 
     @Override
@@ -245,20 +245,20 @@ public class FinanceServiceImpl implements FinanceService {
         requireAdmin(admin);
         ReceivingAccount a = dto.getAccountId() == null ? new ReceivingAccount() : getAccount(dto.getAccountId());
         if (dto.getAccountId() != null && a.getAccountType() != dto.getAccountType()) {
-            throw new BusinessException("The type of an existing account cannot be changed");
+            throw new BusinessException("Không thể đổi loại của tài khoản đã tạo");
         }
         Branch branch = null;
         if (dto.getAccountType() == ReceivingAccountType.CASH) {
             if (dto.getBranchId() == null) {
-                throw new BusinessException("A cash drawer must belong to a branch");
+                throw new BusinessException("Két tiền mặt phải thuộc một chi nhánh");
             }
-            branch = branchRepository.findById(dto.getBranchId()).orElseThrow(() -> new NotFoundException("Branch not found"));
+            branch = branchRepository.findById(dto.getBranchId()).orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
             ReceivingAccount existing = accountRepository.findFirstByAccountTypeAndBranch(ReceivingAccountType.CASH, branch).orElse(null);
             if (existing != null && !Objects.equals(existing.getAccountId(), a.getAccountId())) {
-                throw new BusinessException(branch.getBranchName() + " already has a cash drawer");
+                throw new BusinessException(branch.getBranchName() + " đã có két tiền mặt");
             }
         } else if (dto.getAccountNumber() == null || dto.getAccountNumber().isBlank() || dto.getBankName() == null) {
-            throw new BusinessException("A bank account needs the bank name and the account number");
+            throw new BusinessException("Tài khoản ngân hàng cần tên ngân hàng và số tài khoản");
         }
         a.setAccountType(dto.getAccountType());
         a.setAccountName(dto.getAccountName());
@@ -278,14 +278,14 @@ public class FinanceServiceImpl implements FinanceService {
         if (a.isActive() && a.getAccountType() == ReceivingAccountType.BANK
                 && accountRepository.findAll().stream().noneMatch(x -> x.isActive() && x.getAccountType() == ReceivingAccountType.BANK
                 && !Objects.equals(x.getAccountId(), id))) {
-            throw new BusinessException("Keep at least one active bank account: QR payments must land somewhere");
+            throw new BusinessException("Phải giữ ít nhất một tài khoản ngân hàng hoạt động để nhận tiền QR");
         }
         a.setActive(!a.isActive());
     }
 
     private void requireAdmin(Account admin) {
         if (admin == null || admin.getRole() != Role.ADMIN) {
-            throw new BusinessException("Only an Admin can manage finance");
+            throw new BusinessException("Chỉ Admin mới được quản lý tài chính");
         }
     }
 }

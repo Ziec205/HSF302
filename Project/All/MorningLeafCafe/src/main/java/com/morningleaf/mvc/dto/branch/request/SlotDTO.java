@@ -9,20 +9,20 @@ public class SlotDTO {
 
     private Integer slotId;
 
-    @NotNull(message = "Start time is required")
+    @NotNull(message = "Vui lòng nhập giờ bắt đầu")
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime startTime;
 
-    @NotNull(message = "End time is required")
+    @NotNull(message = "Vui lòng nhập giờ kết thúc")
     @DateTimeFormat(pattern = "HH:mm")
     private LocalTime endTime;
 
-    @Min(value = 1, message = "Max items must be at least 1")
-    @Max(value = 500, message = "Max items must be at most 500")
+    @Min(value = 1, message = "Số món tối đa phải từ 1 trở lên")
+    @Max(value = 500, message = "Số món tối đa không quá 500")
     private int maxItems = 40;
 
-    @Min(value = 1, message = "Max orders must be at least 1")
-    @Max(value = 200, message = "Max orders must be at most 200")
+    @Min(value = 1, message = "Số đơn tối đa phải từ 1 trở lên")
+    @Max(value = 200, message = "Số đơn tối đa không quá 200")
     private int maxOrders = 15;
 
     private boolean active = true;
@@ -75,7 +75,7 @@ public class SlotDTO {
         this.active = active;
     }
 
-    @AssertTrue(message = "End time must be after start time")
+    @AssertTrue(message = "Giờ kết thúc phải sau giờ bắt đầu")
     public boolean isTimeRangeValid() {
         return startTime == null || endTime == null || endTime.isAfter(startTime);
     }

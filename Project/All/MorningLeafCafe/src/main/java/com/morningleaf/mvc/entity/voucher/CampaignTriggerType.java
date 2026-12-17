@@ -2,9 +2,9 @@ package com.morningleaf.mvc.entity.voucher;
 
 /** F16: When an automated voucher campaign triggers. */
 public enum CampaignTriggerType {
-    BIRTHDAY("Birthday (Customer DOB)"),
-    HOLIDAY("Holiday / Specific Date"),
-    PROMO_RANGE("Promotion Date Range");
+    BIRTHDAY("Sinh nhật khách hàng"),
+    HOLIDAY("Ngày lễ / ngày cụ thể"),
+    PROMO_RANGE("Khoảng ngày khuyến mãi");
 
     private final String label;
 

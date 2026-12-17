@@ -432,7 +432,7 @@ public class Order {
     /** Name to show to staff: the guest's own name for walk-in orders, else the account name. */
     public String getDisplayCustomerName() {
         if (isWalkIn()) {
-            return guestName != null ? guestName + " (walk-in)" : "Walk-in guest";
+            return guestName != null ? guestName + " (khách vãng lai)" : "Khách vãng lai";
         }
         return customer != null ? customer.getFullName() : null;
     }

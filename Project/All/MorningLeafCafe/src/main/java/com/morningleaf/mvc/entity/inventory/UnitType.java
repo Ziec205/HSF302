@@ -2,10 +2,10 @@ package com.morningleaf.mvc.entity.inventory;
 
 /** Physical dimension or packaging classification of a measurement unit. */
 public enum UnitType {
-    MASS("Mass"),
-    VOLUME("Volume"),
-    COUNT("Count"),
-    PACKAGING("Packaging");
+    MASS("Khối lượng"),
+    VOLUME("Thể tích"),
+    COUNT("Số lượng"),
+    PACKAGING("Đóng gói");
 
     private final String label;
 

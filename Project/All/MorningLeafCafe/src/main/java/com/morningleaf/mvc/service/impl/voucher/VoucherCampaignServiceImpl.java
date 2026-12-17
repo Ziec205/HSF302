@@ -78,15 +78,15 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
     @Transactional
     public VoucherCampaign save(Account admin, VoucherCampaignDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN) {
-            throw new BusinessException("Only an Admin can manage voucher campaigns");
+            throw new BusinessException("Chỉ Admin mới được quản lý chiến dịch voucher");
         }
         Voucher voucher = voucherRepository.findById(dto.getVoucherId())
-                .orElseThrow(() -> new NotFoundException("Voucher template not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy mẫu voucher"));
         if (voucher.getVoucherType() != VoucherType.PERSONAL) {
-            throw new BusinessException("Campaigns must use a PERSONAL voucher template");
+            throw new BusinessException("Chiến dịch phải dùng mẫu voucher cá nhân");
         }
         if (!voucher.isActive()) {
-            throw new BusinessException("Selected voucher template is inactive");
+            throw new BusinessException("Mẫu voucher được chọn đang bị tắt");
         }
 
         validateTriggerFields(dto);
@@ -94,7 +94,7 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
         VoucherCampaign campaign = dto.getCampaignId() == null
                 ? new VoucherCampaign()
                 : campaignRepository.findById(dto.getCampaignId())
-                        .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+                        .orElseThrow(() -> new NotFoundException("Không tìm thấy chiến dịch voucher"));
 
         campaign.setCampaignName(dto.getCampaignName());
         campaign.setTriggerType(dto.getTriggerType());
@@ -132,7 +132,7 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
     @Override
     public VoucherCampaignDTO getDtoById(Integer campaignId) {
         VoucherCampaign c = campaignRepository.findById(campaignId)
-                .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chiến dịch voucher"));
         VoucherCampaignDTO dto = new VoucherCampaignDTO();
         dto.setCampaignId(c.getCampaignId());
         dto.setCampaignName(c.getCampaignName());
@@ -152,7 +152,7 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
     @Transactional
     public void toggleActive(Integer campaignId) {
         VoucherCampaign campaign = campaignRepository.findById(campaignId)
-                .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chiến dịch voucher"));
         campaign.setActive(!campaign.isActive());
         campaignRepository.save(campaign);
     }
@@ -161,7 +161,7 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
     @Transactional
     public void delete(Integer campaignId) {
         VoucherCampaign campaign = campaignRepository.findById(campaignId)
-                .orElseThrow(() -> new NotFoundException("Voucher campaign not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chiến dịch voucher"));
         claimRepository.deleteByCampaign(campaign);
         campaignRepository.delete(campaign);
     }
@@ -226,23 +226,23 @@ public class VoucherCampaignServiceImpl implements VoucherCampaignService {
 
     private static void validateTriggerFields(VoucherCampaignDTO dto) {
         if (dto.getAudienceType() == CampaignAudienceType.MIN_COMPLETED_ORDERS && dto.getMinCompletedOrders() < 1) {
-            throw new BusinessException("Minimum completed orders must be at least 1");
+            throw new BusinessException("Số đơn hoàn thành tối thiểu phải từ 1 trở lên");
         }
         if (dto.getTriggerType() == CampaignTriggerType.HOLIDAY) {
             if (dto.getEventMonth() == null || dto.getEventDay() == null) {
-                throw new BusinessException("Please enter both month and day for a Holiday campaign");
+                throw new BusinessException("Vui lòng nhập cả ngày và tháng cho chiến dịch ngày lễ");
             }
             try {
                 MonthDay.of(dto.getEventMonth(), dto.getEventDay());
             } catch (DateTimeException ex) {
-                throw new BusinessException("Invalid calendar date for Holiday campaign");
+                throw new BusinessException("Ngày của chiến dịch ngày lễ không hợp lệ");
             }
         } else if (dto.getTriggerType() == CampaignTriggerType.PROMO_RANGE) {
             if (dto.getStartDate() == null || dto.getEndDate() == null) {
-                throw new BusinessException("Please choose both start date and end date for a Promotion Range campaign");
+                throw new BusinessException("Vui lòng chọn ngày bắt đầu và kết thúc cho chiến dịch khuyến mãi");
             }
             if (dto.getEndDate().isBefore(dto.getStartDate())) {
-                throw new BusinessException("End date must be on or after start date");
+                throw new BusinessException("Ngày kết thúc không được trước ngày bắt đầu");
             }
         }
     }

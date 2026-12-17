@@ -68,12 +68,12 @@ public class ProfileController {
             boolean wasMissingPhone = account.getPhone() == null || account.getPhone().isBlank();
             accountService.updateProfile(account, profileForm);
             if (wasMissingPhone) {
-                redirectAttributes.addFlashAttribute("success", "Your phone number has been saved! Your profile is now complete.");
+                redirectAttributes.addFlashAttribute("success", "Đã lưu số điện thoại! Hồ sơ của bạn đã đầy đủ.");
                 if (account.getRole() == Role.CUSTOMER) {
                     return "redirect:/";
                 }
             } else {
-                redirectAttributes.addFlashAttribute("success", "Your personal information has been updated.");
+                redirectAttributes.addFlashAttribute("success", "Đã cập nhật thông tin cá nhân.");
             }
             return "redirect:/profile?tab=info";
         } catch (BusinessException ex) {
@@ -100,7 +100,7 @@ public class ProfileController {
         }
         try {
             accountService.changePassword(account, passwordForm);
-            redirectAttributes.addFlashAttribute("success", "Your password has been updated.");
+            redirectAttributes.addFlashAttribute("success", "Đã đổi mật khẩu.");
             return "redirect:/profile?tab=security";
         } catch (BusinessException ex) {
             populateModel(account, profile, "security", model);

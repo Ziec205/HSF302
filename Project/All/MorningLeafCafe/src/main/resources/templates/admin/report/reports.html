@@ -149,7 +149,7 @@
                     <td>
                         <span class="badge mr-1.5"
                               th:classappend="${item.type == 'COMBO'} ? 'badge-primary' : 'badge-lime'"
-                              th:text="${item.type}">DISH</span>
+                              th:text="${@fmt.label(item.type)}">DISH</span>
                         <span class="cell-strong" th:text="${item.name}">Latte</span>
                     </td>
                     <td class="text-right font-mono" th:text="${item.quantity}">12</td>

@@ -55,7 +55,7 @@
                 <tr th:each="c : ${campaigns}">
                     <td class="cell-strong" th:text="${c.campaignName}">Quà tặng sinh nhật</td>
                     <td>
-                        <span class="badge badge-lime" th:text="${c.triggerType}">BIRTHDAY</span>
+                        <span class="badge badge-lime" th:text="${c.triggerType.label}">BIRTHDAY</span>
                         <p th:if="${c.triggerType.name() == 'HOLIDAY'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"
                            th:text="${#numbers.formatInteger(c.eventDay, 2)} + '/' + ${#numbers.formatInteger(c.eventMonth, 2)}">30/04</p>
                         <p th:if="${c.triggerType.name() == 'PROMO_RANGE'}" class="font-mono text-label-sm text-on-surface-variant mt-0.5"

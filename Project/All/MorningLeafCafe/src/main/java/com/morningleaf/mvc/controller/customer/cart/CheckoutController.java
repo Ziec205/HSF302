@@ -102,7 +102,7 @@ public class CheckoutController {
                        HttpSession session, Model model, RedirectAttributes redirect) {
         Cart cart = getCart(session);
         if (cart.isEmpty() || cart.getBranchId() == null) {
-            redirect.addFlashAttribute("error", "Your cart is empty. Add something before checkout.");
+            redirect.addFlashAttribute("error", "Giỏ hàng đang trống. Hãy thêm món trước khi thanh toán.");
             return "redirect:/cart";
         }
         boolean guest = (customer == null);
@@ -257,12 +257,12 @@ public class CheckoutController {
         boolean payOnline = order.getPayments().stream().anyMatch(p -> p.getStatus() == PaymentStatus.PENDING
                 && p.getPaymentType() != PaymentType.REFUND);
         if (payOnline) {
-            redirect.addFlashAttribute("success", "Order " + order.getCode() + " is placed. Please complete the QR payment.");
+            redirect.addFlashAttribute("success", "Đơn " + order.getCode() + " đã được đặt. Vui lòng thanh toán bằng mã QR.");
             return "redirect:/payment/" + order.getOrderId();
         }
         redirect.addFlashAttribute("success", order.isBulk()
-                ? "Bulk order " + order.getCode() + " is placed and waits for manager approval."
-                : "Order " + order.getCode() + " is placed.");
+                ? "Đơn số lượng lớn " + order.getCode() + " đã được đặt và đang chờ quản lý duyệt."
+                : "Đơn " + order.getCode() + " đã được đặt.");
         return "redirect:/orders/" + order.getOrderId();
     }
 
@@ -276,7 +276,7 @@ public class CheckoutController {
         Map<String, Object> result = new LinkedHashMap<>();
         Cart cart = getCart(session);
         if (cart.getBranchId() == null) {
-            result.put("error", "Your cart is empty");
+            result.put("error", "Giỏ hàng đang trống");
             return result;
         }
         try {
@@ -302,25 +302,25 @@ public class CheckoutController {
                              HttpSession session, RedirectAttributes redirect) {
         Cart cart = getCart(session);
         if (cart.isEmpty()) {
-            redirect.addFlashAttribute("error", "Your cart is empty. Add something before checkout.");
+            redirect.addFlashAttribute("error", "Giỏ hàng đang trống. Hãy thêm món trước khi thanh toán.");
             return "redirect:/cart";
         }
         try {
             Branch target = branchService.getById(branchId);
             DeliveryQuote quote = deliveryService.quote(target, form.getDeliveryLat(), form.getDeliveryLng());
             if (!quote.isInRange()) {
-                throw new BusinessException(target.getBranchName() + " does not deliver to this address");
+                throw new BusinessException(target.getBranchName() + " không giao đến địa chỉ này");
             }
             boolean hadCombos = cart.getLines().removeIf(l -> l.getType() == CartLine.Type.COMBO);
             cart.setBranchId(target.getBranchId());
             if (cart.isEmpty()) {
                 cart.clear();
-                redirect.addFlashAttribute("info", "Your cart only had combos of the old branch. Please choose items at "
+                redirect.addFlashAttribute("info", "Giỏ hàng chỉ có combo của chi nhánh cũ. Vui lòng chọn món tại "
                         + target.getBranchName() + ".");
                 return "redirect:/menu";
             }
-            redirect.addFlashAttribute("success", "Your order now comes from " + target.getBranchName()
-                    + (hadCombos ? ". Combos were removed because each branch has its own combos." : "."));
+            redirect.addFlashAttribute("success", "Đơn hàng giờ sẽ được chuẩn bị tại " + target.getBranchName()
+                    + (hadCombos ? ". Combo đã bị bỏ vì mỗi chi nhánh có combo riêng." : "."));
         } catch (BusinessException ex) {
             redirect.addFlashAttribute("error", ex.getMessage());
         }
@@ -333,10 +333,10 @@ public class CheckoutController {
     private String repeatedSubmit(String token, HttpSession session, RedirectAttributes redirect) {
         Object last = session.getAttribute(LAST_KEY);
         if (token != null && last instanceof String s && s.startsWith(token + ":")) {
-            redirect.addFlashAttribute("info", "This order was already placed.");
+            redirect.addFlashAttribute("info", "Đơn này đã được đặt rồi.");
             return "redirect:/orders/" + s.substring(token.length() + 1);
         }
-        redirect.addFlashAttribute("info", "Your order is being placed or the page has expired. Please check My Orders.");
+        redirect.addFlashAttribute("info", "Đơn đang được xử lý hoặc trang đã hết hạn. Vui lòng xem mục Đơn hàng của tôi.");
         return "redirect:/orders";
     }
 

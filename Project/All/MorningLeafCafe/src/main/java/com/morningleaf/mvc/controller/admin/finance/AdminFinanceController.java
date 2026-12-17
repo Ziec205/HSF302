@@ -71,12 +71,12 @@ public class AdminFinanceController {
                                  Principal principal, RedirectAttributes ra) {
         if (transactionCode == null || transactionCode.isBlank() || transactionCode.trim().length() > 50
                 || "CASH".equalsIgnoreCase(transactionCode.trim())) {
-            ra.addFlashAttribute("error", "Please enter the bank transaction code of the refund (up to 50 characters)");
+            ra.addFlashAttribute("error", "Vui lòng nhập mã giao dịch ngân hàng của khoản hoàn tiền (tối đa 50 ký tự)");
             return "redirect:/admin/finance";
         }
         try {
             paymentService.completeRefund(accountService.getByUsername(principal.getName()), paymentId, transactionCode);
-            ra.addFlashAttribute("success", "Refund #" + paymentId + " completed");
+            ra.addFlashAttribute("success", "Khoản hoàn tiền #" + paymentId + " đã hoàn tất");
         } catch (BusinessException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -93,8 +93,8 @@ public class AdminFinanceController {
             Reconciliation r = financeService.reconcile(accountService.getByUsername(principal.getName()), day, accountId, actualAmount, note);
             ra.addFlashAttribute(r.getDifference().signum() == 0 ? "success" : "error",
                     r.getDifference().signum() == 0
-                            ? "Reconciled " + r.getAccount().getAccountName() + " for " + day + ": amounts match."
-                            : "Reconciled " + r.getAccount().getAccountName() + " for " + day + " with a difference. Check the ledger and the note.");
+                            ? "Đã đối soát " + r.getAccount().getAccountName() + " ngày " + day + ": số tiền khớp."
+                            : "Đã đối soát " + r.getAccount().getAccountName() + " ngày " + day + ", có chênh lệch. Vui lòng kiểm tra sổ và ghi chú.");
         } catch (BusinessException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }
@@ -131,7 +131,7 @@ public class AdminFinanceController {
                 model.addAttribute("error", ex.getMessage());
             }
         } else {
-            model.addAttribute("error", "Could not save the account. Please fix the highlighted fields below.");
+            model.addAttribute("error", "Chưa lưu được tài khoản. Vui lòng sửa các ô được đánh dấu bên dưới.");
         }
         return showAccounts(form, model);
     }
@@ -141,7 +141,7 @@ public class AdminFinanceController {
         try {
             financeService.toggleAccount(accountService.getByUsername(principal.getName()), id);
             ReceivingAccount a = financeService.getAccount(id);
-            ra.addFlashAttribute("success", a.getAccountName() + (a.isActive() ? " is active" : " is turned off"));
+            ra.addFlashAttribute("success", a.getAccountName() + (a.isActive() ? " đang hoạt động" : " đã tắt"));
         } catch (BusinessException ex) {
             ra.addFlashAttribute("error", ex.getMessage());
         }

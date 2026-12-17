@@ -10,44 +10,44 @@ import java.time.LocalDate;
 /** Checkout form (F-CU05, F-CU06, F-CU07). */
 public class CheckoutDTO {
 
-    @NotNull(message = "Please choose a pickup date")
+    @NotNull(message = "Vui lòng chọn ngày nhận")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate pickupDate;
 
-    @NotNull(message = "Please choose a pickup slot")
+    @NotNull(message = "Vui lòng chọn khung giờ nhận")
     private Integer slotId;
 
-    @NotNull(message = "Please choose a payment method")
+    @NotNull(message = "Vui lòng chọn phương thức thanh toán")
     private PaymentMethod paymentMethod;
 
-    @Size(max = 500, message = "Note must not exceed 500 characters")
+    @Size(max = 500, message = "Ghi chú không được quá 500 ký tự")
     private String note;
 
     private String checkoutToken;
 
     /** Optional PUBLIC code or code of a PERSONAL voucher in the wallet. */
-    @Size(max = 50, message = "Voucher code is too long")
+    @Size(max = 50, message = "Mã voucher quá dài")
     private String voucherCode;
 
     /** Required when checking out as a non-registered guest. */
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @Size(max = 100, message = "Họ tên không được quá 100 ký tự")
     private String guestName;
 
     /** Required when checking out as a non-registered guest. */
-    @Size(max = 20, message = "Phone number is too long")
+    @Size(max = 20, message = "Số điện thoại quá dài")
     private String guestPhone;
 
     /** Pickup at the branch (default) or delivery to the recipient. */
     private FulfillmentType fulfillmentType = FulfillmentType.PICKUP;
 
     /** Delivery only: who receives the order (may differ from the buyer). */
-    @Size(max = 100, message = "Recipient name must not exceed 100 characters")
+    @Size(max = 100, message = "Tên người nhận không được quá 100 ký tự")
     private String recipientName;
 
-    @Size(max = 20, message = "Recipient phone is too long")
+    @Size(max = 20, message = "Số điện thoại người nhận quá dài")
     private String recipientPhone;
 
-    @Size(max = 255, message = "Delivery address must not exceed 255 characters")
+    @Size(max = 255, message = "Địa chỉ giao hàng không được quá 255 ký tự")
     private String deliveryAddress;
 
     /** Point picked on the map; distance and fee are computed again on the server. */

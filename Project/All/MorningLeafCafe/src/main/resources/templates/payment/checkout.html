@@ -9,7 +9,7 @@
 
     <header class="flex flex-col gap-1">
         <h1 class="page-title">Thanh toán QR</h1>
-        <p class="page-subtitle">Quét mã bằng ứng dụng ngân hàng hoặc ví điện tử (VietQR qua PayOS) để xác nhận đơn nhận buổi sáng của bạn.</p>
+        <p class="page-subtitle">Quét mã bằng ứng dụng ngân hàng hoặc ví điện tử để xác nhận đơn nhận buổi sáng của bạn.</p>
     </header>
 
     <!-- Two equal columns of the same height -->
@@ -96,12 +96,12 @@
                     </div>
                 </th:block>
 
-                <!-- Online: PayOS VietQR -->
+                <!-- Online: QR -->
                 <th:block th:unless="${payment.paymentMethod.name() == 'CASH'}">
                     <header class="flex items-start justify-between gap-2 pb-4 border-b border-outline-variant">
                         <div class="flex flex-col gap-1">
                             <span class="stat-label">Phương thức thanh toán</span>
-                            <h2 class="font-title text-title-md text-on-surface">VietQR · ngân hàng &amp; ví điện tử</h2>
+                            <h2 class="font-title text-title-md text-on-surface">QR · ngân hàng &amp; ví điện tử</h2>
                         </div>
                         <span th:if="${payment.linkExpiresAt != null and payment.qrCode != null}"
                               class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container whitespace-nowrap">
@@ -121,22 +121,14 @@
 
                     <div th:if="${payment.qrCode == null}" class="flex-1 flex items-center">
                         <div class="alert alert-info w-full">
-                            <span th:if="${!payosReady}">Thanh toán trực tuyến chưa được thiết lập (thiếu khóa PayOS). Vui lòng thanh toán tại quầy.</span>
+                            <span th:if="${!payosReady}">Thanh toán trực tuyến chưa được thiết lập (thiếu khóa thanh toán QR). Vui lòng thanh toán tại quầy.</span>
                             <span th:if="${payosReady}">Không thể tạo liên kết thanh toán. Vui lòng tải lại trang để thử lại.</span>
                         </div>
                     </div>
 
                     <!-- Pinned to the bottom, same line as the total on the left -->
-                    <div class="mt-auto flex flex-col gap-2 pt-4 border-t border-outline-variant">
-                        <div class="grid gap-gutter-sm" th:classappend="${payment.checkoutUrl != null} ? 'grid-cols-2' : 'grid-cols-1'">
-                            <a th:if="${payment.checkoutUrl != null}" th:href="${payment.checkoutUrl}" class="btn btn-secondary justify-center">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span> Mở PayOS
-                            </a>
-                            <button type="button" id="check-button" class="btn btn-primary justify-center" onclick="checkPayment(true)">
-                                <span class="material-symbols-outlined" aria-hidden="true">verified</span> Tôi đã thanh toán
-                            </button>
-                        </div>
-                        <p id="check-message" class="page-subtitle text-center" aria-live="polite">Trang sẽ tự động cập nhật ngay khi PayOS xác nhận giao dịch chuyển khoản của bạn.</p>
+                    <div th:if="${payment.qrCode != null}" class="mt-auto pt-4 border-t border-outline-variant">
+                        <p id="check-message" class="page-subtitle text-center" aria-live="polite">Trang sẽ tự động cập nhật ngay khi giao dịch QR của bạn được xác nhận.</p>
                     </div>
                 </th:block>
             </article>
@@ -171,7 +163,7 @@
         const statusUrl = /*[[@{/payment/{id}/status(id=${order.orderId})}]]*/ '/payment/1/status';
         const alreadyPaid = /*[[${paid}]]*/ false;
 
-        // Draw the VietQR returned by PayOS
+        // Draw the payment QR
         const qrBox = document.getElementById('qr-code');
         if (qrBox && window.QRCode) {
             new QRCode(qrBox, {text: qrBox.dataset.qr, width: 192, height: 192, colorDark: '#1D1C14', colorLight: '#FFFFFF'});
@@ -192,7 +184,7 @@
             setInterval(tick, 1000);
         }
 
-        // Ask the server (which asks PayOS) whether the payment arrived
+        // Ask the server (which asks the QR provider) whether the payment arrived
         function showPaid() {
             const active = document.getElementById('qr-active-panel');
             if (active) active.classList.add('hidden');
@@ -205,21 +197,19 @@
             badge.classList.add('badge-success');
         }
 
-        function checkPayment(manual) {
+        function checkPayment() {
             fetch(statusUrl, {headers: {'Accept': 'application/json'}})
                 .then(r => r.json())
                 .then(data => {
                     if (data.paid) {
                         showPaid();
-                    } else if (manual) {
-                        document.getElementById('check-message').textContent = 'Chưa nhận được thanh toán — giao dịch chuyển khoản có thể mất vài giây. Hệ thống vẫn đang tiếp tục kiểm tra.';
                     }
                 })
                 .catch(() => {});
         }
 
         if (!alreadyPaid && document.getElementById('qr-code')) {
-            setInterval(() => checkPayment(false), 5000);
+            setInterval(() => checkPayment(), 5000);
         }
     </script>
 </th:block>

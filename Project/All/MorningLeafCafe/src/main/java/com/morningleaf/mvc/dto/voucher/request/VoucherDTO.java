@@ -15,44 +15,44 @@ public class VoucherDTO {
 
     private Integer voucherId;
 
-    @NotBlank(message = "Code is required")
-    @Pattern(regexp = "^[A-Za-z0-9_-]{3,50}$", message = "Code: 3-50 letters, digits, - or _")
+    @NotBlank(message = "Vui lòng nhập mã")
+    @Pattern(regexp = "^[A-Za-z0-9_-]{3,50}$", message = "Mã gồm 3-50 chữ, số, dấu - hoặc _")
     private String code;
 
-    @NotBlank(message = "Name is required")
-    @Size(max = 100, message = "Name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên")
+    @Size(max = 100, message = "Tên không được quá 100 ký tự")
     private String voucherName;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(max = 500, message = "Mô tả không được quá 500 ký tự")
     private String description;
 
-    @NotNull(message = "Voucher type is required")
+    @NotNull(message = "Vui lòng chọn loại voucher")
     private VoucherType voucherType;
 
-    @NotNull(message = "Purpose is required")
+    @NotNull(message = "Vui lòng chọn mục đích")
     private VoucherPurpose purpose = VoucherPurpose.GENERAL;
 
-    @NotNull(message = "Discount type is required")
+    @NotNull(message = "Vui lòng chọn loại giảm giá")
     private DiscountType discountType;
 
-    @DecimalMin(value = "0", inclusive = false, message = "Discount must be greater than 0")
+    @DecimalMin(value = "0", inclusive = false, message = "Mức giảm phải lớn hơn 0")
     private BigDecimal discountValue;
 
     private Integer buyDishId;
 
-    @Min(value = 1, message = "Buy quantity must be at least 1")
+    @Min(value = 1, message = "Số lượng mua phải từ 1 trở lên")
     private Integer buyQuantity;
 
     private Integer giftDishId;
 
-    @Min(value = 1, message = "Gift quantity must be at least 1")
+    @Min(value = 1, message = "Số lượng tặng phải từ 1 trở lên")
     private Integer giftQuantity;
 
-    @DecimalMin(value = "0", inclusive = false, message = "Max discount must be greater than 0")
+    @DecimalMin(value = "0", inclusive = false, message = "Mức giảm tối đa phải lớn hơn 0")
     private BigDecimal maxDiscount;
 
-    @NotNull(message = "Minimum order is required")
-    @DecimalMin(value = "0", message = "Minimum order must not be negative")
+    @NotNull(message = "Vui lòng nhập giá trị đơn tối thiểu")
+    @DecimalMin(value = "0", message = "Giá trị đơn tối thiểu không được âm")
     private BigDecimal minOrderAmount = BigDecimal.ZERO;
 
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
@@ -61,13 +61,13 @@ public class VoucherDTO {
     @DateTimeFormat(pattern = "yyyy-MM-dd'T'HH:mm")
     private LocalDateTime endAt;
 
-    @Min(value = 1, message = "Valid days must be at least 1")
+    @Min(value = 1, message = "Số ngày hiệu lực phải từ 1 trở lên")
     private Integer validDays;
 
-    @Min(value = 1, message = "Usage limit must be at least 1")
+    @Min(value = 1, message = "Giới hạn lượt dùng phải từ 1 trở lên")
     private Integer usageLimit;
 
-    @Min(value = 1, message = "Per customer limit must be at least 1")
+    @Min(value = 1, message = "Giới hạn mỗi khách phải từ 1 trở lên")
     private int perCustomerLimit = 1;
 
     /** Null = all branches. */

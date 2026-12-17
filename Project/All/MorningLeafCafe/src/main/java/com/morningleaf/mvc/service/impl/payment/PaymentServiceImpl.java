@@ -60,9 +60,9 @@ public class PaymentServiceImpl implements PaymentService {
     @Override
     @Transactional(readOnly = true)
     public Order getOrderForPayment(Account customer, Integer orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng"));
         if (!order.getCustomer().getAccountId().equals(customer.getAccountId())) {
-            throw new NotFoundException("Order not found");
+            throw new NotFoundException("Không tìm thấy đơn hàng");
         }
         // load lazy lists while the transaction is open (the page shows items and payments)
         order.getPayments().size();
@@ -83,13 +83,13 @@ public class PaymentServiceImpl implements PaymentService {
         Order order = getOrderForPayment(customer, orderId);
         Payment payment = pendingPayment(order);
         if (payment == null) {
-            throw new BusinessException("This order has nothing to pay online.");
+            throw new BusinessException("Đơn này không có khoản nào cần thanh toán online.");
         }
         if (payment.getPaymentMethod() == PaymentMethod.CASH) {
-            throw new BusinessException("This order is paid in cash at the counter.");
+            throw new BusinessException("Đơn này thanh toán tiền mặt tại quầy.");
         }
         if (order.getPaymentDeadline() != null && order.getPaymentDeadline().isBefore(LocalDateTime.now())) {
-            throw new BusinessException("The payment time for this order has passed.");
+            throw new BusinessException("Đã hết thời gian thanh toán của đơn này.");
         }
         if (payment.hasActiveLink()) {
             return payment;
@@ -128,13 +128,13 @@ public class PaymentServiceImpl implements PaymentService {
             throw ex;
         } catch (RuntimeException ex) {
             log.warn("PayOS create link failed for order {}: {}", order.getOrderId(), ex.getMessage());
-            throw new BusinessException("Could not create the PayOS payment link. Please try again in a moment.");
+            throw new BusinessException("Chưa tạo được mã QR thanh toán. Vui lòng thử lại sau giây lát.");
         }
     }
 
     @Override
     public boolean syncWithPayOS(Integer orderId) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng"));
         Payment payment = pendingPayment(order);
         if (payment == null) {
             return true;
@@ -205,7 +205,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = getPayment(paymentId);
         checkBranchUser(user, payment.getOrder());
         if (payment.getStatus() != PaymentStatus.PENDING || payment.getPaymentType() == PaymentType.REFUND) {
-            throw new BusinessException("Only a pending payment can be confirmed.");
+            throw new BusinessException("Chỉ xác nhận được khoản thanh toán đang chờ.");
         }
         markPaid(payment, payment.getTransactionCode(), user);
         refundUnexpectedMoney(payment.getOrder(), payment.getAmount());
@@ -216,10 +216,10 @@ public class PaymentServiceImpl implements PaymentService {
         Payment payment = getPayment(paymentId);
         checkBranchUser(user, payment.getOrder());
         if (payment.getStatus() != PaymentStatus.PENDING) {
-            throw new BusinessException("Only a pending payment can be rejected.");
+            throw new BusinessException("Chỉ từ chối được khoản thanh toán đang chờ.");
         }
         if (reason == null || reason.isBlank()) {
-            throw new BusinessException("Please give a reason.");
+            throw new BusinessException("Vui lòng nhập lý do.");
         }
         payment.setStatus(PaymentStatus.FAILED);
         payment.setProcessedBy(user);
@@ -231,22 +231,22 @@ public class PaymentServiceImpl implements PaymentService {
 
     @Override
     public void recordCounterPayment(Account user, Integer orderId, PaymentMethod method, String transactionCode) {
-        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Order not found"));
+        Order order = orderRepository.findById(orderId).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn hàng"));
         checkBranchUser(user, order);
         if (!order.getStatus().isActive()) {
-            throw new BusinessException("Order " + order.getCode() + " is " + order.getStatus().getLabel()
-                    + ", so no money can be collected for it.");
+            throw new BusinessException("Đơn " + order.getCode() + " đang ở trạng thái \"" + order.getStatus().getLabel()
+                    + "\" nên không thể thu tiền.");
         }
         BigDecimal owed = order.getRemainingAmount();
         if (owed.signum() <= 0) {
-            throw new BusinessException("This order is already fully paid.");
+            throw new BusinessException("Đơn này đã được thanh toán đủ.");
         }
         if (method != PaymentMethod.CASH) {
             if (transactionCode == null || transactionCode.isBlank()) {
-                throw new BusinessException("Please enter the transaction code.");
+                throw new BusinessException("Vui lòng nhập mã giao dịch.");
             }
             if (paymentRepository.existsByTransactionCode(transactionCode.trim())) {
-                throw new BusinessException("This transaction code was already used (BR22).");
+                throw new BusinessException("Mã giao dịch này đã được sử dụng.");
             }
         }
         cancelPending(order);
@@ -259,7 +259,7 @@ public class PaymentServiceImpl implements PaymentService {
         p.setTransactionCode(transactionCode == null || transactionCode.isBlank() ? null : transactionCode.trim());
         p.setProcessedBy(user);
         p.setPaidAt(LocalDateTime.now());
-        p.setNote("Received at the counter");
+        p.setNote("Thu tại quầy");
         financeService.assignReceivingAccount(p);
         order.getPayments().add(paymentRepository.save(p));
         recalculate(order);
@@ -288,7 +288,7 @@ public class PaymentServiceImpl implements PaymentService {
         Payment refund = getPayment(paymentId);
         checkBranchUser(user, refund.getOrder());
         if (refund.getPaymentType() != PaymentType.REFUND || refund.getStatus() != PaymentStatus.PENDING) {
-            throw new BusinessException("This refund is not waiting to be paid.");
+            throw new BusinessException("Khoản hoàn tiền này không ở trạng thái chờ trả.");
         }
         refund.setStatus(PaymentStatus.SUCCESS);
         refund.setTransactionCode(transactionCode == null || transactionCode.isBlank() ? null : transactionCode.trim());
@@ -393,13 +393,13 @@ public class PaymentServiceImpl implements PaymentService {
         BigDecimal back = closed ? received : excess.min(received);
         if (back.signum() > 0) {
             requestRefund(order, null, back, closed
-                    ? "Transfer arrived after the order was closed"
-                    : "Order was paid twice");
+                    ? "Tiền chuyển đến sau khi đơn đã đóng"
+                    : "Đơn bị thanh toán hai lần");
         }
     }
 
     private Payment getPayment(Integer paymentId) {
-        return paymentRepository.findById(paymentId).orElseThrow(() -> new NotFoundException("Payment not found"));
+        return paymentRepository.findById(paymentId).orElseThrow(() -> new NotFoundException("Không tìm thấy khoản thanh toán"));
     }
 
     /** Staff / Manager may only handle payments of their own branch; Admin may handle all. */
@@ -411,7 +411,7 @@ public class PaymentServiceImpl implements PaymentService {
                 && user.getBranch() != null && order.getBranch() != null
                 && user.getBranch().getBranchId().equals(order.getBranch().getBranchId());
         if (!sameBranch) {
-            throw new BusinessException("You can only handle payments of your own branch.");
+            throw new BusinessException("Bạn chỉ được xử lý thanh toán của chi nhánh mình.");
         }
     }
 

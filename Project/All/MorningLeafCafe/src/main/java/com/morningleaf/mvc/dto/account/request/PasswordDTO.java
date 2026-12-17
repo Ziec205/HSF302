@@ -5,14 +5,14 @@ import jakarta.validation.constraints.*;
 /** Change password (F-C02). */
 public class PasswordDTO {
 
-    @NotBlank(message = "Current password is required")
+    @NotBlank(message = "Vui lòng nhập mật khẩu hiện tại")
     private String currentPassword;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 50, message = "Password must be 6-50 characters")
+    @NotBlank(message = "Vui lòng nhập mật khẩu")
+    @Size(min = 6, max = 50, message = "Mật khẩu phải có 6-50 ký tự")
     private String newPassword;
 
-    @NotBlank(message = "Please confirm the new password")
+    @NotBlank(message = "Vui lòng nhập lại mật khẩu mới")
     private String confirmPassword;
 
     public String getCurrentPassword() {
@@ -39,7 +39,7 @@ public class PasswordDTO {
         this.confirmPassword = confirmPassword == null ? null : confirmPassword.trim();
     }
 
-    @AssertTrue(message = "New passwords do not match")
+    @AssertTrue(message = "Mật khẩu mới nhập lại không khớp")
     public boolean isPasswordConfirmed() {
         return newPassword == null || newPassword.equals(confirmPassword);
     }

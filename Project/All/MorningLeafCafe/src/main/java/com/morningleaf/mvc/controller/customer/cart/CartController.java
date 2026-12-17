@@ -44,8 +44,8 @@ public class CartController {
             selectedDay = days.get(0);
         }
         if (!days.contains(selectedDay)) {
-            model.addAttribute("error", "You can order from today up to "
-                    + appSettings.getMaxDaysAhead() + " days ahead. Showing today.");
+            model.addAttribute("error", "Bạn chỉ có thể đặt từ hôm nay đến tối đa "
+                    + appSettings.getMaxDaysAhead() + " ngày tới. Đang hiển thị hôm nay.");
             selectedDay = days.get(0);
         }
 
@@ -89,7 +89,7 @@ public class CartController {
         }
 
         cartService.add(cart, branchId, type, refId, quantity);
-        redirect.addFlashAttribute("success", "Added to your cart.");
+        redirect.addFlashAttribute("success", "Đã thêm vào giỏ hàng.");
         redirect.addAttribute("branchId", branchId);
         redirect.addAttribute("tab", tab);
         redirect.addAttribute("day", day);
@@ -138,7 +138,7 @@ public class CartController {
     @PostMapping("/clear")
     public String clear(HttpSession session, RedirectAttributes redirect) {
         getCart(session).clear();
-        redirect.addFlashAttribute("success", "Your cart is empty now.");
+        redirect.addFlashAttribute("success", "Giỏ hàng đã được làm trống.");
         return "redirect:/cart";
     }
 
@@ -153,7 +153,7 @@ public class CartController {
         if (type != null && refId != null) {
             cartService.add(cart, branchId, type, refId, quantity);
         }
-        redirect.addFlashAttribute("success", "Your cart now belongs to the new branch.");
+        redirect.addFlashAttribute("success", "Giỏ hàng đã chuyển sang chi nhánh mới.");
         return "redirect:/cart";
     }
 

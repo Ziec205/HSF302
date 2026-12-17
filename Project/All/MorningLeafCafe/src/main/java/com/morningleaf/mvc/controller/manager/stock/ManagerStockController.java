@@ -99,7 +99,7 @@ public class ManagerStockController {
     public String change(@Valid @ModelAttribute("form") StockChangeDTO form, BindingResult result,
                          Principal principal, RedirectAttributes redirect) {
         if (form.getIngredientId() == null) {
-            redirect.addFlashAttribute("error", "Please choose an ingredient.");
+            redirect.addFlashAttribute("error", "Vui lòng chọn nguyên liệu.");
             return "redirect:/manager/stock";
         }
         String back = "redirect:/manager/stock/" + form.getIngredientId();
@@ -109,7 +109,7 @@ public class ManagerStockController {
         }
 
         stockService.recordChange(currentManager(principal), form);
-        redirect.addFlashAttribute("success", form.getMovementType().getLabel() + " saved.");
+        redirect.addFlashAttribute("success", form.getMovementType().getLabel() + " đã được lưu.");
         return back;
     }
 
@@ -117,7 +117,7 @@ public class ManagerStockController {
     public String updateMin(@PathVariable Integer ingredientId, @RequestParam(required = false) BigDecimal minQuantity,
                             Principal principal, RedirectAttributes redirect) {
         stockService.updateMinQuantity(currentManager(principal), ingredientId, minQuantity);
-        redirect.addFlashAttribute("success", "Minimum level updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật mức tối thiểu.");
         return "redirect:/manager/stock/" + ingredientId;
     }
 

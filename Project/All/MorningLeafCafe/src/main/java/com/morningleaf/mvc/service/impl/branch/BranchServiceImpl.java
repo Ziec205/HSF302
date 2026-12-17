@@ -103,46 +103,46 @@ public class BranchServiceImpl implements BranchService {
     @Override
     public Branch getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Branch not found");
+            throw new NotFoundException("Không tìm thấy chi nhánh");
         }
-        return branchRepository.findById(id).orElseThrow(() -> new NotFoundException("Branch not found"));
+        return branchRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
     }
 
     @Override
     @Transactional
     public Branch save(Account admin, BranchDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can manage branches");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được quản lý chi nhánh");
         }
         if (dto == null || dto.getBranchName() == null || dto.getBranchName().isBlank()
                 || dto.getAddress() == null || dto.getAddress().isBlank()
                 || dto.getOpenTime() == null || dto.getCloseTime() == null
                 || !dto.getCloseTime().isAfter(dto.getOpenTime())) {
-            throw new BusinessException("Branch name, address and valid opening hours are required");
+            throw new BusinessException("Vui lòng nhập tên, địa chỉ và giờ mở cửa hợp lệ của chi nhánh");
         }
 
         Integer id = dto.getBranchId();
         Branch branch = id == null ? new Branch() : getById(id);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("A permanently closed branch cannot be edited");
+            throw new BusinessException("Không thể sửa chi nhánh đã đóng vĩnh viễn");
         }
         boolean duplicate = id == null ? branchRepository.existsByBranchName(dto.getBranchName())
                 : branchRepository.existsByBranchNameAndBranchIdNot(dto.getBranchName(), id);
         if (duplicate) {
-            throw new BusinessException("Branch name already exists");
+            throw new BusinessException("Tên chi nhánh đã tồn tại");
         }
 
         Account manager = null;
         if (dto.getManagerId() != null) {
             manager = accountRepository.findById(dto.getManagerId())
-                    .orElseThrow(() -> new NotFoundException("Manager not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy quản lý"));
             if (manager.getRole() != Role.MANAGER || manager.getStatus() != AccountStatus.ACTIVE) {
-                throw new BusinessException("The selected account must be an active manager");
+                throw new BusinessException("Tài khoản được chọn phải là quản lý đang hoạt động");
             }
             Branch assigned = branchRepository.findByManager(manager).orElse(null);
             if ((assigned != null && !Objects.equals(assigned.getBranchId(), id))
                     || (manager.getBranch() != null && !Objects.equals(manager.getBranch().getBranchId(), id))) {
-                throw new BusinessException("Manager is already assigned to another branch");
+                throw new BusinessException("Quản lý này đang phụ trách chi nhánh khác");
             }
         }
 
@@ -177,7 +177,7 @@ public class BranchServiceImpl implements BranchService {
     public void setTemporarilyClosed(Integer branchId, boolean closed) {
         Branch branch = getById(branchId);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("A permanently closed branch cannot be reopened");
+            throw new BusinessException("Không thể mở lại chi nhánh đã đóng vĩnh viễn");
         }
         branch.setStatus(closed ? BranchStatus.TEMPORARILY_CLOSED : BranchStatus.OPEN);
     }
@@ -186,17 +186,17 @@ public class BranchServiceImpl implements BranchService {
     @Transactional
     public BranchCancelOrdersResult cancelOpenOrdersForClose(Account admin, Integer branchId, String reason) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can cancel open orders for branch closure");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được hủy đơn để đóng chi nhánh");
         }
         if (reason == null || reason.isBlank() || reason.trim().length() > 500) {
-            throw new BusinessException("A cancellation reason of up to 500 characters is required");
+            throw new BusinessException("Vui lòng nhập lý do hủy (tối đa 500 ký tự)");
         }
         Branch branch = getById(branchId);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Branch is already permanently closed");
+            throw new BusinessException("Chi nhánh đã đóng vĩnh viễn");
         }
         if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
-            throw new BusinessException("Pause the branch first to stop new orders before cancelling open orders");
+            throw new BusinessException("Hãy tạm đóng chi nhánh để ngừng nhận đơn mới trước khi hủy đơn đang mở");
         }
 
         List<Order> activeOrders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
@@ -206,7 +206,7 @@ public class BranchServiceImpl implements BranchService {
 
         OrderService orderService = orderServiceProvider.getIfAvailable();
         if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
-            throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
+            throw new BusinessException("Chưa thể hủy đơn vì dịch vụ đơn hàng và voucher chưa sẵn sàng");
         }
 
         int cancelled = 0;
@@ -239,40 +239,40 @@ public class BranchServiceImpl implements BranchService {
     @Transactional
     public void closeBranch(Account admin, BranchCloseDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can close a branch");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được đóng chi nhánh");
         }
         if (dto == null || dto.getBranchId() == null || dto.getReason() == null
                 || dto.getReason().isBlank() || dto.getReason().length() > 500) {
-            throw new BusinessException("Branch and a reason of up to 500 characters are required");
+            throw new BusinessException("Vui lòng chọn chi nhánh và nhập lý do (tối đa 500 ký tự)");
         }
         Branch branch = getById(dto.getBranchId());
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Branch is already permanently closed");
+            throw new BusinessException("Chi nhánh đã đóng vĩnh viễn");
         }
         if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
-            throw new BusinessException("Pause the branch first (Temporarily Closed) before closing permanently");
+            throw new BusinessException("Hãy tạm đóng chi nhánh trước khi đóng vĩnh viễn");
         }
 
         long activeOrders = orderRepository.countByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
         if (activeOrders > 0) {
-            throw new BusinessException("Cannot close branch while " + activeOrders
-                    + " open order(s) remain. Wait for staff to complete them or cancel open orders first.");
+            throw new BusinessException("Chưa thể đóng chi nhánh vì còn " + activeOrders
+                    + " đơn đang mở. Hãy chờ nhân viên hoàn tất hoặc hủy các đơn này trước.");
         }
 
         List<Account> staff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
         Map<Integer, Integer> transfers = dto.getStaffTargetBranch();
         if (transfers == null) {
-            throw new BusinessException("Staff transfer choices are required");
+            throw new BusinessException("Vui lòng chọn cách điều chuyển nhân viên");
         }
         Set<Integer> staffIds = staff.stream().map(Account::getAccountId).collect(Collectors.toSet());
         if (!staffIds.containsAll(transfers.keySet()) || transfers.containsValue(null)) {
-            throw new BusinessException("Staff transfer choices must refer to staff of this branch");
+            throw new BusinessException("Chỉ được chọn nhân viên của chi nhánh này để điều chuyển");
         }
         Map<Integer, Branch> targetBranchesById = new HashMap<>();
         for (Integer targetId : transfers.values()) {
             Branch target = getById(targetId);
             if (Objects.equals(target.getBranchId(), branch.getBranchId()) || target.getStatus() == BranchStatus.CLOSED) {
-                throw new BusinessException("Staff must be transferred to another available branch");
+                throw new BusinessException("Nhân viên phải được chuyển đến chi nhánh khác còn hoạt động");
             }
             targetBranchesById.put(targetId, target);
         }

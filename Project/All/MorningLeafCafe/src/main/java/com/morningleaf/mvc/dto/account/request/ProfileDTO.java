@@ -9,23 +9,23 @@ import org.springframework.format.annotation.DateTimeFormat;
 /** Edit own profile (F-C02). */
 public class ProfileDTO {
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập họ tên")
+    @Size(max = 100, message = "Họ tên không được quá 100 ký tự")
     private String fullName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email is not valid")
-    @Size(max = 100, message = "Email is too long")
+    @NotBlank(message = "Vui lòng nhập email")
+    @Email(message = "Email không hợp lệ")
+    @Size(max = 100, message = "Email quá dài")
     private String email;
 
-    @NotBlank(message = "Phone is required")
-    @Pattern(regexp = "^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
+    @NotBlank(message = "Vui lòng nhập số điện thoại")
+    @Pattern(regexp = "^0\\d{9,10}$", message = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")
     private String phone;
 
-    @Size(max = 255, message = "Address must not exceed 255 characters")
+    @Size(max = 255, message = "Địa chỉ không được quá 255 ký tự")
     private String address;
 
-    @Past(message = "Date of birth must be in the past")
+    @Past(message = "Ngày sinh phải ở trong quá khứ")
     @DateTimeFormat(pattern = "yyyy-MM-dd")
     private LocalDate dateOfBirth;
 

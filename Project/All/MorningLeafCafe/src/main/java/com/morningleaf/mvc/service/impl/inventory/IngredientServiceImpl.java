@@ -59,10 +59,10 @@ public class IngredientServiceImpl implements IngredientService {
     @Override
     public Ingredient getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Ingredient not found");
+            throw new NotFoundException("Không tìm thấy nguyên liệu");
         }
         return ingredientRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Ingredient not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy nguyên liệu"));
     }
 
     @Override
@@ -71,7 +71,7 @@ public class IngredientServiceImpl implements IngredientService {
         requireAdmin(admin);
         if (dto == null || dto.getIngredientName() == null || dto.getIngredientName().isBlank()
                 || dto.getBaseUnitId() == null) {
-            throw new BusinessException("Ingredient name and base unit are required");
+            throw new BusinessException("Vui lòng nhập tên nguyên liệu và đơn vị gốc");
         }
 
         Integer id = dto.getIngredientId();
@@ -79,12 +79,12 @@ public class IngredientServiceImpl implements IngredientService {
                 ? ingredientRepository.existsByIngredientNameIgnoreCase(dto.getIngredientName())
                 : ingredientRepository.existsByIngredientNameIgnoreCaseAndIngredientIdNot(dto.getIngredientName(), id);
         if (duplicate) {
-            throw new BusinessException("Ingredient name already exists: " + dto.getIngredientName());
+            throw new BusinessException("Tên nguyên liệu đã tồn tại: " + dto.getIngredientName());
         }
 
         Unit chosenUnit = unitService.getById(dto.getBaseUnitId());
         if (!chosenUnit.isActive()) {
-            throw new BusinessException("Base unit must be active");
+            throw new BusinessException("Đơn vị gốc phải đang hoạt động");
         }
 
         Ingredient ingredient = id == null ? new Ingredient() : getById(id);
@@ -94,7 +94,7 @@ public class IngredientServiceImpl implements IngredientService {
             boolean inRecipes = dishIngredientRepository.existsByIngredient(ingredient);
             if (hasConversions || inRecipes) {
                 throw new BusinessException(
-                        "Cannot change the base unit of an ingredient that already has packaging conversions or dish recipes");
+                        "Không thể đổi đơn vị gốc vì nguyên liệu đã có quy đổi đóng gói hoặc công thức món");
             }
         }
 
@@ -133,10 +133,10 @@ public class IngredientServiceImpl implements IngredientService {
     @Override
     public IngredientUnitConversion getConversionById(Integer conversionId) {
         if (conversionId == null) {
-            throw new NotFoundException("Unit conversion not found");
+            throw new NotFoundException("Không tìm thấy quy đổi đơn vị");
         }
         return conversionRepository.findById(conversionId)
-                .orElseThrow(() -> new NotFoundException("Unit conversion not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy quy đổi đơn vị"));
     }
 
     @Override
@@ -145,7 +145,7 @@ public class IngredientServiceImpl implements IngredientService {
         requireAdmin(admin);
         if (dto == null || dto.getIngredientId() == null || dto.getUnitName() == null || dto.getUnitName().isBlank()
                 || dto.getToBaseFactor() == null || dto.getToBaseFactor().compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("Ingredient, packaging unit name, and a positive conversion factor are required");
+            throw new BusinessException("Vui lòng nhập nguyên liệu, tên đơn vị đóng gói và hệ số quy đổi lớn hơn 0");
         }
         Ingredient ingredient = getById(dto.getIngredientId());
         Integer id = dto.getConversionId();
@@ -153,12 +153,12 @@ public class IngredientServiceImpl implements IngredientService {
                 ? conversionRepository.existsByIngredientAndUnitNameIgnoreCase(ingredient, dto.getUnitName())
                 : conversionRepository.existsByIngredientAndUnitNameIgnoreCaseAndConversionIdNot(ingredient, dto.getUnitName(), id);
         if (duplicate) {
-            throw new BusinessException("Packaging unit '" + dto.getUnitName() + "' already exists for " + ingredient.getIngredientName());
+            throw new BusinessException("Đơn vị đóng gói '" + dto.getUnitName() + "' đã có cho " + ingredient.getIngredientName());
         }
 
         IngredientUnitConversion conversion = id == null ? new IngredientUnitConversion() : getConversionById(id);
         if (id != null && !Objects.equals(conversion.getIngredient().getIngredientId(), ingredient.getIngredientId())) {
-            throw new BusinessException("Conversion does not belong to this ingredient");
+            throw new BusinessException("Quy đổi không thuộc nguyên liệu này");
         }
         conversion.setIngredient(ingredient);
         conversion.setUnitName(dto.getUnitName());
@@ -206,20 +206,20 @@ public class IngredientServiceImpl implements IngredientService {
     public BigDecimal toBaseQuantity(Ingredient ingredient, BigDecimal quantity,
                                      Unit globalUnit, IngredientUnitConversion conversion) {
         if (ingredient == null || ingredient.getBaseUnit() == null) {
-            throw new BusinessException("Ingredient is required");
+            throw new BusinessException("Vui lòng chọn nguyên liệu");
         }
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new BusinessException("Quantity must be greater than 0");
+            throw new BusinessException("Số lượng phải lớn hơn 0");
         }
         if ((globalUnit == null && conversion == null) || (globalUnit != null && conversion != null)) {
-            throw new BusinessException("Choose either a global unit or an item-specific packaging unit");
+            throw new BusinessException("Chọn đơn vị chung hoặc đơn vị đóng gói riêng, không chọn cả hai");
         }
         if (globalUnit != null) {
             return unitService.convert(quantity, globalUnit, ingredient.getBaseUnit());
         }
         if (!Objects.equals(conversion.getIngredient().getIngredientId(), ingredient.getIngredientId())) {
-            throw new BusinessException("Packaging unit '" + conversion.getUnitName()
-                    + "' does not belong to " + ingredient.getIngredientName());
+            throw new BusinessException("Đơn vị đóng gói '" + conversion.getUnitName()
+                    + "' không thuộc " + ingredient.getIngredientName());
         }
         return quantity.multiply(conversion.getToBaseFactor()).setScale(FACTOR_SCALE, RoundingMode.HALF_UP);
     }
@@ -227,7 +227,7 @@ public class IngredientServiceImpl implements IngredientService {
     @Override
     public BigDecimal convertForIngredient(Ingredient ingredient, BigDecimal quantity, String fromUnitKey, String toUnitKey) {
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException("Quantity must be 0 or greater");
+            throw new BusinessException("Số lượng không được âm");
         }
         BigDecimal fromFactor = resolveFactor(ingredient, fromUnitKey);
         BigDecimal toFactor = resolveFactor(ingredient, toUnitKey);
@@ -236,7 +236,7 @@ public class IngredientServiceImpl implements IngredientService {
 
     private BigDecimal resolveFactor(Ingredient ingredient, String unitKey) {
         if (unitKey == null || unitKey.isBlank()) {
-            throw new BusinessException("Unit is required");
+            throw new BusinessException("Vui lòng chọn đơn vị");
         }
         if (unitKey.startsWith("U:")) {
             Integer unitId = parseId(unitKey.substring(2));
@@ -247,24 +247,24 @@ public class IngredientServiceImpl implements IngredientService {
             Integer convId = parseId(unitKey.substring(2));
             IngredientUnitConversion c = getConversionById(convId);
             if (!Objects.equals(c.getIngredient().getIngredientId(), ingredient.getIngredientId())) {
-                throw new BusinessException("Packaging unit '" + c.getUnitName() + "' does not belong to " + ingredient.getIngredientName());
+                throw new BusinessException("Đơn vị đóng gói '" + c.getUnitName() + "' không thuộc " + ingredient.getIngredientName());
             }
             return c.getToBaseFactor();
         }
-        throw new BusinessException("Invalid unit selection");
+        throw new BusinessException("Đơn vị không hợp lệ");
     }
 
     private static Integer parseId(String raw) {
         try {
             return Integer.valueOf(raw);
         } catch (NumberFormatException ex) {
-            throw new BusinessException("Invalid unit selection");
+            throw new BusinessException("Đơn vị không hợp lệ");
         }
     }
 
     private static void requireAdmin(Account admin) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can manage ingredients");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được quản lý nguyên liệu");
         }
     }
 }

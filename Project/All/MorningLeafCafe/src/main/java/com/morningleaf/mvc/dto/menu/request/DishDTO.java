@@ -8,22 +8,22 @@ public class DishDTO {
 
     private Integer dishId;
 
-    @NotBlank(message = "Dish name is required")
-    @Size(max = 100, message = "Dish name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên món")
+    @Size(max = 100, message = "Tên món không được quá 100 ký tự")
     private String dishName;
 
-    @Size(max = 500, message = "Description must not exceed 500 characters")
+    @Size(max = 500, message = "Mô tả không được quá 500 ký tự")
     private String description;
 
-    @NotNull(message = "Price is required")
-    @DecimalMin(value = "0", inclusive = false, message = "Price must be greater than 0")
-    @Digits(integer = 8, fraction = 2, message = "Price must have at most 2 decimal places")
+    @NotNull(message = "Vui lòng nhập giá")
+    @DecimalMin(value = "0", inclusive = false, message = "Giá phải lớn hơn 0")
+    @Digits(integer = 8, fraction = 2, message = "Giá tối đa 2 số lẻ")
     private BigDecimal price;
 
-    @Size(max = 500, message = "Image URL is too long")
+    @Size(max = 500, message = "Đường dẫn ảnh quá dài")
     private String thumbnailUrl;
 
-    @NotNull(message = "Category is required")
+    @NotNull(message = "Vui lòng chọn danh mục")
     private Integer categoryId;
 
     private boolean active = true;

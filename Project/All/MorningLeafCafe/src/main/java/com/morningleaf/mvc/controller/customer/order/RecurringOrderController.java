@@ -88,7 +88,7 @@ public class RecurringOrderController {
             }
             redirectAttributes.addFlashAttribute(
                     "success",
-                    "Recurring plan #" + created.getRecurringOrderId() + " has been created.");
+                    "Lịch đặt định kỳ #" + created.getRecurringOrderId() + " đã được tạo.");
             return "redirect:/recurring";
         } catch (BusinessException ex) {
             model.addAttribute("error", ex.getMessage());
@@ -103,7 +103,7 @@ public class RecurringOrderController {
             @ModelAttribute("currentUser") Account customer,
             RedirectAttributes redirectAttributes) {
         recurringOrderService.pause(customer, id);
-        redirectAttributes.addFlashAttribute("success", "Recurring plan #" + id + " has been paused.");
+        redirectAttributes.addFlashAttribute("success", "Lịch đặt định kỳ #" + id + " đã tạm dừng.");
         return "redirect:/recurring";
     }
 
@@ -113,7 +113,7 @@ public class RecurringOrderController {
             @ModelAttribute("currentUser") Account customer,
             RedirectAttributes redirectAttributes) {
         recurringOrderService.resume(customer, id);
-        redirectAttributes.addFlashAttribute("success", "Recurring plan #" + id + " has been resumed.");
+        redirectAttributes.addFlashAttribute("success", "Lịch đặt định kỳ #" + id + " đã hoạt động lại.");
         return "redirect:/recurring";
     }
 
@@ -123,7 +123,7 @@ public class RecurringOrderController {
             @ModelAttribute("currentUser") Account customer,
             RedirectAttributes redirectAttributes) {
         recurringOrderService.cancel(customer, id);
-        redirectAttributes.addFlashAttribute("success", "Recurring plan #" + id + " has been cancelled.");
+        redirectAttributes.addFlashAttribute("success", "Lịch đặt định kỳ #" + id + " đã bị hủy.");
         return "redirect:/recurring";
     }
 

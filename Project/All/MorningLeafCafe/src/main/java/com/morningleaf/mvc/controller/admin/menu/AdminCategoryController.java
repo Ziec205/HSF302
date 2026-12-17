@@ -51,7 +51,7 @@ public class AdminCategoryController {
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, RedirectAttributes redirect) {
         categoryService.toggleActive(id);
-        redirect.addFlashAttribute("success", "Category visibility updated");
+        redirect.addFlashAttribute("success", "Đã cập nhật trạng thái hiển thị danh mục");
         return "redirect:/admin/categories";
     }
 
@@ -59,7 +59,7 @@ public class AdminCategoryController {
         if (!result.hasErrors()) {
             try {
                 categoryService.save(form);
-                redirect.addFlashAttribute("success", "Category saved successfully");
+                redirect.addFlashAttribute("success", "Đã lưu danh mục");
                 return "redirect:/admin/categories";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());

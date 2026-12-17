@@ -8,14 +8,14 @@ public class CategoryDTO {
 
     private Integer categoryId;
 
-    @NotBlank(message = "Category name is required")
-    @Size(max = 100, message = "Category name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên danh mục")
+    @Size(max = 100, message = "Tên danh mục không được quá 100 ký tự")
     private String categoryName;
 
-    @NotNull(message = "Type is required")
+    @NotNull(message = "Vui lòng chọn loại")
     private CategoryType type;
 
-    @Size(max = 255, message = "Description must not exceed 255 characters")
+    @Size(max = 255, message = "Mô tả không được quá 255 ký tự")
     private String description;
 
     private boolean active = true;

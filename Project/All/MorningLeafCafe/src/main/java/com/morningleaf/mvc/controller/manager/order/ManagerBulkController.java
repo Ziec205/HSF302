@@ -52,7 +52,7 @@ public class ManagerBulkController {
     public String approve(@PathVariable Integer id, Principal principal, RedirectAttributes ra) {
         Account manager = accountService.getByUsername(principal.getName());
         orderService.approveBulk(manager, id);
-        ra.addFlashAttribute("success", "Bulk order #" + id + " has been approved.");
+        ra.addFlashAttribute("success", "Đơn số lượng lớn #" + id + " đã được duyệt.");
         return "redirect:/manager/bulk";
     }
 
@@ -64,7 +64,7 @@ public class ManagerBulkController {
             RedirectAttributes ra) {
         Account manager = accountService.getByUsername(principal.getName());
         orderService.rejectBulk(manager, id, reason);
-        ra.addFlashAttribute("success", "Bulk order #" + id + " was rejected. Deposit refund & voucher processed.");
+        ra.addFlashAttribute("success", "Đơn số lượng lớn #" + id + " đã bị từ chối. Đã tạo yêu cầu hoàn cọc và tặng voucher.");
         return "redirect:/manager/bulk";
     }
 }

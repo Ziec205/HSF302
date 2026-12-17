@@ -73,12 +73,12 @@ public class SettingServiceImpl implements SettingService {
     @Transactional
     public void updateBusinessSettings(Account admin, BusinessSettingsDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN) {
-            throw new BusinessException("Only an Admin can change business settings");
+            throw new BusinessException("Chỉ Admin mới được đổi cài đặt kinh doanh");
         }
         // A deposit order must be bigger than a full-prepay order, and a bulk order bigger still.
         if (dto.getBulkMinItems() <= dto.getFullPrepayMaxItems()) {
-            throw new BusinessException("The bulk order size must be larger than the full-payment item limit ("
-                    + dto.getFullPrepayMaxItems() + " items)");
+            throw new BusinessException("Ngưỡng đơn số lượng lớn phải lớn hơn mức thanh toán 100% ("
+                    + dto.getFullPrepayMaxItems() + " món)");
         }
         Map<String, Integer> values = new LinkedHashMap<>();
         values.put(FULL_PREPAY_MAX_ITEMS, dto.getFullPrepayMaxItems());

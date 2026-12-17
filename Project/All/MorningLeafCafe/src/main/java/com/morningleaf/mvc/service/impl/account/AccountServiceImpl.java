@@ -47,13 +47,13 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public Account getByUsername(String username) {
         return accountRepository.findWithDetailsByUsername(username)
-                .orElseThrow(() -> new NotFoundException("Account not found: " + username));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản: " + username));
     }
 
     @Override
     public Account getById(Integer id) {
         return accountRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Account not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy tài khoản"));
     }
 
     @Override
@@ -66,10 +66,10 @@ public class AccountServiceImpl implements AccountService {
     public Account updateProfile(Account account, ProfileDTO dto) {
         Account a = getById(account.getAccountId());
         if (accountRepository.existsByEmailAndAccountIdNot(dto.getEmail(), a.getAccountId())) {
-            throw new BusinessException("Email is already used by another account");
+            throw new BusinessException("Email đã được tài khoản khác sử dụng");
         }
         if (accountRepository.existsByPhoneAndAccountIdNot(dto.getPhone(), a.getAccountId())) {
-            throw new BusinessException("Phone is already used by another account");
+            throw new BusinessException("Số điện thoại đã được tài khoản khác sử dụng");
         }
         dto.applyToEntity(a);
         return accountRepository.save(a);
@@ -80,10 +80,10 @@ public class AccountServiceImpl implements AccountService {
     public void changePassword(Account account, PasswordDTO dto) {
         Account a = getById(account.getAccountId());
         if (!passwordEncoder.matches(dto.getCurrentPassword(), a.getPassword())) {
-            throw new BusinessException("Current password is not correct");
+            throw new BusinessException("Mật khẩu hiện tại không đúng");
         }
         if (!dto.getNewPassword().equals(dto.getConfirmPassword())) {
-            throw new BusinessException("New passwords do not match");
+            throw new BusinessException("Mật khẩu mới nhập lại không khớp");
         }
         a.setPassword(passwordEncoder.encode(dto.getNewPassword()));
         accountRepository.save(a);
@@ -93,17 +93,17 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional
     public Account createManager(Account admin, AccountFormDTO dto) {
-        requireRole(admin, Role.ADMIN, "Only an Admin can create managers");
+        requireRole(admin, Role.ADMIN, "Chỉ Admin mới được tạo quản lý");
         if (dto.getBranchId() == null) {
-            throw new BusinessException("Please choose the branch this manager will run");
+            throw new BusinessException("Vui lòng chọn chi nhánh cho quản lý này");
         }
         Branch branch = branchRepository.findById(dto.getBranchId())
-                .orElseThrow(() -> new NotFoundException("Branch not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Branch " + branch.getBranchName() + " is closed");
+            throw new BusinessException("Chi nhánh " + branch.getBranchName() + " đã đóng cửa");
         }
         if (branch.getManager() != null) {
-            throw new BusinessException("Branch " + branch.getBranchName() + " already has a manager");
+            throw new BusinessException("Chi nhánh " + branch.getBranchName() + " đã có quản lý");
         }
         checkAvailable(dto.getUsername(), dto.getEmail(), dto.getPhone(), null);
         Account m = newAccount(dto.getUsername(), dto.getPassword(), dto.getFullName(), dto.getEmail(), dto.getPhone(), Role.MANAGER);
@@ -120,9 +120,9 @@ public class AccountServiceImpl implements AccountService {
     @Transactional
     public Account createStaff(Account manager, AccountFormDTO dto) {
         Account m = getById(manager.getAccountId());
-        requireRole(m, Role.MANAGER, "Only a Branch Manager can create staff");
+        requireRole(m, Role.MANAGER, "Chỉ quản lý chi nhánh mới được tạo nhân viên");
         if (m.getBranch() == null) {
-            throw new BusinessException("You are not assigned to a branch yet");
+            throw new BusinessException("Bạn chưa được phân công chi nhánh");
         }
         checkAvailable(dto.getUsername(), dto.getEmail(), dto.getPhone(), null);
         Account s = newAccount(dto.getUsername(), dto.getPassword(), dto.getFullName(), dto.getEmail(), dto.getPhone(), Role.STAFF);
@@ -136,18 +136,18 @@ public class AccountServiceImpl implements AccountService {
     @Override
     @Transactional
     public void transferStaff(Account admin, Integer staffId, Integer newBranchId) {
-        requireRole(admin, Role.ADMIN, "Only an Admin can transfer staff");
+        requireRole(admin, Role.ADMIN, "Chỉ Admin mới được điều chuyển nhân viên");
         Account staff = getById(staffId);
         if (staff.getRole() != Role.STAFF) {
-            throw new BusinessException("Only staff accounts can be transferred");
+            throw new BusinessException("Chỉ điều chuyển được tài khoản nhân viên");
         }
         Branch branch = branchRepository.findById(newBranchId)
-                .orElseThrow(() -> new NotFoundException("Branch not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Cannot move staff to a closed branch");
+            throw new BusinessException("Không thể chuyển nhân viên đến chi nhánh đã đóng");
         }
         if (staff.getBranch() != null && staff.getBranch().getBranchId().equals(branch.getBranchId())) {
-            throw new BusinessException("The staff already works at " + branch.getBranchName());
+            throw new BusinessException("Nhân viên này đang làm tại " + branch.getBranchName());
         }
         staff.setBranch(branch);
         staff.setManager(branch.getManager());
@@ -170,10 +170,10 @@ public class AccountServiceImpl implements AccountService {
             boolean ownStaff = target.getRole() == Role.STAFF && target.getBranch() != null && actor.getBranch() != null
                     && target.getBranch().getBranchId().equals(actor.getBranch().getBranchId());
             if (!ownStaff && target.getRole() != Role.CUSTOMER) {
-                throw new BusinessException("You can only lock staff of your branch or customers");
+                throw new BusinessException("Bạn chỉ được khóa nhân viên chi nhánh mình hoặc khách hàng");
             }
         } else {
-            throw new BusinessException("You are not allowed to lock accounts");
+            throw new BusinessException("Bạn không có quyền khóa tài khoản");
         }
         target.setStatus(locked ? AccountStatus.LOCKED : AccountStatus.ACTIVE);
         accountRepository.save(target);
@@ -287,17 +287,17 @@ public class AccountServiceImpl implements AccountService {
     @Override
     public void checkAvailable(String username, String email, String phone, Integer exceptId) {
         if (exceptId == null && accountRepository.existsByUsername(username)) {
-            throw new BusinessException("Username already exists");
+            throw new BusinessException("Tên đăng nhập đã tồn tại");
         }
         boolean emailUsed = exceptId == null ? accountRepository.existsByEmail(email)
                 : accountRepository.existsByEmailAndAccountIdNot(email, exceptId);
         if (emailUsed) {
-            throw new BusinessException("Email already exists");
+            throw new BusinessException("Email đã tồn tại");
         }
         boolean phoneUsed = exceptId == null ? accountRepository.existsByPhone(phone)
                 : accountRepository.existsByPhoneAndAccountIdNot(phone, exceptId);
         if (phoneUsed) {
-            throw new BusinessException("Phone already exists");
+            throw new BusinessException("Số điện thoại đã tồn tại");
         }
     }
 
@@ -320,7 +320,7 @@ public class AccountServiceImpl implements AccountService {
             Account guest = newAccount(
                     WALKIN_USERNAME,
                     UUID.randomUUID().toString(),
-                    "Walk-in Customer",
+                    "Khách vãng lai",
                     "walkin@morningleaf.local",
                     "0000000000",
                     Role.CUSTOMER);

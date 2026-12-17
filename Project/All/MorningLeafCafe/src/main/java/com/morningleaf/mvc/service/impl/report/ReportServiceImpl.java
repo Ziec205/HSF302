@@ -248,7 +248,7 @@ public class ReportServiceImpl implements ReportService {
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("from", start);
         result.put("to", end);
-        result.put("branchName", branchOrNull != null ? branchOrNull.getBranchName() : "All Branches");
+        result.put("branchName", branchOrNull != null ? branchOrNull.getBranchName() : "Tất cả chi nhánh");
         result.put("totalOrders", totalOrders);
         result.put("completedOrders", completedOrders);
         result.put("totalRevenue", totalRevenue);

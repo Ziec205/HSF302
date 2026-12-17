@@ -22,7 +22,7 @@ public class OrderItemViewDTO {
     }
 
     public static OrderItemViewDTO toDto(OrderDish dishLine) {
-        String name = dishLine.getDish() != null ? dishLine.getDish().getDishName() : "Dish";
+        String name = dishLine.getDish() != null ? dishLine.getDish().getDishName() : "Món";
         return new OrderItemViewDTO("DISH", name, dishLine.getQuantity(), dishLine.getUnitPrice(), dishLine.getLineTotal());
     }
 

@@ -10,30 +10,30 @@ import java.util.Locale;
 /** Customer self-registration (F-CU01). */
 public class RegisterDTO {
 
-    @NotBlank(message = "Username is required")
-    @Pattern(regexp = "^[a-zA-Z0-9_.]{4,50}$", message = "Username: 4-50 letters, digits, dot or underscore")
+    @NotBlank(message = "Vui lòng nhập tên đăng nhập")
+    @Pattern(regexp = "^[a-zA-Z0-9_.]{4,50}$", message = "Tên đăng nhập gồm 4-50 chữ, số, dấu chấm hoặc gạch dưới")
     private String username;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 50, message = "Password must be 6-50 characters")
+    @NotBlank(message = "Vui lòng nhập mật khẩu")
+    @Size(min = 6, max = 50, message = "Mật khẩu phải có 6-50 ký tự")
     private String password;
 
-    @NotBlank(message = "Please confirm the password")
+    @NotBlank(message = "Vui lòng nhập lại mật khẩu")
     private String confirmPassword;
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập họ tên")
+    @Size(max = 100, message = "Họ tên không được quá 100 ký tự")
     private String fullName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email is not valid")
+    @NotBlank(message = "Vui lòng nhập email")
+    @Email(message = "Email không hợp lệ")
     @Pattern(regexp = "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$",
-            message = "Please enter a valid email address (e.g. you@example.com)")
-    @Size(max = 100, message = "Email is too long")
+            message = "Vui lòng nhập email hợp lệ (ví dụ: ban@example.com)")
+    @Size(max = 100, message = "Email quá dài")
     private String email;
 
-    @NotBlank(message = "Phone is required")
-    @Pattern(regexp = "^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
+    @NotBlank(message = "Vui lòng nhập số điện thoại")
+    @Pattern(regexp = "^0\\d{9,10}$", message = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")
     private String phone;
 
     public String getUsername() {
@@ -84,7 +84,7 @@ public class RegisterDTO {
         this.phone = phone == null ? null : phone.trim();
     }
 
-    @AssertTrue(message = "Passwords do not match")
+    @AssertTrue(message = "Mật khẩu nhập lại không khớp")
     public boolean isPasswordConfirmed() {
         return password == null || password.equals(confirmPassword);
     }

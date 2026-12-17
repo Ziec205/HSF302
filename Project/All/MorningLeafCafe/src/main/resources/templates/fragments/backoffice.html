@@ -61,7 +61,7 @@
               th:text="${#strings.substring(currentUser.fullName, 0, 1)}">L</span>
         <span class="flex flex-col min-w-0 gap-0.5">
             <span class="font-title text-title-md text-on-surface truncate" th:text="${currentUser.fullName}">Linh Tran</span>
-            <span class="badge badge-primary w-fit" th:text="${currentUser.role}">ADMIN</span>
+            <span class="badge badge-primary w-fit" th:text="${@fmt.label(currentUser.role)}">ADMIN</span>
         </span>
     </a>
     <form th:action="@{/logout}" method="post">

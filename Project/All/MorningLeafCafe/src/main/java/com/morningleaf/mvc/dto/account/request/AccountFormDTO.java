@@ -5,25 +5,25 @@ import jakarta.validation.constraints.*;
 /** Admin creates a Branch Manager, a Manager creates Staff (BR03). */
 public class AccountFormDTO {
 
-    @NotBlank(message = "Username is required")
-    @Pattern(regexp = "^[a-zA-Z0-9_.]{4,50}$", message = "Username: 4-50 letters, digits, dot or underscore")
+    @NotBlank(message = "Vui lòng nhập tên đăng nhập")
+    @Pattern(regexp = "^[a-zA-Z0-9_.]{4,50}$", message = "Tên đăng nhập gồm 4-50 chữ, số, dấu chấm hoặc gạch dưới")
     private String username;
 
-    @NotBlank(message = "Password is required")
-    @Size(min = 6, max = 50, message = "Password must be 6-50 characters")
+    @NotBlank(message = "Vui lòng nhập mật khẩu")
+    @Size(min = 6, max = 50, message = "Mật khẩu phải có 6-50 ký tự")
     private String password;
 
-    @NotBlank(message = "Full name is required")
-    @Size(max = 100, message = "Full name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập họ tên")
+    @Size(max = 100, message = "Họ tên không được quá 100 ký tự")
     private String fullName;
 
-    @NotBlank(message = "Email is required")
-    @Email(message = "Email is not valid")
-    @Size(max = 100, message = "Email is too long")
+    @NotBlank(message = "Vui lòng nhập email")
+    @Email(message = "Email không hợp lệ")
+    @Size(max = 100, message = "Email quá dài")
     private String email;
 
-    @NotBlank(message = "Phone is required")
-    @Pattern(regexp = "^0\\d{9,10}$", message = "Phone must start with 0 and have 10-11 digits")
+    @NotBlank(message = "Vui lòng nhập số điện thoại")
+    @Pattern(regexp = "^0\\d{9,10}$", message = "Số điện thoại phải bắt đầu bằng 0 và có 10-11 chữ số")
     private String phone;
 
     private Integer branchId;

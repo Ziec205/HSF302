@@ -65,7 +65,7 @@ public class AdminVoucherController {
     public String toggle(@PathVariable Integer id, RedirectAttributes ra) {
         voucherService.toggleActive(id);
         Voucher v = voucherService.getById(id);
-        ra.addFlashAttribute("success", "Voucher " + v.getCode() + (v.isActive() ? " is now active" : " has been turned off"));
+        ra.addFlashAttribute("success", "Voucher " + v.getCode() + (v.isActive() ? " đã được bật" : " đã tắt"));
         return "redirect:/admin/vouchers";
     }
 
@@ -94,7 +94,7 @@ public class AdminVoucherController {
                 model.addAttribute("error", ex.getMessage());
             }
         } else {
-            model.addAttribute("error", "Could not save the voucher. Please fix the highlighted fields below.");
+            model.addAttribute("error", "Chưa lưu được voucher. Vui lòng sửa các ô được đánh dấu bên dưới.");
         }
         return showForm(form, model);
     }
@@ -125,13 +125,13 @@ public class AdminVoucherController {
             try {
                 List<CustomerVoucher> issued = voucherService.issue(accountService.getByUsername(principal.getName()), form);
                 Voucher v = voucherService.getById(form.getVoucherId());
-                ra.addFlashAttribute("success", "Voucher " + v.getCode() + " issued to " + issued.size() + " customer(s)");
+                ra.addFlashAttribute("success", "Voucher " + v.getCode() + " đã được tặng cho " + issued.size() + " khách hàng");
                 return "redirect:/admin/vouchers";
             } catch (BusinessException ex) {
                 model.addAttribute("error", ex.getMessage());
             }
         } else {
-            model.addAttribute("error", "Please choose a voucher and at least one customer.");
+            model.addAttribute("error", "Vui lòng chọn voucher và ít nhất một khách hàng.");
         }
         return showIssueForm(form, q, model);
     }

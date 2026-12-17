@@ -67,9 +67,9 @@ public class UnitServiceImpl implements UnitService {
     @Override
     public Unit getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Unit not found");
+            throw new NotFoundException("Không tìm thấy đơn vị");
         }
-        return unitRepository.findById(id).orElseThrow(() -> new NotFoundException("Unit not found"));
+        return unitRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy đơn vị"));
     }
 
     @Override
@@ -79,7 +79,7 @@ public class UnitServiceImpl implements UnitService {
         if (dto == null || dto.getUnitName() == null || dto.getUnitName().isBlank()
                 || dto.getSymbol() == null || dto.getSymbol().isBlank()
                 || dto.getUnitType() == null) {
-            throw new BusinessException("Unit name, symbol, and unit type are required");
+            throw new BusinessException("Vui lòng nhập tên, ký hiệu và loại đơn vị");
         }
 
         Integer id = dto.getUnitId();
@@ -87,14 +87,14 @@ public class UnitServiceImpl implements UnitService {
                 ? unitRepository.existsByUnitNameIgnoreCase(dto.getUnitName())
                 : unitRepository.existsByUnitNameIgnoreCaseAndUnitIdNot(dto.getUnitName(), id);
         if (nameExists) {
-            throw new BusinessException("Unit name already exists: " + dto.getUnitName());
+            throw new BusinessException("Tên đơn vị đã tồn tại: " + dto.getUnitName());
         }
 
         boolean symbolExists = id == null
                 ? unitRepository.existsBySymbolIgnoreCase(dto.getSymbol())
                 : unitRepository.existsBySymbolIgnoreCaseAndUnitIdNot(dto.getSymbol(), id);
         if (symbolExists) {
-            throw new BusinessException("Unit symbol already exists: " + dto.getSymbol());
+            throw new BusinessException("Ký hiệu đơn vị đã tồn tại: " + dto.getSymbol());
         }
 
         Unit unit = id == null ? new Unit() : getById(id);
@@ -112,32 +112,32 @@ public class UnitServiceImpl implements UnitService {
                 continue;
             }
             if (line.getTargetUnitId() == null) {
-                throw new BusinessException("Please choose a target unit for every conversion rule");
+                throw new BusinessException("Vui lòng chọn đơn vị đích cho mọi quy tắc quy đổi");
             }
             if (line.getFactor() == null || line.getFactor().compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessException("Conversion factor must be greater than 0");
+                throw new BusinessException("Hệ số quy đổi phải lớn hơn 0");
             }
             // Tier 1: block self-conversion and duplicate pairs
             if (id != null && Objects.equals(line.getTargetUnitId(), id)) {
-                throw new BusinessException("A unit cannot be converted to itself");
+                throw new BusinessException("Không thể quy đổi một đơn vị sang chính nó");
             }
             Unit target = getById(line.getTargetUnitId());
             if (!target.isActive()) {
-                throw new BusinessException("Target unit '" + target.getUnitName() + "' must be active");
+                throw new BusinessException("Đơn vị đích '" + target.getUnitName() + "' phải đang hoạt động");
             }
             if (!seenTargets.add(target.getUnitId())) {
-                throw new BusinessException("Duplicate conversion rule for target unit: " + target.getUnitName());
+                throw new BusinessException("Trùng quy tắc quy đổi cho đơn vị đích: " + target.getUnitName());
             }
             // Tier 2: immediate physical type check
             if (unit.getUnitType().isPhysical() && target.getUnitType().isPhysical()
                     && unit.getUnitType() != target.getUnitType()) {
-                throw new BusinessException("Cannot convert between incompatible unit types: "
-                        + unit.getUnitType().getLabel() + " (" + unit.getSymbol() + ") and "
+                throw new BusinessException("Không thể quy đổi giữa hai loại đơn vị khác nhau: "
+                        + unit.getUnitType().getLabel() + " (" + unit.getSymbol() + ") và "
                         + target.getUnitType().getLabel() + " (" + target.getSymbol() + ")");
             }
             BigDecimal scaledFactor = line.getFactor().setScale(FACTOR_SCALE, RoundingMode.HALF_UP);
             if (scaledFactor.compareTo(BigDecimal.ZERO) <= 0) {
-                throw new BusinessException("Conversion factor is too small (must be at least 0.000001)");
+                throw new BusinessException("Hệ số quy đổi quá nhỏ (tối thiểu 0.000001)");
             }
             pendingEdges.add(new PendingEdge(target, scaledFactor));
         }
@@ -173,8 +173,8 @@ public class UnitServiceImpl implements UnitService {
             collectPhysicalTypes(graph, unitById, vId, physicalTypes);
             if (physicalTypes.size() > 1) {
                 String labels = physicalTypes.stream().map(UnitType::getLabel).collect(Collectors.joining(" & "));
-                throw new BusinessException("Incompatible conversion chain: linking " + saved.getSymbol()
-                        + " and " + edge.target.getSymbol() + " would mix " + labels + " units");
+                throw new BusinessException("Chuỗi quy đổi không hợp lệ: nối " + saved.getSymbol()
+                        + " và " + edge.target.getSymbol() + " sẽ trộn các loại đơn vị " + labels + "");
             }
 
             // Tier 3 transitive consistency: if a path u -> v already exists, factor must match mathematically
@@ -183,9 +183,9 @@ public class UnitServiceImpl implements UnitService {
                 BigDecimal diff = edge.factor.subtract(existingRatio).abs();
                 BigDecimal rel = diff.divide(existingRatio.max(new BigDecimal("0.000001")), MC);
                 if (rel.compareTo(RELATIVE_TOLERANCE) > 0) {
-                    throw new BusinessException("Conversion conflict: existing rules already imply 1 "
+                    throw new BusinessException("Quy đổi bị mâu thuẫn: theo quy tắc hiện có, 1 "
                             + saved.getSymbol() + " = " + formatNumber(existingRatio) + " " + edge.target.getSymbol()
-                            + " (you entered " + formatNumber(edge.factor) + " " + edge.target.getSymbol() + ")");
+                            + " (bạn nhập " + formatNumber(edge.factor) + " " + edge.target.getSymbol() + ")");
                 }
             }
 
@@ -215,7 +215,7 @@ public class UnitServiceImpl implements UnitService {
         requireAdmin(admin);
         Unit unit = getById(unitId);
         if (unit.isActive() && ingredientRepository.existsByBaseUnitAndActiveTrue(unit)) {
-            throw new BusinessException("Cannot hide unit '" + unit.getUnitName() + "' while active ingredients use it as their base unit");
+            throw new BusinessException("Không thể ẩn đơn vị '" + unit.getUnitName() + "' vì đang là đơn vị gốc của nguyên liệu còn dùng");
         }
         unit.setActive(!unit.isActive());
         unitRepository.save(unit);
@@ -321,10 +321,10 @@ public class UnitServiceImpl implements UnitService {
     @Override
     public BigDecimal convert(BigDecimal quantity, Unit from, Unit to) {
         if (quantity == null || quantity.compareTo(BigDecimal.ZERO) < 0) {
-            throw new BusinessException("Quantity must be 0 or greater");
+            throw new BusinessException("Số lượng không được âm");
         }
         if (from == null || to == null) {
-            throw new BusinessException("Both source and target units are required");
+            throw new BusinessException("Vui lòng chọn đơn vị nguồn và đơn vị đích");
         }
         if (Objects.equals(from.getUnitId(), to.getUnitId())) {
             return quantity.setScale(FACTOR_SCALE, RoundingMode.HALF_UP);
@@ -336,8 +336,8 @@ public class UnitServiceImpl implements UnitService {
         }
         BigDecimal ratio = findPathRatio(graph, from.getUnitId(), to.getUnitId());
         if (ratio == null) {
-            throw new BusinessException("No valid conversion path exists between "
-                    + from.getSymbol() + " and " + to.getSymbol());
+            throw new BusinessException("Không có cách quy đổi giữa "
+                    + from.getSymbol() + " và " + to.getSymbol());
         }
         return quantity.multiply(ratio, MC).setScale(FACTOR_SCALE, RoundingMode.HALF_UP);
     }
@@ -403,7 +403,7 @@ public class UnitServiceImpl implements UnitService {
 
     private static void requireAdmin(Account admin) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can manage units");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được quản lý đơn vị");
         }
     }
 

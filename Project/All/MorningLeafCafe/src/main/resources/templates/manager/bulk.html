@@ -34,7 +34,7 @@
                         <span class="badge badge-warning">ĐƠN LỚN • CHỜ DUYỆT</span>
                         <span class="badge"
                               th:classappend="${o.depositPaid} ? 'badge-primary' : 'badge-danger'"
-                              th:text="${o.paymentStatus}">CHƯA THANH TOÁN</span>
+                              th:text="${@fmt.label(o.paymentStatus)}">CHƯA THANH TOÁN</span>
                     </div>
                     <p class="mt-1 text-body-md text-on-surface-variant">
                         Ngày nhận: <strong class="font-mono text-on-surface" th:text="${#temporals.format(o.pickupDate, 'dd/MM/yyyy')}">ngày</strong>

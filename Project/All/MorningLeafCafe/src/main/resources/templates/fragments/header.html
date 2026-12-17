@@ -86,7 +86,7 @@
                             <div class="mt-1 flex items-center gap-2">
                                 <span class="font-mono text-[11px] text-[#57534E] truncate" th:text="'@' + ${currentUser.username}">@username</span>
                                 <span class="px-2 py-0.5 rounded-full bg-[#1E4D35]/10 text-[#1E4D35] font-mono text-[10px] uppercase font-semibold"
-                                      th:text="${currentUser.role}">CUSTOMER</span>
+                                      th:text="${@fmt.label(currentUser.role)}">CUSTOMER</span>
                             </div>
                         </div>
 

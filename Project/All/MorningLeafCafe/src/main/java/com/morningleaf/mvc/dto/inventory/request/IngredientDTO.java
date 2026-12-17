@@ -9,11 +9,11 @@ public class IngredientDTO {
 
     private Integer ingredientId;
 
-    @NotBlank(message = "Ingredient name is required")
-    @Size(max = 100, message = "Ingredient name must not exceed 100 characters")
+    @NotBlank(message = "Vui lòng nhập tên nguyên liệu")
+    @Size(max = 100, message = "Tên nguyên liệu không được quá 100 ký tự")
     private String ingredientName;
 
-    @NotNull(message = "Base unit is required")
+    @NotNull(message = "Vui lòng chọn đơn vị gốc")
     private Integer baseUnitId;
 
     public Integer getIngredientId() {

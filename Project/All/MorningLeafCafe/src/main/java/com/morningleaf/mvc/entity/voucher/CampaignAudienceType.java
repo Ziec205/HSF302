@@ -2,8 +2,8 @@ package com.morningleaf.mvc.entity.voucher;
 
 /** F16: Who is eligible to receive vouchers from a campaign. */
 public enum CampaignAudienceType {
-    ALL_CUSTOMERS("All Active Customers"),
-    MIN_COMPLETED_ORDERS("Customers with ≥ N Completed Orders");
+    ALL_CUSTOMERS("Mọi khách đang hoạt động"),
+    MIN_COMPLETED_ORDERS("Khách có từ N đơn hoàn thành");
 
     private final String label;
 

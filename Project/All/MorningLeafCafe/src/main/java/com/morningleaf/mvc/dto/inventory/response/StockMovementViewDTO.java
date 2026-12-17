@@ -35,7 +35,7 @@ public class StockMovementViewDTO {
             dto.inputText = StockRowDTO.format(movement.getInputQuantity()) + " " + movement.getInputUnit();
         }
         dto.note = movement.getNote();
-        dto.byName = "System";
+        dto.byName = "Hệ thống";
         if (movement.getCreatedBy() != null) {
             dto.byName = movement.getCreatedBy().getFullName();
         }

@@ -54,7 +54,7 @@ public class StaffMenuController {
     @PostMapping("/{id}/toggle")
     public String toggle(@PathVariable Integer id, Principal principal, RedirectAttributes redirect) {
         branchMenuService.toggleAvailable(currentBranch(principal), id);
-        redirect.addFlashAttribute("success", "Availability updated.");
+        redirect.addFlashAttribute("success", "Đã cập nhật tình trạng bán.");
         return "redirect:/staff/menu";
     }
 

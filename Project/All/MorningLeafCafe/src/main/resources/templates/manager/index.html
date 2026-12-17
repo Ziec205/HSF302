@@ -17,7 +17,7 @@
                 <span th:if="${dash.branchAssigned}"
                       th:classappend="${dash.branchStatus == 'OPEN'} ? 'badge-primary' : (${dash.branchStatus == 'TEMPORARILY_CLOSED'} ? 'badge-warning' : 'badge-danger')"
                       class="badge"
-                      th:text="${dash.branchStatus}">ĐANG MỞ</span>
+                      th:text="${@fmt.label(dash.branchStatus)}">ĐANG MỞ</span>
             </div>
             <p class="page-subtitle"
                th:text="${dash.branchAssigned} ? (${dash.branchAddress} + ' • Tổng quan ngày ' + ${#temporals.format(today, 'dd/MM/yyyy')}) : 'Bạn chưa được phân công vào chi nhánh nào.'">

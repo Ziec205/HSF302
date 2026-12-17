@@ -28,10 +28,10 @@ public class DeliveryServiceImpl implements DeliveryService {
     @Override
     public DeliveryQuote quote(Branch branch, BigDecimal lat, BigDecimal lng) {
         if (branch == null) {
-            throw new BusinessException("Branch not found");
+            throw new BusinessException("Không tìm thấy chi nhánh");
         }
         if (lat == null || lng == null) {
-            throw new BusinessException("Please select a delivery location on the map");
+            throw new BusinessException("Vui lòng chọn vị trí giao hàng trên bản đồ");
         }
         if (!branch.isDelivering() || branch.getLatitude() == null || branch.getLongitude() == null) {
             return new DeliveryQuote(branch.getBranchId(), branch.getBranchName(),
