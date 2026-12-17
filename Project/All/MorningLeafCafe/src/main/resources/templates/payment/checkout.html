@@ -47,13 +47,21 @@
 
             <div class="flex flex-col gap-gutter-sm pt-4 border-t border-outline-variant">
                 <span class="stat-label">Món đã chọn</span>
-                <div th:each="d : ${order.dishes}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface" th:text="${d.quantity} + ' × ' + ${d.dish.dishName}">1 × Latte</span>
-                    <span class="money" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</span>
+                <div th:each="d : ${order.dishes}" class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-body text-body-md font-medium text-on-surface" th:text="${d.dish.dishName}">Latte</p>
+                        <p class="font-body text-label-md text-on-surface-variant tabular-nums"
+                           th:text="${@fmt.vnd(d.unitPrice)} + ' × ' + ${d.quantity}">45.000 ₫ × 1</p>
+                    </div>
+                    <span class="money shrink-0" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</span>
                 </div>
-                <div th:each="c : ${order.combos}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface" th:text="${c.quantity} + ' × ' + ${c.combo.comboName}">1 × Sunrise Combo</span>
-                    <span class="money" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
+                <div th:each="c : ${order.combos}" class="flex items-start justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="font-body text-body-md font-medium text-on-surface" th:text="${c.combo.comboName}">Sunrise Combo</p>
+                        <p class="font-body text-label-md text-on-surface-variant tabular-nums"
+                           th:text="${@fmt.vnd(c.unitPrice)} + ' × ' + ${c.quantity}">95.000 ₫ × 1</p>
+                    </div>
+                    <span class="money shrink-0" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
                     <span class="page-subtitle">Tạm tính</span>
