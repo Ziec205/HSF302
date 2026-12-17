@@ -204,6 +204,14 @@ public class StaffController {
         return "staff/order";
     }
 
+    /** Printable invoice of an order of the staff member's branch, the same page the customer sees. */
+    @GetMapping("/orders/{id}/invoice")
+    public String invoice(@PathVariable Integer id, Principal principal, Model model) {
+        model.addAttribute("order", orderService.getForBranchUser(currentUser(principal), id));
+        model.addAttribute("backUrl", "/staff/orders/" + id);
+        return "order/invoice";
+    }
+
     @PostMapping("/orders/{id}/status")
     public String changeStatus(
             @PathVariable Integer id,
