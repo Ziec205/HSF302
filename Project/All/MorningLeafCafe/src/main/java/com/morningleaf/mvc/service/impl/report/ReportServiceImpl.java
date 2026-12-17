@@ -150,14 +150,47 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-        // 4. Orders by pickup slot
-        Map<String, Long> ordersBySlot = orders.stream()
-                .collect(Collectors.groupingBy(
-                        o -> o.getSlot() != null
-                                ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
-                                : "Unscheduled",
-                        TreeMap::new,
-                        Collectors.counting()));
+        // 4. Orders by pickup slot + top items per slot
+        Map<String, Long> ordersBySlot = new TreeMap<>();
+        Map<String, Map<String, ItemAgg>> slotItemMaps = new TreeMap<>();
+        for (Order o : orders) {
+            String slotLabel = o.getSlot() != null
+                    ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
+                    : "Chưa xếp khung giờ";
+            ordersBySlot.merge(slotLabel, 1L, Long::sum);
+        }
+        for (Order o : lateEligible) {
+            String slotLabel = o.getSlot() != null
+                    ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
+                    : "Chưa xếp khung giờ";
+            Map<String, ItemAgg> aggMap = slotItemMaps.computeIfAbsent(slotLabel, k -> new LinkedHashMap<>());
+            for (OrderDish od : o.getDishes()) {
+                String key = "DISH:" + od.getDish().getDishId();
+                ItemAgg agg = aggMap.computeIfAbsent(key, k -> new ItemAgg(od.getDish().getDishName(), "DISH"));
+                agg.add(od.getQuantity(), od.getLineTotal());
+            }
+            for (OrderCombo oc : o.getCombos()) {
+                String key = "COMBO:" + oc.getCombo().getComboId();
+                ItemAgg agg = aggMap.computeIfAbsent(key, k -> new ItemAgg(oc.getCombo().getComboName(), "COMBO"));
+                agg.add(oc.getQuantity(), oc.getLineTotal());
+            }
+        }
+        List<Map<String, Object>> slotTopItems = new ArrayList<>();
+        for (Map.Entry<String, Long> entry : ordersBySlot.entrySet()) {
+            String slotLabel = entry.getKey();
+            Map<String, ItemAgg> aggMap = slotItemMaps.getOrDefault(slotLabel, Map.of());
+            List<Map<String, Object>> topForSlot = aggMap.values().stream()
+                    .sorted(Comparator.comparingLong((ItemAgg a) -> a.quantity).reversed()
+                            .thenComparing(a -> a.revenue, Comparator.reverseOrder()))
+                    .limit(3)
+                    .map(ItemAgg::toMap)
+                    .toList();
+            Map<String, Object> row = new LinkedHashMap<>();
+            row.put("slot", slotLabel);
+            row.put("orders", entry.getValue());
+            row.put("topItems", topForSlot);
+            slotTopItems.add(row);
+        }
 
         // 5. Top 5 dishes & combos (by quantity ordered on non-cancelled/non-rejected/non-expired orders)
         Map<String, ItemAgg> itemMap = new LinkedHashMap<>();
@@ -234,6 +267,7 @@ public class ReportServiceImpl implements ReportService {
         result.put("slotLabels", new ArrayList<>(ordersBySlot.keySet()));
         result.put("slotCounts", new ArrayList<>(ordersBySlot.values()));
         result.put("ordersBySlot", ordersBySlot);
+        result.put("slotTopItems", slotTopItems);
         result.put("topItems", topItems);
         result.put("branchRows", branchRows);
         return result;

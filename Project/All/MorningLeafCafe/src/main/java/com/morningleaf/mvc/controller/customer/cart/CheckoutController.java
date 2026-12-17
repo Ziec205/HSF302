@@ -26,7 +26,6 @@ import com.morningleaf.mvc.service.order.OrderService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
 import jakarta.servlet.http.HttpSession;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -69,19 +68,19 @@ public class CheckoutController {
     private final SlotService slotService;
     private final BranchService branchService;
     private final AppSettings settings;
-    private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final VoucherService voucherService;
     private final DeliveryService deliveryService;
 
     public CheckoutController(CartService cartService, OrderService orderService, SlotService slotService,
                               BranchService branchService, AppSettings settings,
-                              ObjectProvider<VoucherService> voucherServiceProvider,
+                              VoucherService voucherService,
                               DeliveryService deliveryService) {
         this.cartService = cartService;
         this.orderService = orderService;
         this.slotService = slotService;
         this.branchService = branchService;
         this.settings = settings;
-        this.voucherServiceProvider = voucherServiceProvider;
+        this.voucherService = voucherService;
         this.deliveryService = deliveryService;
     }
 
@@ -145,9 +144,7 @@ public class CheckoutController {
         PaymentMethod method = PaymentMethod.BANK_TRANSFER;
         boolean depositOrder = bulk || settings.needsDeposit(view.getTotalQuantity());
 
-        // Voucher preview (BR33): registered customers only; checkout validates it again on the server.
-        VoucherService voucherService = voucherServiceProvider.getIfAvailable();
-        List<CheckoutVoucherDTO> availableVouchers = (!guest && voucherService != null)
+        List<CheckoutVoucherDTO> availableVouchers = !guest
                 ? voucherService.findAvailableForCheckout(customer, branch, view.getTotal(), view)
                 : List.of();
 
@@ -159,28 +156,24 @@ public class CheckoutController {
         BigDecimal giftUnitPrice = BigDecimal.ZERO;
         BigDecimal giftLineTotal = BigDecimal.ZERO;
         if (voucherCode != null) {
-            if (voucherService == null) {
-                voucherError = "Vouchers are not available yet";
-            } else {
-                try {
-                    Voucher v = voucherService.validate(customer, voucherCode, branch, view.getTotal());
-                    if (v.isBuyXGetY()) {
-                        if (!voucherService.isCartEligibleForBuyXGetY(v, view)) {
-                            voucherError = "Cần mua ít nhất " + v.getBuyQuantity() + " × "
-                                    + v.getBuyDish().getDishName() + " để dùng voucher này";
-                        } else {
-                            giftDishName = v.getGiftDish().getDishName();
-                            giftQuantity = v.getGiftQuantity();
-                            giftUnitPrice = v.getGiftDish().getPrice();
-                            giftLineTotal = voucherService.giftValueFor(v);
-                            voucherDiscount = giftLineTotal;
-                        }
+            try {
+                Voucher v = voucherService.validate(customer, voucherCode, branch, view.getTotal());
+                if (v.isBuyXGetY()) {
+                    if (!voucherService.isCartEligibleForBuyXGetY(v, view)) {
+                        voucherError = "Cần mua ít nhất " + v.getBuyQuantity() + " × "
+                                + v.getBuyDish().getDishName() + " để dùng voucher này";
                     } else {
-                        voucherDiscount = voucherService.discountFor(v, view.getTotal());
+                        giftDishName = v.getGiftDish().getDishName();
+                        giftQuantity = v.getGiftQuantity();
+                        giftUnitPrice = v.getGiftDish().getPrice();
+                        giftLineTotal = voucherService.giftValueFor(v);
+                        voucherDiscount = giftLineTotal;
                     }
-                } catch (BusinessException ex) {
-                    voucherError = ex.getMessage();
+                } else {
+                    voucherDiscount = voucherService.discountFor(v, view.getTotal());
                 }
+            } catch (BusinessException ex) {
+                voucherError = ex.getMessage();
             }
         }
 

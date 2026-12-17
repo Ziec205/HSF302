@@ -100,6 +100,9 @@
                             <span th:if="${line.type.name() == 'COMBO'}" class="text-label-sm text-on-surface-variant line-through"
                                   th:text="${@fmt.vnd(line.originalUnitPrice)}">110.000 ₫</span>
                         </p>
+                        <p class="font-body text-label-md text-on-surface-variant">
+                            Thành tiền: <strong class="font-mono text-on-surface tabular-nums" th:text="${@fmt.vnd(line.lineTotal)}">95.000 ₫</strong>
+                        </p>
                     </div>
                 </div>
 
@@ -160,7 +163,7 @@
                     <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                    <span class="font-title text-title-lg text-on-surface">Tổng cộng</span>
+                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                     <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(cart.total)}">95.000 ₫</span>
                 </div>
 

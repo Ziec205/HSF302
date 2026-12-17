@@ -160,6 +160,45 @@
         </article>
     </section>
 
+    <!-- Top Dishes per Pickup Slot -->
+    <section class="card overflow-hidden">
+        <div class="card-header">
+            <h2 class="card-title">Top món theo từng khung giờ</h2>
+            <span class="stat-label">Top 3 món/combo đặt nhiều nhất trong mỗi khung giờ</span>
+        </div>
+        <div class="overflow-x-auto">
+            <table class="data-table">
+                <thead>
+                <tr>
+                    <th>Khung giờ</th>
+                    <th class="text-right">Số đơn</th>
+                    <th>Top món được mua nhiều nhất</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(report.slotTopItems)}">
+                    <td colspan="3" class="table-empty">Chưa có dữ liệu khung giờ trong kỳ này.</td>
+                </tr>
+                <tr th:each="row : ${report.slotTopItems}">
+                    <td class="font-mono cell-strong whitespace-nowrap" th:text="${row.slot}">07:00 – 07:30</td>
+                    <td class="text-right font-mono" th:text="${row.orders}">5</td>
+                    <td>
+                        <span th:if="${#lists.isEmpty(row.topItems)}" class="cell-muted">Chưa có món hoàn tất</span>
+                        <div th:unless="${#lists.isEmpty(row.topItems)}" class="flex flex-wrap gap-1.5">
+                            <span th:each="item, idx : ${row.topItems}"
+                                  class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-label-sm border border-outline-variant bg-surface-container-low">
+                                <span class="font-mono text-primary font-semibold" th:text="'#' + ${idx.count}">#1</span>
+                                <span class="font-medium text-on-surface" th:text="${item.name}">Latte</span>
+                                <span class="font-mono text-on-surface-variant" th:text="'(×' + ${item.quantity} + ')'">(×12)</span>
+                            </span>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
     <!-- Branch Comparison (Admin – All Branches) -->
     <section th:if="${!isManagerView and selectedBranchId == null}" class="card overflow-hidden">
         <div class="card-header">

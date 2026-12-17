@@ -8,7 +8,6 @@ import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
 
-/** F16: Automated voucher campaign management and daily issuance job. */
 public interface VoucherCampaignService {
 
     List<VoucherCampaign> findAll();
@@ -25,6 +24,6 @@ public interface VoucherCampaignService {
 
     void delete(Integer campaignId);
 
-    /** Evaluates all active campaigns for the given date and issues vouchers (at most 1 per campaign/year/customer). */
+    
     int runDailyCampaigns(LocalDate today);
 }

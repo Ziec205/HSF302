@@ -16,7 +16,7 @@ public interface PickupSlotRepository extends JpaRepository<PickupSlot, Integer>
 
     List<PickupSlot> findByBranchAndActiveTrueOrderByStartTimeAsc(Branch branch);
 
-    /** Locks the slot row so two checkouts cannot both take the last capacity (race condition F). */
+    
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select s from PickupSlot s where s.slotId = :id")
     Optional<PickupSlot> findByIdForUpdate(@Param("id") Integer id);

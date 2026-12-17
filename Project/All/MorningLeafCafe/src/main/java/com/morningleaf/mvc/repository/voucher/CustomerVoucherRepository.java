@@ -21,7 +21,7 @@ public interface CustomerVoucherRepository extends JpaRepository<CustomerVoucher
 
     Optional<CustomerVoucher> findByUsedOrder(Order order);
 
-    /** BR30/BR31: at most one compensation voucher per source order and purpose. */
+    
     boolean existsBySourceOrderAndVoucherPurpose(Order sourceOrder, VoucherPurpose purpose);
 
     List<CustomerVoucher> findByStatusAndExpiresAtBefore(CustomerVoucherStatus status, LocalDateTime time);

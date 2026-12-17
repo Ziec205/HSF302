@@ -44,6 +44,10 @@
                     <span class="font-body text-body-md text-on-surface" th:text="${c.quantity} + ' × ' + ${c.combo.comboName}">1 × Sunrise Combo</span>
                     <span class="money" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
                 </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
+                    <span class="page-subtitle">Tạm tính</span>
+                    <span class="money" th:text="${@fmt.vnd(order.subTotal)}">140.000 ₫</span>
+                </div>
                 <div th:if="${order.preOrderDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
                     <span class="page-subtitle">Giảm giá đặt trước</span>
                     <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.preOrderDiscount)}">−5.000 ₫</span>
@@ -52,12 +56,16 @@
                     <span class="page-subtitle">Mã giảm giá</span>
                     <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.voucherDiscount)}">−10.000 ₫</span>
                 </div>
+                <div th:if="${order.delivery}" class="flex items-center justify-between gap-2">
+                    <span class="page-subtitle">Phí giao hàng</span>
+                    <span class="money" th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span>
+                </div>
             </div>
 
             <!-- Pinned to the bottom so both columns end on the same line -->
             <div class="mt-auto flex flex-col gap-1 pt-4 border-t border-outline-variant">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-title text-title-lg text-on-surface">Tổng thanh toán</span>
+                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                     <span class="stat-value text-primary" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</span>
                 </div>
                 <div th:if="${payment != null and payment.paymentType.name() == 'DEPOSIT'}" class="flex items-center justify-between gap-2">
@@ -140,6 +148,9 @@
                     <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">check_circle</span>
                 </span>
                 <h2 class="font-headline text-headline-md text-on-surface">Đã xác nhận thanh toán!</h2>
+                <p class="font-body text-body-md text-on-surface-variant">
+                    Thành tiền: <strong class="font-mono text-title-lg text-primary tabular-nums" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</strong>
+                </p>
                 <p class="font-body text-body-lg text-on-surface-variant max-w-prose">
                     Đơn hàng <strong class="font-mono text-on-surface" th:text="${order.code}">#ML-0001</strong> sẽ được chuẩn bị tại
                     <strong class="text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</strong> cho khung giờ nhận

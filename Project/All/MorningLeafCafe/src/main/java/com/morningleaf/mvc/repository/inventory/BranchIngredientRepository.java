@@ -17,7 +17,7 @@ public interface BranchIngredientRepository extends JpaRepository<BranchIngredie
 
     Optional<BranchIngredient> findByBranchAndIngredient(Branch branch, Ingredient ingredient);
 
-    /** Locks the stock row so two changes (or two orders) cannot both read the old quantity. */
+    
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select bi from BranchIngredient bi where bi.branch = :branch and bi.ingredient = :ingredient")
     Optional<BranchIngredient> findForUpdate(@Param("branch") Branch branch, @Param("ingredient") Ingredient ingredient);

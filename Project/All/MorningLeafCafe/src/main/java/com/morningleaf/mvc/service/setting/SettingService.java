@@ -5,7 +5,6 @@ import com.morningleaf.mvc.entity.account.Account;
 
 import java.time.LocalDateTime;
 
-/** Business settings stored in the database so Admin can change them while the app runs. */
 public interface SettingService {
 
     String FULL_PREPAY_MAX_ITEMS = "order.full-prepay-max-items";
@@ -17,18 +16,18 @@ public interface SettingService {
     String FREE_CANCEL_HOURS = "order.free-cancel-hours";
     String PRE_ORDER_DISCOUNT_PERCENT = "order.pre-order-discount-percent";
 
-    /** The stored value, or the fallback (application.properties) when the key is missing or not a number. */
+    
     int getInt(String key, int fallback);
 
-    /** Current values for the Admin form (missing keys use the given fallbacks). */
+    
     BusinessSettingsDTO currentBusinessSettings(BusinessSettingsDTO fallback);
 
-    /** Saves the Admin form; takes effect for orders placed after this moment. */
+    
     void updateBusinessSettings(Account admin, BusinessSettingsDTO dto);
 
-    /** When the settings were last changed, or null if never. */
+    
     LocalDateTime lastUpdatedAt();
 
-    /** Who last changed the settings, or null if never. */
+    
     String lastUpdatedBy();
 }
