@@ -14,6 +14,7 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.service.report.ReportService;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.DayOfWeek;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
@@ -80,7 +81,7 @@ public class ReportServiceImpl implements ReportService {
         LocalDateTime now = LocalDateTime.now();
         int graceMinutes = settings.getLateGraceMinutes();
 
-        // 1. Daily revenue (COMPLETED / DELIVERED orders minus SUCCESS refunds) & daily order counts
+        // 1. Daily, hourly & weekday net revenue (COMPLETED / DELIVERED orders minus SUCCESS refunds) & order counts
         Map<LocalDate, BigDecimal> revenueByDay = new LinkedHashMap<>();
         Map<LocalDate, Long> ordersByDay = new LinkedHashMap<>();
         for (LocalDate d = start; !d.isAfter(end); d = d.plusDays(1)) {
@@ -88,12 +89,32 @@ public class ReportServiceImpl implements ReportService {
             ordersByDay.put(d, 0L);
         }
 
+        Map<Integer, BigDecimal> revenueByHour = new TreeMap<>();
+        Map<Integer, Long> ordersByHour = new TreeMap<>();
+
+        Map<DayOfWeek, BigDecimal> revenueByWeekday = new LinkedHashMap<>();
+        Map<DayOfWeek, Long> ordersByWeekday = new LinkedHashMap<>();
+        for (DayOfWeek dow : DayOfWeek.values()) {
+            revenueByWeekday.put(dow, BigDecimal.ZERO);
+            ordersByWeekday.put(dow, 0L);
+        }
+
         for (Order o : orders) {
             LocalDate day = o.getPickupDate();
             ordersByDay.merge(day, 1L, Long::sum);
+
+            int hour = resolveOrderHour(o);
+            ordersByHour.merge(hour, 1L, Long::sum);
+            revenueByHour.putIfAbsent(hour, BigDecimal.ZERO);
+
+            DayOfWeek dow = day.getDayOfWeek();
+            ordersByWeekday.merge(dow, 1L, Long::sum);
+
             if (o.getStatus().isFinished()) {
                 BigDecimal net = netCompletedRevenue(o);
                 revenueByDay.merge(day, net, BigDecimal::add);
+                revenueByHour.merge(hour, net, BigDecimal::add);
+                revenueByWeekday.merge(dow, net, BigDecimal::add);
             }
         }
 
@@ -102,6 +123,20 @@ public class ReportServiceImpl implements ReportService {
                 .toList();
         List<BigDecimal> dailyRevenue = new ArrayList<>(revenueByDay.values());
         List<Long> dailyOrders = new ArrayList<>(ordersByDay.values());
+
+        List<String> hourlyLabels = ordersByHour.keySet().stream()
+                .map(h -> String.format("%02d:00", h))
+                .toList();
+        List<BigDecimal> hourlyRevenue = ordersByHour.keySet().stream()
+                .map(h -> revenueByHour.getOrDefault(h, BigDecimal.ZERO))
+                .toList();
+        List<Long> hourlyOrders = new ArrayList<>(ordersByHour.values());
+
+        List<String> weekdayLabels = revenueByWeekday.keySet().stream()
+                .map(ReportServiceImpl::weekdayLabel)
+                .toList();
+        List<BigDecimal> weekdayRevenue = new ArrayList<>(revenueByWeekday.values());
+        List<Long> weekdayOrders = new ArrayList<>(ordersByWeekday.values());
 
         BigDecimal totalRevenue = dailyRevenue.stream()
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
@@ -150,19 +185,32 @@ public class ReportServiceImpl implements ReportService {
             }
         }
 
-        // 4. Orders by pickup slot + top items per slot
+        // 4. Orders & items by pickup slot + top items per slot
         Map<String, Long> ordersBySlot = new TreeMap<>();
+        Map<String, Long> itemsBySlot = new TreeMap<>();
         Map<String, Map<String, ItemAgg>> slotItemMaps = new TreeMap<>();
         for (Order o : orders) {
             String slotLabel = o.getSlot() != null
                     ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
                     : "Chưa xếp khung giờ";
             ordersBySlot.merge(slotLabel, 1L, Long::sum);
+            itemsBySlot.putIfAbsent(slotLabel, 0L);
         }
         for (Order o : lateEligible) {
             String slotLabel = o.getSlot() != null
                     ? o.getSlot().getStartTime().format(TIME_FMT) + " – " + o.getSlot().getEndTime().format(TIME_FMT)
                     : "Chưa xếp khung giờ";
+            long orderItems = o.getTotalQuantity() > 0 ? o.getTotalQuantity() : 0L;
+            if (orderItems == 0L) {
+                for (OrderDish od : o.getDishes()) {
+                    orderItems += od.getQuantity();
+                }
+                for (OrderCombo oc : o.getCombos()) {
+                    orderItems += oc.getQuantity();
+                }
+            }
+            itemsBySlot.merge(slotLabel, orderItems, Long::sum);
+
             Map<String, ItemAgg> aggMap = slotItemMaps.computeIfAbsent(slotLabel, k -> new LinkedHashMap<>());
             for (OrderDish od : o.getDishes()) {
                 String key = "DISH:" + od.getDish().getDishId();
@@ -188,6 +236,7 @@ public class ReportServiceImpl implements ReportService {
             Map<String, Object> row = new LinkedHashMap<>();
             row.put("slot", slotLabel);
             row.put("orders", entry.getValue());
+            row.put("items", itemsBySlot.getOrDefault(slotLabel, 0L));
             row.put("topItems", topForSlot);
             slotTopItems.add(row);
         }
@@ -261,16 +310,46 @@ public class ReportServiceImpl implements ReportService {
         result.put("dailyLabels", dailyLabels);
         result.put("dailyRevenue", dailyRevenue);
         result.put("dailyOrders", dailyOrders);
+        result.put("hourlyLabels", hourlyLabels);
+        result.put("hourlyRevenue", hourlyRevenue);
+        result.put("hourlyOrders", hourlyOrders);
+        result.put("weekdayLabels", weekdayLabels);
+        result.put("weekdayRevenue", weekdayRevenue);
+        result.put("weekdayOrders", weekdayOrders);
         result.put("statusLabels", new ArrayList<>(ordersByStatus.keySet()));
         result.put("statusCounts", new ArrayList<>(ordersByStatus.values()));
         result.put("ordersByStatus", ordersByStatus);
         result.put("slotLabels", new ArrayList<>(ordersBySlot.keySet()));
         result.put("slotCounts", new ArrayList<>(ordersBySlot.values()));
+        result.put("slotItemCounts", new ArrayList<>(itemsBySlot.values()));
         result.put("ordersBySlot", ordersBySlot);
+        result.put("itemsBySlot", itemsBySlot);
         result.put("slotTopItems", slotTopItems);
         result.put("topItems", topItems);
         result.put("branchRows", branchRows);
         return result;
+    }
+
+    private static int resolveOrderHour(Order order) {
+        if (order.getSlot() != null && order.getSlot().getStartTime() != null) {
+            return order.getSlot().getStartTime().getHour();
+        }
+        if (order.getOrderDate() != null) {
+            return order.getOrderDate().getHour();
+        }
+        return 0;
+    }
+
+    private static String weekdayLabel(DayOfWeek dow) {
+        return switch (dow) {
+            case MONDAY -> "Thứ 2";
+            case TUESDAY -> "Thứ 3";
+            case WEDNESDAY -> "Thứ 4";
+            case THURSDAY -> "Thứ 5";
+            case FRIDAY -> "Thứ 6";
+            case SATURDAY -> "Thứ 7";
+            case SUNDAY -> "Chủ nhật";
+        };
     }
 
     private static BigDecimal netCompletedRevenue(Order order) {
