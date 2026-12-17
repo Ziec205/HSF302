@@ -36,6 +36,9 @@ public class KitchenServiceImpl implements KitchenService {
             OrderStatus.REJECTED,
             OrderStatus.EXPIRED);
 
+    /** Orders the kitchen still has to cook. */
+    private static final Set<OrderStatus> TO_COOK = EnumSet.of(OrderStatus.CONFIRMED, OrderStatus.PREPARING);
+
     private final OrderRepository orderRepository;
     private final KitchenProgressRepository kitchenProgressRepository;
     private final PickupSlotRepository slotRepository;
@@ -55,13 +58,23 @@ public class KitchenServiceImpl implements KitchenService {
     }
 
     @Override
-    public List<KitchenSlotDTO> findBoard(Branch branch) {
+    public Map<LocalDate, Long> findWorkDays(Branch branch) {
         LocalDate today = LocalDate.now();
+        Map<LocalDate, Long> days = new LinkedHashMap<>();
+        days.put(today, 0L);
+        for (Object[] row : orderRepository.countByPickupDateFrom(branch, today, TO_COOK)) {
+            days.put((LocalDate) row[0], (Long) row[1]);
+        }
+        return days;
+    }
+
+    @Override
+    public List<KitchenSlotDTO> findBoard(Branch branch, LocalDate day) {
         Map<Integer, KitchenSlotDTO> slots = new LinkedHashMap<>();
         Map<String, KitchenRowDTO> rows = new HashMap<>();
-        countNeeded(branch, today, slots, rows);
+        countNeeded(branch, day, slots, rows);
 
-        for (KitchenProgress progress : kitchenProgressRepository.findByBranchAndWorkDate(branch, today)) {
+        for (KitchenProgress progress : kitchenProgressRepository.findByBranchAndWorkDate(branch, day)) {
             String key = rowKey(progress.getSlot(), progress.getDish());
             boolean onBoard = rows.containsKey(key);
             if (!onBoard && progress.getDoneQuantity() == 0) {
@@ -75,11 +88,11 @@ public class KitchenServiceImpl implements KitchenService {
     }
 
     @Override
-    public List<IngredientNeedDTO> findIngredientNeeds(Branch branch) {
+    public List<IngredientNeedDTO> findIngredientNeeds(Branch branch, LocalDate day) {
         // Orders from "Preparing" on have already taken their ingredients out of the stock (ORDER_USE).
         // Only confirmed orders still need them, so only those are compared with the stock.
         Map<Dish, Integer> portions = new LinkedHashMap<>();
-        for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, LocalDate.now())) {
+        for (Order order : orderRepository.findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(branch, day)) {
             if (order.getStatus() == OrderStatus.CONFIRMED) {
                 stockService.addOrderPortions(order, portions);
             }
@@ -89,19 +102,19 @@ public class KitchenServiceImpl implements KitchenService {
 
     @Override
     @Transactional
-    public void markDone(Account staff, Integer slotId, Integer dishId) {
+    public void markDone(Account staff, LocalDate day, Integer slotId, Integer dishId) {
         Branch branch = requireOpenBranch(staff);
         PickupSlot slot = findSlot(branch, slotId);
         Dish dish = findDish(dishId);
-        LocalDate today = LocalDate.now();
+        requireNotPast(day);
 
         // Count again on the server: orders may have come in since the page was loaded.
-        int needed = countNeededFor(branch, today, slot, dish);
+        int needed = countNeededFor(branch, day, slot, dish);
         if (needed == 0) {
             throw new BusinessException(dish.getDishName() + " hiện không có phần nào cần làm.");
         }
 
-        KitchenProgress progress = lockProgress(branch, today, slot, dish);
+        KitchenProgress progress = lockProgress(branch, day, slot, dish);
         if (progress.getDoneQuantity() >= needed) {
             throw new BusinessException(dish.getDishName() + " đã làm đủ " + needed + " phần.");
         }
@@ -115,12 +128,13 @@ public class KitchenServiceImpl implements KitchenService {
 
     @Override
     @Transactional
-    public void undoDone(Account staff, Integer slotId, Integer dishId) {
+    public void undoDone(Account staff, LocalDate day, Integer slotId, Integer dishId) {
         Branch branch = requireOpenBranch(staff);
         PickupSlot slot = findSlot(branch, slotId);
         Dish dish = findDish(dishId);
+        requireNotPast(day);
 
-        Optional<KitchenProgress> found = kitchenProgressRepository.findForUpdate(branch, LocalDate.now(), slot, dish);
+        Optional<KitchenProgress> found = kitchenProgressRepository.findForUpdate(branch, day, slot, dish);
         if (found.isEmpty()) {
             throw new BusinessException("Không có thao tác nào để hoàn tác.");
         }
@@ -214,6 +228,12 @@ public class KitchenServiceImpl implements KitchenService {
         progress.setDish(dish);
         progress.setWorkDate(day);
         return progress;
+    }
+
+    private void requireNotPast(LocalDate day) {
+        if (day.isBefore(LocalDate.now())) {
+            throw new BusinessException("Không thể cập nhật món của ngày đã qua.");
+        }
     }
 
     private Branch requireOpenBranch(Account staff) {

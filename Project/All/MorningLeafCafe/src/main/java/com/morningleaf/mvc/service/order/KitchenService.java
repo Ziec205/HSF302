@@ -9,20 +9,36 @@ import com.morningleaf.mvc.entity.menu.Dish;
 
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Map;
 
 public interface KitchenService {
 
-    /** Today's dishes of the branch, summed over orders and grouped by pickup slot. Combos are split into dishes. */
-    List<KitchenSlotDTO> findBoard(Branch branch);
+    /** Dishes the branch cooks for this day, summed over orders and grouped by pickup slot. Combos are split into dishes. */
+    List<KitchenSlotDTO> findBoard(Branch branch, LocalDate day);
 
-    /** Ingredients today's confirmed orders still need (not taken from the stock yet), next to the branch stock. */
-    List<IngredientNeedDTO> findIngredientNeeds(Branch branch);
+    default List<KitchenSlotDTO> findBoard(Branch branch) {
+        return findBoard(branch, LocalDate.now());
+    }
+
+    /** Today, then the later days with orders still to cook. Value = number of those orders. */
+    Map<LocalDate, Long> findWorkDays(Branch branch);
+
+    /** Ingredients the confirmed orders of this day still need (not taken from the stock yet), next to the branch stock. */
+    List<IngredientNeedDTO> findIngredientNeeds(Branch branch, LocalDate day);
 
     /** "Done" click: every portion needed right now for this dish in this slot is made. */
-    void markDone(Account staff, Integer slotId, Integer dishId);
+    void markDone(Account staff, LocalDate day, Integer slotId, Integer dishId);
+
+    default void markDone(Account staff, Integer slotId, Integer dishId) {
+        markDone(staff, LocalDate.now(), slotId, dishId);
+    }
 
     /** Puts back the done quantity from before the last "Done" click. */
-    void undoDone(Account staff, Integer slotId, Integer dishId);
+    void undoDone(Account staff, LocalDate day, Integer slotId, Integer dishId);
+
+    default void undoDone(Account staff, Integer slotId, Integer dishId) {
+        undoDone(staff, LocalDate.now(), slotId, dishId);
+    }
 
     /** Portions of the dish the kitchen has made for this slot on this day. 0 when nothing is made yet. */
     int findDoneQuantity(Branch branch, LocalDate day, PickupSlot slot, Dish dish);

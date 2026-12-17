@@ -231,3 +231,7 @@ body { font-family: var(--ml-font-body); color: var(--ml-text); background: var(
 .nav-link:hover { background: var(--ml-surface); color: var(--ml-text); }
 .nav-link.active { background: var(--ml-lime); color: var(--ml-on-lime); }
 .page-content { flex: 1; min-width: 0; padding: 32px; display: flex; flex-direction: column; gap: 24px; }
+
+/* Kitchen board: a dish that just came in or needs more portions */
+@keyframes kitchen-new { from { background: #E3F0AF; } to { background: transparent; } }
+.kitchen-new td { animation: kitchen-new 4s ease-out; }

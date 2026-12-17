@@ -3,8 +3,6 @@
       layout:decorate="~{layouts/backoffice}">
 <head>
     <title>Nhân viên – Bếp</title>
-    <!-- New orders show up without pressing F5 -->
-    <meta http-equiv="refresh" content="15">
 </head>
 <body>
 <section layout:fragment="content">
@@ -12,14 +10,23 @@
     <header class="pb-4 border-b border-outline-variant">
         <h1 class="page-title" th:text="${noBranch} ? 'Bếp' : 'Bếp – ' + ${branchName}">Bếp – Morning Leaf Quận 1</h1>
         <p class="page-subtitle" th:unless="${noBranch}"
-           th:text="'Món cần làm hôm nay ' + ${#temporals.format(today, 'dd/MM/yyyy')} + ', cộng dồn theo khung giờ. Trang tự làm mới mỗi 15 giây.'">
-            Món cần làm hôm nay, cộng dồn theo khung giờ.</p>
+>Món cần làm của các đơn đã xác nhận, cộng dồn theo khung giờ. Đơn mới tự hiện, không cần tải lại trang.</p>
+        <p id="kitchen-offline" role="status" class="hidden text-label-md text-error">Mất kết nối, đang thử lại…</p>
     </header>
 
     <div th:if="${noBranch}" class="alert alert-info">Bạn chưa được phân công vào chi nhánh nào. Hãy liên hệ Quản trị viên để được phân công.</div>
 
-    <th:block th:unless="${noBranch}">
-        <div th:if="${#lists.isEmpty(slots)}" class="alert alert-info mt-gutter-md">Hôm nay chưa có đơn nào cần làm.</div>
+    <!-- The script below replaces this block when something changes -->
+    <div id="kitchen-live" th:unless="${noBranch}">
+        <nav class="flex flex-wrap gap-2 mt-gutter-md" aria-label="Ngày nhận hàng">
+            <a th:each="d : ${days}" th:href="@{/staff/kitchen(day=${d.key})}" class="btn btn-sm"
+               th:classappend="${d.key == day} ? 'btn-primary' : 'btn-secondary'"
+               th:attr="aria-current=${d.key == day ? 'date' : null}"
+               th:text="(${d.key == today} ? 'Hôm nay' : (${d.key == today.plusDays(1)} ? 'Ngày mai' : ${#temporals.format(d.key, 'EEEE')}))
+                        + ' ' + ${#temporals.format(d.key, 'dd/MM')} + ' · ' + ${d.value} + ' đơn'">Hôm nay 18/12 · 3 đơn</a>
+        </nav>
+
+        <div th:if="${#lists.isEmpty(slots)}" class="alert alert-info mt-gutter-md" th:text="'Ngày ' + ${#temporals.format(day, 'dd/MM')} + ' chưa có món nào cần làm.'">Ngày này chưa có món nào cần làm.</div>
 
         <!-- Short ingredients come first in the list, so checking the first one is enough -->
         <div th:if="${!#lists.isEmpty(ingredients) and ingredients[0].short}" class="alert alert-error mt-gutter-md">
@@ -50,7 +57,7 @@
                 </thead>
                 <tbody>
                 <!-- Dishes still to cook first, finished ones below -->
-                <tr th:each="row : ${slot.rows}" th:unless="${row.finished}">
+                <tr th:each="row : ${slot.rows}" th:unless="${row.finished}" th:attr="data-dish=${row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
                     <td class="cell-strong" th:text="${row.dishName}">Bánh mì</td>
                     <td class="cell-mono" th:text="${row.needed}">3</td>
                     <td class="cell-mono" th:text="${row.done}">0</td>
@@ -58,11 +65,13 @@
                     <td class="cell-actions">
                         <div class="flex justify-end gap-2">
                             <form th:if="${row.canUndo}" th:action="@{/staff/kitchen/undo}" method="post">
+                                <input type="hidden" name="day" th:value="${day}">
                                 <input type="hidden" name="slotId" th:value="${row.slotId}">
                                 <input type="hidden" name="dishId" th:value="${row.dishId}">
                                 <button type="submit" class="btn btn-secondary btn-sm">Hoàn tác</button>
                             </form>
                             <form th:action="@{/staff/kitchen/done}" method="post">
+                                <input type="hidden" name="day" th:value="${day}">
                                 <input type="hidden" name="slotId" th:value="${row.slotId}">
                                 <input type="hidden" name="dishId" th:value="${row.dishId}">
                                 <button type="submit" class="btn btn-primary btn-sm">Đã làm xong</button>
@@ -70,7 +79,7 @@
                         </div>
                     </td>
                 </tr>
-                <tr th:each="row : ${slot.rows}" th:if="${row.finished}" class="opacity-60">
+                <tr th:each="row : ${slot.rows}" th:if="${row.finished}" class="opacity-60" th:attr="data-dish=${row.slotId + '-' + row.dishId}, data-needed=${row.needed}">
                     <td class="cell-strong" th:text="${row.dishName}">Bạc xỉu</td>
                     <td class="cell-mono" th:text="${row.needed}">2</td>
                     <td class="cell-mono" th:text="${row.done}">2</td>
@@ -80,6 +89,7 @@
                     </td>
                     <td class="cell-actions">
                         <form th:if="${row.canUndo}" th:action="@{/staff/kitchen/undo}" method="post" class="flex justify-end">
+                            <input type="hidden" name="day" th:value="${day}">
                             <input type="hidden" name="slotId" th:value="${row.slotId}">
                             <input type="hidden" name="dishId" th:value="${row.dishId}">
                             <button type="submit" class="btn btn-secondary btn-sm">Hoàn tác</button>
@@ -116,7 +126,63 @@
                 </tbody>
             </table>
         </section>
-    </th:block>
+    </div>
+
+    <script>
+        (function () {
+            const box = () => document.getElementById('kitchen-live');
+            if (!box()) return;
+            const offline = document.getElementById('kitchen-offline');
+            let version = 0; // a click makes any answer still on its way out of date
+
+            function needs(root) {
+                const map = {};
+                root.querySelectorAll('tr[data-dish]').forEach(tr => map[tr.dataset.dish] = Number(tr.dataset.needed));
+                return map;
+            }
+
+            async function show(res) {
+                const next = new DOMParser().parseFromString(await res.text(), 'text/html').getElementById('kitchen-live');
+                if (!res.ok || !next) { location.reload(); return; } // signed out, or an error page
+                offline.classList.add('hidden');
+                const now = box();
+                // Compare the text only: the hidden CSRF value is different in every answer
+                if (next.textContent.replace(/\s+/g, ' ') === now.textContent.replace(/\s+/g, ' ')) return;
+                const before = needs(now);
+                now.replaceWith(next);
+                next.querySelectorAll('tr[data-dish]').forEach(tr => {
+                    if (Number(tr.dataset.needed) > (before[tr.dataset.dish] || 0)) tr.classList.add('kitchen-new');
+                });
+            }
+
+            async function poll() {
+                const started = version;
+                try {
+                    const res = await fetch(location.href, {cache: 'no-store'});
+                    if (started === version) await show(res);
+                } catch (err) {
+                    offline.classList.remove('hidden');
+                }
+                setTimeout(poll, 2000);
+            }
+
+            document.addEventListener('submit', async function (e) {
+                const form = e.target;
+                if (!form.closest('#kitchen-live')) return;
+                e.preventDefault();
+                version++;
+                form.querySelector('button').disabled = true;
+                try {
+                    const res = await fetch(form.action, {method: 'POST', body: new URLSearchParams(new FormData(form))});
+                    version++;
+                    await show(res);
+                } catch (err) {
+                    location.reload();
+                }
+            });
+            setTimeout(poll, 2000);
+        })();
+    </script>
 </section>
 </body>
 </html>
