@@ -1,9 +1,9 @@
 package com.morningleaf.mvc.service.impl.report;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.branch.SlotView;
-import com.morningleaf.mvc.dto.report.AdminDashboardView;
-import com.morningleaf.mvc.dto.report.ManagerDashboardView;
+import com.morningleaf.mvc.dto.branch.response.SlotView;
+import com.morningleaf.mvc.dto.report.response.AdminDashboardView;
+import com.morningleaf.mvc.dto.report.response.ManagerDashboardView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.order.Order;
@@ -107,13 +107,14 @@ public class DashboardServiceImpl implements DashboardService {
                 continue;
             }
             activeCount++;
-            if (o.getStatus() == OrderStatus.COMPLETED && o.getTotalAmount() != null) {
+            if (o.getStatus().isFinished() && o.getTotalAmount() != null) {
                 revenue = revenue.add(o.getTotalAmount());
             }
             if (o.getPromisedAt() != null
                     && o.getStatus() != OrderStatus.CANCELLED
                     && o.getStatus() != OrderStatus.REJECTED
                     && o.getStatus() != OrderStatus.NO_SHOW
+                    && o.getStatus() != OrderStatus.DELIVERY_FAILED
                     && o.isLateAt(now, grace)) {
                 lateCount++;
             }

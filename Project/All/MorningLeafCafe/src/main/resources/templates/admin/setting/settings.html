@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Quản trị – Cài đặt kinh doanh</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="flex flex-wrap items-end justify-between gap-gutter-md">
+        <div>
+            <h1 class="page-title">Cài đặt kinh doanh</h1>
+            <p class="page-subtitle">Điều chỉnh quy tắc thanh toán và đặt hàng phù hợp với hoạt động kinh doanh. Thay đổi áp dụng cho các đơn đặt từ bây giờ; đơn hiện có giữ nguyên số tiền.</p>
+        </div>
+        <p class="cell-muted" th:if="${updatedAt != null}"
+           th:text="'Thay đổi lần cuối ' + ${#temporals.format(updatedAt, 'dd/MM/yyyy HH:mm')} + (${updatedBy != null} ? ' bởi ' + ${updatedBy} : '')">Thay đổi lần cuối 11/12/2026 09:00 bởi Admin</p>
+    </header>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Lỗi</p>
+
+    <form th:action="@{/admin/settings}" th:object="${form}" method="post" novalidate class="flex flex-col gap-gutter-lg max-w-5xl">
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">payments</span> Thanh toán & đặt cọc
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="fullPrepayMaxItems" class="form-label">Thanh toán toàn bộ tối đa</label>
+                    <div class="flex items-center gap-2">
+                        <input id="fullPrepayMaxItems" type="number" step="1" th:field="*{fullPrepayMaxItems}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="fullPrepayMaxItems-hint">
+                        <span class="cell-muted whitespace-nowrap">món</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('fullPrepayMaxItems')}" th:errors="*{fullPrepayMaxItems}" class="field-error">Bắt buộc</span>
+                    <span id="fullPrepayMaxItems-hint" class="form-hint">Đơn hàng có số món bằng hoặc ít hơn mức này được thanh toán 100% bằng QR khi đặt.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="depositPercent" class="form-label">Đặt cọc cho đơn lớn hơn</label>
+                    <div class="flex items-center gap-2">
+                        <input id="depositPercent" type="number" step="1" th:field="*{depositPercent}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="depositPercent-hint">
+                        <span class="cell-muted whitespace-nowrap">%</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('depositPercent')}" th:errors="*{depositPercent}" class="field-error">Bắt buộc</span>
+                    <span id="depositPercent-hint" class="form-hint">Đơn vượt mức thanh toán toàn bộ sẽ trả trước phần này và phần còn lại khi nhận hàng.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="paymentHoldMinutes" class="form-label">Thời gian thanh toán</label>
+                    <div class="flex items-center gap-2">
+                        <input id="paymentHoldMinutes" type="number" step="1" th:field="*{paymentHoldMinutes}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="paymentHoldMinutes-hint">
+                        <span class="cell-muted whitespace-nowrap">phút</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('paymentHoldMinutes')}" th:errors="*{paymentHoldMinutes}" class="field-error">Bắt buộc</span>
+                    <span id="paymentHoldMinutes-hint" class="form-hint">Đơn QR chưa thanh toán sẽ bị hủy sau thời gian này và khung giờ được giải phóng.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">inventory_2</span> Đơn số lượng lớn
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="bulkMinItems" class="form-label">Đơn số lượng lớn khi trên</label>
+                    <div class="flex items-center gap-2">
+                        <input id="bulkMinItems" type="number" step="1" th:field="*{bulkMinItems}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="bulkMinItems-hint">
+                        <span class="cell-muted whitespace-nowrap">món</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('bulkMinItems')}" th:errors="*{bulkMinItems}" class="field-error">Bắt buộc</span>
+                    <span id="bulkMinItems-hint" class="form-hint">Đơn vượt mức này trở thành đơn số lượng lớn (BULK) và cần Quản lý phê duyệt.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="bulkMinHoursAhead" class="form-label">Báo trước đơn số lượng lớn</label>
+                    <div class="flex items-center gap-2">
+                        <input id="bulkMinHoursAhead" type="number" step="1" th:field="*{bulkMinHoursAhead}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="bulkMinHoursAhead-hint">
+                        <span class="cell-muted whitespace-nowrap">giờ</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('bulkMinHoursAhead')}" th:errors="*{bulkMinHoursAhead}" class="field-error">Bắt buộc</span>
+                    <span id="bulkMinHoursAhead-hint" class="form-hint">Đơn số lượng lớn phải được đặt trước giờ nhận ít nhất khoảng thời gian này.</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="card card-body flex flex-col gap-gutter-md">
+            <h2 class="card-title inline-flex items-center gap-2">
+                <span class="material-symbols-outlined text-primary" aria-hidden="true">tune</span> Giới hạn &amp; ưu đãi khách hàng
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                <div class="flex flex-col gap-1">
+                    <label for="maxActiveOrders" class="form-label">Đơn đang mở mỗi khách hàng</label>
+                    <div class="flex items-center gap-2">
+                        <input id="maxActiveOrders" type="number" step="1" th:field="*{maxActiveOrders}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="maxActiveOrders-hint">
+                        <span class="cell-muted whitespace-nowrap">đơn</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('maxActiveOrders')}" th:errors="*{maxActiveOrders}" class="field-error">Bắt buộc</span>
+                    <span id="maxActiveOrders-hint" class="form-hint">Số đơn chưa hoàn tất mà một khách hàng có thể có cùng lúc.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="freeCancelHours" class="form-label">Hủy miễn phí đến trước</label>
+                    <div class="flex items-center gap-2">
+                        <input id="freeCancelHours" type="number" step="1" th:field="*{freeCancelHours}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="freeCancelHours-hint">
+                        <span class="cell-muted whitespace-nowrap">giờ trước khi nhận</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('freeCancelHours')}" th:errors="*{freeCancelHours}" class="field-error">Bắt buộc</span>
+                    <span id="freeCancelHours-hint" class="form-hint">Hủy muộn hơn sẽ mất tiền cọc.</span>
+                </div>
+                <div class="flex flex-col gap-1">
+                    <label for="preOrderDiscountPercent" class="form-label">Giảm giá đặt trước</label>
+                    <div class="flex items-center gap-2">
+                        <input id="preOrderDiscountPercent" type="number" step="1" th:field="*{preOrderDiscountPercent}" class="form-input font-mono" th:errorclass="is-invalid" aria-describedby="preOrderDiscountPercent-hint">
+                        <span class="cell-muted whitespace-nowrap">%</span>
+                    </div>
+                    <span th:if="${#fields.hasErrors('preOrderDiscountPercent')}" th:errors="*{preOrderDiscountPercent}" class="field-error">Bắt buộc</span>
+                    <span id="preOrderDiscountPercent-hint" class="form-hint">Giảm giá cho đơn đặt trước giờ nhận ít nhất 24 giờ (0 = không giảm).</span>
+                </div>
+            </div>
+        </section>
+
+        <div class="form-actions">
+            <a th:href="@{/admin/settings}" class="btn btn-secondary">Đặt lại</a>
+            <button type="submit" class="btn btn-primary">Lưu cài đặt</button>
+        </div>
+    </form>
+</section>
+</body>
+</html>

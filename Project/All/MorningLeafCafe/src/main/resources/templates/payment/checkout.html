@@ -1,15 +1,15 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/customer}">
 <head>
-    <title>QR Payment</title>
+    <title>Thanh toán QR</title>
 </head>
 <body>
 <section layout:fragment="content" class="max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
 
     <header class="flex flex-col gap-1">
-        <h1 class="page-title">QR Payment</h1>
-        <p class="page-subtitle">Scan with your banking app or e-wallet (VietQR via PayOS) to confirm your morning pickup.</p>
+        <h1 class="page-title">Thanh toán QR</h1>
+        <p class="page-subtitle">Quét mã bằng ứng dụng ngân hàng hoặc ví điện tử để xác nhận đơn nhận buổi sáng của bạn.</p>
     </header>
 
     <!-- Two equal columns of the same height -->
@@ -19,23 +19,23 @@
         <article class="card-cream p-6 flex flex-col gap-gutter-md h-full">
             <header class="flex items-start justify-between gap-2 pb-4 border-b border-outline-variant">
                 <div class="flex flex-col gap-1">
-                    <span class="stat-label">Order Reference</span>
+                    <span class="stat-label">Mã đơn hàng</span>
                     <h2 class="stat-value text-on-surface" th:text="${order.code}">#ML-0001</h2>
                 </div>
                 <span id="payment-status-badge" role="status" class="badge"
                       th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
-                      th:text="${paid} ? 'Paid' : 'Awaiting Payment'">Awaiting Payment</span>
+                      th:text="${paid} ? 'Đã thanh toán' : 'Chờ thanh toán'">Chờ thanh toán</span>
             </header>
 
             <div class="flex flex-col gap-1">
-                <span class="stat-label">Pickup Details</span>
+                <span class="stat-label">Thông tin nhận hàng</span>
                 <p class="font-title text-title-md text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</p>
                 <p class="page-subtitle tabular-nums"
                    th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')} + ' • ' + ${order.slot.label}">03/12/2026 • 07:00 AM – 07:30 AM</p>
             </div>
 
             <div class="flex flex-col gap-gutter-sm pt-4 border-t border-outline-variant">
-                <span class="stat-label">Items</span>
+                <span class="stat-label">Món đã chọn</span>
                 <div th:each="d : ${order.dishes}" class="flex items-center justify-between gap-2">
                     <span class="font-body text-body-md text-on-surface" th:text="${d.quantity} + ' × ' + ${d.dish.dishName}">1 × Latte</span>
                     <span class="money" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</span>
@@ -44,24 +44,32 @@
                     <span class="font-body text-body-md text-on-surface" th:text="${c.quantity} + ' × ' + ${c.combo.comboName}">1 × Sunrise Combo</span>
                     <span class="money" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
                 </div>
+                <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
+                    <span class="page-subtitle">Tạm tính</span>
+                    <span class="money" th:text="${@fmt.vnd(order.subTotal)}">140.000 ₫</span>
+                </div>
                 <div th:if="${order.preOrderDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Pre-order discount</span>
+                    <span class="page-subtitle">Giảm giá đặt trước</span>
                     <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.preOrderDiscount)}">−5.000 ₫</span>
                 </div>
                 <div th:if="${order.voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Voucher</span>
+                    <span class="page-subtitle">Mã giảm giá</span>
                     <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.voucherDiscount)}">−10.000 ₫</span>
+                </div>
+                <div th:if="${order.delivery}" class="flex items-center justify-between gap-2">
+                    <span class="page-subtitle">Phí giao hàng</span>
+                    <span class="money" th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span>
                 </div>
             </div>
 
             <!-- Pinned to the bottom so both columns end on the same line -->
             <div class="mt-auto flex flex-col gap-1 pt-4 border-t border-outline-variant">
                 <div class="flex items-center justify-between gap-2">
-                    <span class="font-title text-title-lg text-on-surface">Total Amount</span>
+                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                     <span class="stat-value text-primary" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</span>
                 </div>
                 <div th:if="${payment != null and payment.paymentType.name() == 'DEPOSIT'}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Deposit to pay now (bulk order)</span>
+                    <span class="page-subtitle">Tiền cọc thanh toán ngay (phần còn lại trả khi nhận)</span>
                     <span class="money text-on-surface" th:text="${@fmt.vnd(payment.amount)}">70.000 ₫</span>
                 </div>
             </div>
@@ -77,23 +85,23 @@
                 <th:block th:if="${payment.paymentMethod.name() == 'CASH'}">
                     <header class="flex items-start justify-between gap-2 pb-4 border-b border-outline-variant">
                         <div class="flex flex-col gap-1">
-                            <span class="stat-label">Payment Method</span>
-                            <h2 class="font-title text-title-md text-on-surface">Cash at the counter</h2>
+                            <span class="stat-label">Phương thức thanh toán</span>
+                            <h2 class="font-title text-title-md text-on-surface">Tiền mặt tại quầy</h2>
                         </div>
                         <span class="material-symbols-outlined text-primary" aria-hidden="true">payments</span>
                     </header>
                     <div class="flex-1 flex flex-col items-center justify-center text-center gap-2">
-                        <p class="page-subtitle">Please bring this amount when you pick up your order.</p>
+                        <p class="page-subtitle">Vui lòng chuẩn bị số tiền này khi đến nhận đơn hàng.</p>
                         <p class="stat-value text-primary" th:text="${@fmt.vnd(payment.amount)}">140.000 ₫</p>
                     </div>
                 </th:block>
 
-                <!-- Online: PayOS VietQR -->
+                <!-- Online: QR -->
                 <th:block th:unless="${payment.paymentMethod.name() == 'CASH'}">
                     <header class="flex items-start justify-between gap-2 pb-4 border-b border-outline-variant">
                         <div class="flex flex-col gap-1">
-                            <span class="stat-label">Payment Method</span>
-                            <h2 class="font-title text-title-md text-on-surface">VietQR · banks &amp; e-wallets</h2>
+                            <span class="stat-label">Phương thức thanh toán</span>
+                            <h2 class="font-title text-title-md text-on-surface">QR · ngân hàng &amp; ví điện tử</h2>
                         </div>
                         <span th:if="${payment.linkExpiresAt != null and payment.qrCode != null}"
                               class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container whitespace-nowrap">
@@ -106,29 +114,21 @@
                     <div th:if="${payment.qrCode != null}" class="flex-1 flex flex-col items-center justify-center gap-gutter-sm">
                         <div class="bg-surface p-3 rounded-lg border border-outline-variant">
                             <div id="qr-code" th:attr="data-qr=${payment.qrCode}" class="w-48 h-48" role="img"
-                                 th:aria-label="'Scannable QR code for order ' + ${order.code}"></div>
+                                 th:aria-label="'Mã QR thanh toán cho đơn hàng ' + ${order.code}"></div>
                         </div>
                         <p class="stat-value text-primary" th:text="${@fmt.vnd(payment.amount)}">140.000 ₫</p>
                     </div>
 
                     <div th:if="${payment.qrCode == null}" class="flex-1 flex items-center">
                         <div class="alert alert-info w-full">
-                            <span th:if="${!payosReady}">Online payment is not set up yet (PayOS keys missing). Please pay at the counter.</span>
-                            <span th:if="${payosReady}">The payment link could not be created. Reload the page to try again.</span>
+                            <span th:if="${!payosReady}">Thanh toán trực tuyến chưa được thiết lập (thiếu khóa thanh toán QR). Vui lòng thanh toán tại quầy.</span>
+                            <span th:if="${payosReady}">Không thể tạo liên kết thanh toán. Vui lòng tải lại trang để thử lại.</span>
                         </div>
                     </div>
 
                     <!-- Pinned to the bottom, same line as the total on the left -->
-                    <div class="mt-auto flex flex-col gap-2 pt-4 border-t border-outline-variant">
-                        <div class="grid gap-gutter-sm" th:classappend="${payment.checkoutUrl != null} ? 'grid-cols-2' : 'grid-cols-1'">
-                            <a th:if="${payment.checkoutUrl != null}" th:href="${payment.checkoutUrl}" class="btn btn-secondary justify-center">
-                                <span class="material-symbols-outlined" aria-hidden="true">open_in_new</span> Open PayOS
-                            </a>
-                            <button type="button" id="check-button" class="btn btn-primary justify-center" onclick="checkPayment(true)">
-                                <span class="material-symbols-outlined" aria-hidden="true">verified</span> I have paid
-                            </button>
-                        </div>
-                        <p id="check-message" class="page-subtitle text-center" aria-live="polite">The page updates automatically once PayOS confirms your transfer.</p>
+                    <div th:if="${payment.qrCode != null}" class="mt-auto pt-4 border-t border-outline-variant">
+                        <p id="check-message" class="page-subtitle text-center" aria-live="polite">Trang sẽ tự động cập nhật ngay khi giao dịch QR của bạn được xác nhận.</p>
                     </div>
                 </th:block>
             </article>
@@ -139,15 +139,18 @@
                 <span class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-primary-container text-on-primary-container">
                     <span class="material-symbols-outlined text-headline-lg" aria-hidden="true">check_circle</span>
                 </span>
-                <h2 class="font-headline text-headline-md text-on-surface">Payment Confirmed!</h2>
+                <h2 class="font-headline text-headline-md text-on-surface">Đã xác nhận thanh toán!</h2>
+                <p class="font-body text-body-md text-on-surface-variant">
+                    Thành tiền: <strong class="font-mono text-title-lg text-primary tabular-nums" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</strong>
+                </p>
                 <p class="font-body text-body-lg text-on-surface-variant max-w-prose">
-                    Order <strong class="font-mono text-on-surface" th:text="${order.code}">#ML-0001</strong> will be prepared at
-                    <strong class="text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</strong> for your
-                    <strong class="text-on-surface" th:text="${order.slot.label}">07:00 AM – 07:30 AM</strong> pickup slot.
+                    Đơn hàng <strong class="font-mono text-on-surface" th:text="${order.code}">#ML-0001</strong> sẽ được chuẩn bị tại
+                    <strong class="text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</strong> cho khung giờ nhận
+                    <strong class="text-on-surface" th:text="${order.slot.label}">07:00 AM – 07:30 AM</strong> của bạn.
                 </p>
                 <div class="grid grid-cols-2 gap-gutter-sm w-full max-w-sm pt-2">
-                    <a th:href="@{/orders/{id}(id=${order.orderId})}" class="btn btn-primary justify-center">View Order</a>
-                    <a th:href="@{/menu}" class="btn btn-secondary justify-center">Back to Menu</a>
+                    <a th:href="@{/orders/{id}(id=${order.orderId})}" class="btn btn-primary justify-center">Xem đơn hàng</a>
+                    <a th:href="@{/menu}" class="btn btn-secondary justify-center">Quay lại thực đơn</a>
                 </div>
             </article>
         </div>
@@ -160,7 +163,7 @@
         const statusUrl = /*[[@{/payment/{id}/status(id=${order.orderId})}]]*/ '/payment/1/status';
         const alreadyPaid = /*[[${paid}]]*/ false;
 
-        // Draw the VietQR returned by PayOS
+        // Draw the payment QR
         const qrBox = document.getElementById('qr-code');
         if (qrBox && window.QRCode) {
             new QRCode(qrBox, {text: qrBox.dataset.qr, width: 192, height: 192, colorDark: '#1D1C14', colorLight: '#FFFFFF'});
@@ -174,14 +177,14 @@
                 const left = Math.max(0, Math.floor((expires - Date.now()) / 1000));
                 countdown.textContent = String(Math.floor(left / 60)).padStart(2, '0') + ':' + String(left % 60).padStart(2, '0');
                 if (left === 0 && document.getElementById('check-message')) {
-                    document.getElementById('check-message').textContent = 'The QR code has expired. Reload the page if your order is still open.';
+                    document.getElementById('check-message').textContent = 'Mã QR đã hết hạn. Vui lòng tải lại trang nếu đơn hàng của bạn vẫn còn mở.';
                 }
             };
             tick();
             setInterval(tick, 1000);
         }
 
-        // Ask the server (which asks PayOS) whether the payment arrived
+        // Ask the server (which asks the QR provider) whether the payment arrived
         function showPaid() {
             const active = document.getElementById('qr-active-panel');
             if (active) active.classList.add('hidden');
@@ -189,26 +192,24 @@
             done.classList.remove('hidden');
             done.classList.add('flex');
             const badge = document.getElementById('payment-status-badge');
-            badge.textContent = 'Paid';
+            badge.textContent = 'Đã thanh toán';
             badge.classList.remove('badge-warning');
             badge.classList.add('badge-success');
         }
 
-        function checkPayment(manual) {
+        function checkPayment() {
             fetch(statusUrl, {headers: {'Accept': 'application/json'}})
                 .then(r => r.json())
                 .then(data => {
                     if (data.paid) {
                         showPaid();
-                    } else if (manual) {
-                        document.getElementById('check-message').textContent = 'Not received yet — bank transfers can take a few seconds. We keep checking.';
                     }
                 })
                 .catch(() => {});
         }
 
         if (!alreadyPaid && document.getElementById('qr-code')) {
-            setInterval(() => checkPayment(false), 5000);
+            setInterval(() => checkPayment(), 5000);
         }
     </script>
 </th:block>

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/backoffice}">
+<head><title>Chi tiết chi nhánh</title></head>
+<body><section layout:fragment="content">
+    <header><a th:href="@{/admin/branches}" class="back-link">Quay lại danh sách chi nhánh</a><h1 class="page-title" th:text="${form.branchId == null ? 'Thêm chi nhánh' : 'Chỉnh sửa chi nhánh'}">Chi nhánh</h1></header>
+    <p class="field-error" th:if="${error}" th:text="${error}"></p>
+    <form th:action="${form.branchId == null} ? @{/admin/branches/new} : @{/admin/branches/{id}/edit(id=${form.branchId})}" th:object="${form}" method="post" class="card card-body max-w-2xl flex flex-col gap-gutter-lg">
+        <div><label class="form-label" for="branchName">Tên chi nhánh</label><input id="branchName" class="form-input" th:field="*{branchName}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{branchName}"></span></div>
+        <div><label class="form-label" for="address">Địa chỉ</label><input id="address" class="form-input" th:field="*{address}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{address}"></span></div>
+        <div><label class="form-label" for="phone">Số điện thoại</label><input id="phone" class="form-input" th:field="*{phone}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{phone}"></span></div>
+        <div class="grid grid-cols-2 gap-gutter-md"><div><label class="form-label" for="openTime">Giờ mở cửa</label><input id="openTime" type="time" class="form-input" th:field="*{openTime}"><span class="field-error" th:errors="*{openTime}"></span></div><div><label class="form-label" for="closeTime">Giờ đóng cửa</label><input id="closeTime" type="time" class="form-input" th:field="*{closeTime}"><span class="field-error" th:errors="*{closeTime}"></span></div></div>
+        <span class="field-error" th:errors="*{timeRangeValid}"></span>
+        <div><label class="form-label" for="imageUrl">Đường dẫn hình ảnh</label><input id="imageUrl" class="form-input" th:field="*{imageUrl}"><span class="field-error" th:errors="*{imageUrl}"></span></div>
+        <fieldset class="flex flex-col gap-gutter-md border-t border-outline-variant pt-gutter-md">
+            <legend class="font-title text-title-md text-on-surface">Giao hàng</legend>
+            <div class="grid grid-cols-2 gap-gutter-md">
+                <div><label class="form-label" for="latitude">Vĩ độ</label><input id="latitude" type="number" step="0.000001" class="form-input" th:field="*{latitude}" placeholder="10.774300" th:errorclass="is-invalid"><span class="field-error" th:errors="*{latitude}"></span></div>
+                <div><label class="form-label" for="longitude">Kinh độ</label><input id="longitude" type="number" step="0.000001" class="form-input" th:field="*{longitude}" placeholder="106.701000" th:errorclass="is-invalid"><span class="field-error" th:errors="*{longitude}"></span></div>
+            </div>
+            <p class="font-body text-label-sm text-on-surface-variant">Mẹo: nhấp chuột phải vào vị trí chi nhánh trên Google Maps và sao chép hai tọa độ.</p>
+            <div class="grid grid-cols-2 gap-gutter-md">
+                <div><label class="form-label" for="deliveryRadiusKm">Bán kính giao hàng (km)</label><input id="deliveryRadiusKm" type="number" step="0.1" min="0.5" max="50" class="form-input" th:field="*{deliveryRadiusKm}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{deliveryRadiusKm}"></span></div>
+                <div><label class="form-label" for="deliveryFee">Phí giao hàng (VND)</label><input id="deliveryFee" type="number" step="1000" min="0" class="form-input" th:field="*{deliveryFee}" th:errorclass="is-invalid"><span class="field-error" th:errors="*{deliveryFee}"></span></div>
+            </div>
+            <label class="flex items-center gap-2"><input type="checkbox" th:field="*{deliveryEnabled}"> <span>Chi nhánh này có hỗ trợ giao hàng</span></label>
+            <span class="field-error" th:errors="*{deliveryLocationValid}"></span>
+        </fieldset>
+        <div><label class="form-label" for="managerId">Quản lý</label><select id="managerId" class="form-select" th:field="*{managerId}"><option value="">Chưa phân công</option><option th:each="manager : ${managers}" th:value="${manager.accountId}" th:text="${manager.fullName}"></option></select></div>
+        <div class="form-actions"><a class="btn btn-secondary" th:href="@{/admin/branches}">Hủy</a><button class="btn btn-primary" type="submit">Lưu</button></div>
+    </form>
+</section></body></html>

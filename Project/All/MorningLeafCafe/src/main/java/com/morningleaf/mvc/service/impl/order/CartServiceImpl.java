@@ -1,10 +1,10 @@
 package com.morningleaf.mvc.service.impl.order;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.menu.MenuEntryView;
-import com.morningleaf.mvc.dto.order.Cart;
-import com.morningleaf.mvc.dto.order.CartLine;
-import com.morningleaf.mvc.dto.order.CartView;
+import com.morningleaf.mvc.dto.menu.response.MenuEntryView;
+import com.morningleaf.mvc.dto.order.request.Cart;
+import com.morningleaf.mvc.dto.order.request.CartLine;
+import com.morningleaf.mvc.dto.order.response.CartView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.menu.Combo;
 import com.morningleaf.mvc.entity.menu.Dish;
@@ -46,18 +46,18 @@ public class CartServiceImpl implements CartService {
     public void add(Cart cart, Integer branchId, CartLine.Type type, Integer refId, int quantity) {
         requireCart(cart);
         if (type == null || refId == null) {
-            throw new BusinessException("Please choose a dish or a combo.");
+            throw new BusinessException("Vui lòng chọn món hoặc combo.");
         }
         if (quantity < MIN_QUANTITY) {
-            throw new BusinessException("Quantity must be at least " + MIN_QUANTITY + ".");
+            throw new BusinessException("Số lượng tối thiểu là " + MIN_QUANTITY + ".");
         }
         if (quantity > MAX_QUANTITY_PER_LINE) {
-            throw new BusinessException("Quantity must be at most " + MAX_QUANTITY_PER_LINE + ".");
+            throw new BusinessException("Số lượng tối đa là " + MAX_QUANTITY_PER_LINE + ".");
         }
 
         Branch branch = findBranch(branchId);
         if (!branch.isOpen()) {
-            throw new  BusinessException(branch.getBranchName() + " is not taking orders right now.");
+            throw new  BusinessException(branch.getBranchName() + " hiện không nhận đơn.");
         }
 
         boolean cartHasItems = !cart.isEmpty();
@@ -66,8 +66,8 @@ public class CartServiceImpl implements CartService {
             cartHasOtherBranch = !cart.getBranchId().equals(branchId);
         }
         if (cartHasItems && cartHasOtherBranch) {
-            throw new BusinessException("Your cart has items from " + cartBranchName(cart)
-                    + ". Checkout that cart first, or clear it to order from " + branch.getBranchName() + ".");
+            throw new BusinessException("Giỏ hàng đang có món của " + cartBranchName(cart)
+                    + ". Hãy thanh toán hoặc làm trống giỏ trước khi đặt tại " + branch.getBranchName() + ".");
         }
 
         checkItemIsSold(branch, type, refId);
@@ -76,8 +76,8 @@ public class CartServiceImpl implements CartService {
         if (existing != null) {
             int newQuantity = existing.getQuantity() + quantity;
             if (newQuantity > MAX_QUANTITY_PER_LINE) {
-                throw new BusinessException("You can have at most " + MAX_QUANTITY_PER_LINE
-                        + " of one item in your cart.");
+                throw new BusinessException("Mỗi món trong giỏ tối đa " + MAX_QUANTITY_PER_LINE
+                        + " phần.");
             }
         }
 
@@ -90,7 +90,7 @@ public class CartServiceImpl implements CartService {
         requireCart(cart);
         Branch branch = findBranch(branchId);
         if (!branch.isOpen()) {
-            throw new  BusinessException(branch.getBranchName() + " is not taking orders right now.");
+            throw new  BusinessException(branch.getBranchName() + " hiện không nhận đơn.");
         }
         //The customer confirmed on the page, so emptying the cart is expected here.
         cart.clear();
@@ -107,7 +107,7 @@ public class CartServiceImpl implements CartService {
             return view;
         }
         if (cart.getBranchId() == null) {
-            throw new BusinessException("Your cart has no branch. Please clear your cart and try again.");
+            throw new BusinessException("Giỏ hàng chưa có chi nhánh. Vui lòng làm trống giỏ và thử lại.");
         }
 
         Branch branch = findBranch(cart.getBranchId());
@@ -131,7 +131,7 @@ public class CartServiceImpl implements CartService {
     @Override
     public OrderType classify(CartView view) {
         if (view == null) {
-            throw new BusinessException("Cart is required.");
+            throw new BusinessException("Vui lòng chọn giỏ hàng.");
         }
         //Many items in total needs -> BULK: Manager approval and a deposit.
         if (view.getTotalQuantity() > appSettings.getNormalMaxItems()) {
@@ -148,17 +148,17 @@ public class CartServiceImpl implements CartService {
 
     private void requireCart(Cart cart) {
         if (cart == null) {
-            throw new BusinessException("Your cart could not be loaded. Please reload the page.");
+            throw new BusinessException("Không tải được giỏ hàng. Vui lòng tải lại trang.");
         }
     }
 
     private Branch findBranch(Integer branchId) {
         if (branchId == null) {
-            throw new BusinessException("Please choose a branch.");
+            throw new BusinessException("Vui lòng chọn chi nhánh.");
         }
         Branch branch = branchRepository.findById(branchId).orElse(null);
         if (branch == null) {
-            throw new BusinessException("Branch not found.");
+            throw new BusinessException("Không tìm thấy chi nhánh.");
         }
         return branch;
     }
@@ -166,47 +166,47 @@ public class CartServiceImpl implements CartService {
     private String cartBranchName(Cart cart) {
         Branch cartBranch = branchRepository.findById(cart.getBranchId()).orElse(null);
         if (cartBranch == null) {
-            return "another branch";
+            return "chi nhánh khác";
         }
         return cartBranch.getBranchName();
     }
 
     private String findProblem(MenuEntryView entry, int quantity, LocalDate day) {
         if (!entry.isAvailable()) {
-            return "Not available on " + day + ".";
+            return "Không bán ngày " + day + ".";
         }
         if (quantity > entry.getRemaining()) {
-            return "Only " + entry.getRemaining() + " left on " + day + ".";
+            return "Chỉ còn " + entry.getRemaining() + " phần cho ngày " + day + ".";
         }
         return null;
     }
 
     private CartView.Line missingLine(CartLine line, String message) {
-        return new CartView.Line(line.getType(), line.getRefId(), "Unknown item", null, message, line.getQuantity(), BigDecimal.ZERO, BigDecimal.ZERO, false);
+        return new CartView.Line(line.getType(), line.getRefId(), "Món không xác định", null, message, line.getQuantity(), BigDecimal.ZERO, BigDecimal.ZERO, false);
     }
 
     private void checkItemIsSold(Branch branch, CartLine.Type type, Integer refId) {
         if (type == CartLine.Type.DISH) {
             Dish dish = dishRepository.findById(refId).orElse(null);
             if (dish == null) {
-                throw new BusinessException("Dish not found.");
+                throw new BusinessException("Không tìm thấy món.");
             }
             if (!branchMenuService.isSoldAndAvailable(branch, dish)) {
-                throw new BusinessException(dish.getDishName() + " is not available at "
-                        + branch.getBranchName() + " right now.");
+                throw new BusinessException(dish.getDishName() + " hiện không bán tại "
+                        + branch.getBranchName() + ".");
             }
             return;
         }
 
         Combo combo = comboRepository.findById(refId).orElse(null);
         if (combo == null) {
-            throw new NotFoundException("Combo not found.");
+            throw new NotFoundException("Không tìm thấy combo.");
         }
         if (!combo.getBranch().getBranchId().equals(branch.getBranchId())) {
-            throw new BusinessException(combo.getComboName() + " is not sold at " + branch.getBranchName() + ".");
+            throw new BusinessException(combo.getComboName() + " không bán tại " + branch.getBranchName() + ".");
         }
         if (!combo.isActive()) {
-            throw new BusinessException(combo.getComboName() + " is no longer on sale.");
+            throw new BusinessException(combo.getComboName() + " đã ngừng bán.");
         }
         //Quota and the combo date range depend on the pickup day, so price() checks them later
     }
@@ -214,7 +214,7 @@ public class CartServiceImpl implements CartService {
     private CartView.Line priceDishLine(Branch branch, CartLine line, LocalDate day) {
         Dish dish = dishRepository.findById(line.getRefId()).orElse(null);
         if (dish == null) {
-            return missingLine(line, "This dish no longer exists. Please remove it.");
+            return missingLine(line, "Món này không còn tồn tại. Vui lòng xóa khỏi giỏ.");
         }
 
         MenuEntryView entry = branchMenuService.buildDishEntry(branch, dish, day);
@@ -232,7 +232,7 @@ public class CartServiceImpl implements CartService {
     private CartView.Line priceComboLine(Branch branch, CartLine line, LocalDate day) {
         Combo combo = comboRepository.findById(line.getRefId()).orElse(null);
         if (combo == null) {
-            return missingLine(line, "This combo no longer exists. Please remove it.");
+            return missingLine(line, "Combo này không còn tồn tại. Vui lòng xóa khỏi giỏ.");
         }
         MenuEntryView entry = branchMenuService.buildComboEntry(branch, combo, day);
         String problem = findProblem(entry, line.getQuantity(), day);

@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.service.impl.menu;
 
 import com.morningleaf.mvc.config.AppSettings;
-import com.morningleaf.mvc.dto.menu.DishMediaDTO;
+import com.morningleaf.mvc.dto.menu.request.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.menu.DishMedia;
 import com.morningleaf.mvc.entity.menu.MediaType;
@@ -54,7 +54,7 @@ public class DishMediaServiceImpl implements DishMediaService {
         // Read-only and public (customer dish page, P5): not dishService.getById, which is admin-only
         Dish existing = dishRepository.findById(dishId).orElse(null);
         if (existing == null) {
-            throw new NotFoundException("Dish not found.");
+            throw new NotFoundException("Không tìm thấy món.");
         }
         return mediaRepository.findByDishOrderBySortOrderAsc(existing).stream().map(this::toDto).toList();
     }
@@ -63,22 +63,22 @@ public class DishMediaServiceImpl implements DishMediaService {
     @Transactional
     public DishMediaDTO upload(Integer dishId, MultipartFile file, String caption) {
         Dish dish = dishService.getById(dishId);
-        if (file == null || file.isEmpty()) throw new BusinessException("Choose a file to upload.");
-        if (caption != null && caption.length() > 255) throw new BusinessException("Caption must not exceed 255 characters.");
+        if (file == null || file.isEmpty()) throw new BusinessException("Vui lòng chọn tệp để tải lên.");
+        if (caption != null && caption.length() > 255) throw new BusinessException("Chú thích không được quá 255 ký tự.");
         String name = file.getOriginalFilename();
         String extension = name == null || !name.contains(".") ? "" : name.substring(name.lastIndexOf('.') + 1).toLowerCase(Locale.ROOT);
         boolean image = List.of("jpg", "jpeg", "png", "webp").contains(extension);
         boolean video = List.of("mp4", "webm").contains(extension);
-        if (!image && !video) throw new BusinessException("Unsupported file type.");
-        if (file.getSize() > (image ? 5 * MB : 20 * MB)) throw new BusinessException("File exceeds the size limit.");
+        if (!image && !video) throw new BusinessException("Không hỗ trợ loại tệp này.");
+        if (file.getSize() > (image ? 5 * MB : 20 * MB)) throw new BusinessException("Tệp vượt quá dung lượng cho phép.");
         try (InputStream in = file.getInputStream()) {
             byte[] header = in.readNBytes(4096);
-            if (!matches(extension, header)) throw new BusinessException("File contents do not match its type.");
-        } catch (IOException ex) { throw new BusinessException("Unable to read the uploaded file."); }
+            if (!matches(extension, header)) throw new BusinessException("Nội dung tệp không khớp với định dạng.");
+        } catch (IOException ex) { throw new BusinessException("Không đọc được tệp đã tải lên."); }
         if (List.of("jpg", "jpeg", "png").contains(extension)) {
             try (InputStream in = file.getInputStream()) {
-                if (javax.imageio.ImageIO.read(in) == null) throw new BusinessException("The image file is invalid.");
-            } catch (IOException ex) { throw new BusinessException("The image file is invalid."); }
+                if (javax.imageio.ImageIO.read(in) == null) throw new BusinessException("Tệp ảnh không hợp lệ.");
+            } catch (IOException ex) { throw new BusinessException("Tệp ảnh không hợp lệ."); }
         }
         String publicId = "morningleaf/dishes/" + dishId + "/" + UUID.randomUUID();
         String resourceType = image ? "image" : "video";
@@ -106,7 +106,7 @@ public class DishMediaServiceImpl implements DishMediaService {
     public void delete(Integer mediaId) {
         DishMedia media = getMedia(mediaId);
         if (media.getCloudPublicId() != null && !media.isCloudShared()) {
-            if (media.getCloudName() == null || media.getCloudName().isBlank()) throw new BusinessException("Cloud media ownership is unknown.");
+            if (media.getCloudName() == null || media.getCloudName().isBlank()) throw new BusinessException("Không xác định được chủ sở hữu ảnh/video.");
             String cloudName = media.getCloudName();
             String publicId = media.getCloudPublicId();
             String resourceType = media.getMediaType() == MediaType.IMAGE ? "image" : "video";
@@ -129,7 +129,7 @@ public class DishMediaServiceImpl implements DishMediaService {
         if (ownedFile != null && Files.exists(ownedFile)) {
             stagedFile = ownedFile.resolveSibling(ownedFile.getFileName() + ".deleting-" + UUID.randomUUID());
             try { Files.move(ownedFile, stagedFile); }
-            catch (IOException ex) { throw new BusinessException("Unable to remove the media file."); }
+            catch (IOException ex) { throw new BusinessException("Không xóa được tệp ảnh/video."); }
             Path pendingFile = stagedFile;
             TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
                 @Override public void afterCompletion(int status) {
@@ -147,7 +147,7 @@ public class DishMediaServiceImpl implements DishMediaService {
     public void setThumbnail(Integer mediaId) {
         DishMedia media = getMedia(mediaId);
         Dish dish = dishService.getById(media.getDish().getDishId());
-        if (media.getMediaType() != MediaType.IMAGE) throw new BusinessException("Only an image can be the thumbnail.");
+        if (media.getMediaType() != MediaType.IMAGE) throw new BusinessException("Chỉ ảnh mới được làm ảnh đại diện.");
         dish.setThumbnailUrl(media.getUrl());
         dishRepository.save(dish);
     }
@@ -160,7 +160,7 @@ public class DishMediaServiceImpl implements DishMediaService {
         if (mediaIdsInOrder == null || mediaIdsInOrder.size() != items.size()
                 || new HashSet<>(mediaIdsInOrder).size() != items.size()
                 || !new HashSet<>(mediaIdsInOrder).equals(new HashSet<>(items.stream().map(DishMedia::getMediaId).toList()))) {
-            throw new BusinessException("Invalid media order.");
+            throw new BusinessException("Thứ tự ảnh/video không hợp lệ.");
         }
         var byId = new java.util.HashMap<Integer, DishMedia>();
         items.forEach(item -> byId.put(item.getMediaId(), item));
@@ -169,7 +169,7 @@ public class DishMediaServiceImpl implements DishMediaService {
         mediaRepository.saveAll(ordered);
     }
 
-    private DishMedia getMedia(Integer id) { return mediaRepository.findById(id).orElseThrow(() -> new NotFoundException("Media not found.")); }
+    private DishMedia getMedia(Integer id) { return mediaRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy ảnh/video.")); }
     private DishMediaDTO toDto(DishMedia media) {
         DishMediaDTO dto = new DishMediaDTO();
         dto.setMediaId(media.getMediaId());

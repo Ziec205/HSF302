@@ -17,12 +17,12 @@ public class GlobalExceptionHandler {
     public ModelAndView handleUploadSize(MaxUploadSizeExceededException ex, HttpServletRequest request) {
         String path = request.getRequestURI().substring(request.getContextPath().length());
         if (path.matches("/admin/dishes/[0-9]+/media/upload")) {
-            RequestContextUtils.getOutputFlashMap(request).put("error", "File exceeds the upload size limit.");
+            RequestContextUtils.getOutputFlashMap(request).put("error", "Tệp vượt quá dung lượng cho phép.");
             return new ModelAndView("redirect:" + path.substring(0, path.length() - "/upload".length()));
         }
         ModelAndView mv = new ModelAndView("error/error");
-        mv.addObject("title", "Upload too large");
-        mv.addObject("message", "File exceeds the upload size limit.");
+        mv.addObject("title", "Tệp quá lớn");
+        mv.addObject("message", "Tệp vượt quá dung lượng cho phép.");
         return mv;
     }
 
@@ -36,7 +36,7 @@ public class GlobalExceptionHandler {
             return new ModelAndView("redirect:" + referer);
         }
         ModelAndView mv = new ModelAndView("error/error");
-        mv.addObject("title", "Something went wrong");
+        mv.addObject("title", "Đã có lỗi xảy ra");
         mv.addObject("message", ex.getMessage());
         return mv;
     }
@@ -45,7 +45,7 @@ public class GlobalExceptionHandler {
     @ResponseStatus(HttpStatus.NOT_FOUND)
     public ModelAndView handleNotFound(NotFoundException ex) {
         ModelAndView mv = new ModelAndView("error/error");
-        mv.addObject("title", "Not found");
+        mv.addObject("title", "Không tìm thấy");
         mv.addObject("message", ex.getMessage());
         return mv;
     }

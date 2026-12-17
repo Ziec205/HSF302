@@ -1,27 +1,27 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Staff – Pending Refunds</title>
+    <title>Nhân viên – Hoàn tiền chờ xử lý</title>
 </head>
 <body>
 <section layout:fragment="content">
 
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Pending Refunds' : 'Pending Refunds'}">Pending Refunds</h1>
-            <p class="page-subtitle">Process cash or bank-transfer refunds for cancelled or rejected orders at your branch.</p>
+            <h1 class="page-title" th:text="${branchName != null ? branchName + ' – Hoàn tiền chờ xử lý' : 'Hoàn tiền chờ xử lý'}">Hoàn tiền chờ xử lý</h1>
+            <p class="page-subtitle">Xử lý hoàn tiền bằng tiền mặt hoặc chuyển khoản ngân hàng cho các đơn bị hủy hoặc bị từ chối tại chi nhánh của bạn.</p>
         </div>
-        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Order Queue</a>
+        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Hàng đợi đơn hàng</a>
     </header>
 
     <div th:if="${noBranch}" class="card-cream p-6 text-body-md text-on-surface-variant">
-        Your staff account is not assigned to a branch yet.
+        Tài khoản nhân viên của bạn chưa được phân công vào chi nhánh nào.
     </div>
 
     <div th:if="${!noBranch and #lists.isEmpty(refunds)}"
          class="card-cream p-10 text-center text-body-md text-on-surface-variant">
-        No pending refunds for your branch right now.
+        Hiện không có yêu cầu hoàn tiền nào đang chờ xử lý tại chi nhánh của bạn.
     </div>
 
     <section th:if="${!noBranch and !#lists.isEmpty(refunds)}" class="flex flex-col gap-gutter-md">
@@ -31,16 +31,16 @@
                     <div class="flex items-center gap-2">
                         <a th:href="@{/staff/orders/{id}(id=${r.orderId})}"
                            class="font-mono font-semibold text-primary hover:underline" th:text="${r.orderCode}">#ML-0001</a>
-                        <span class="badge badge-warning">REFUND PENDING</span>
+                        <span class="badge badge-warning">CHỜ HOÀN TIỀN</span>
                     </div>
                     <p class="mt-1 font-label text-label-lg text-on-surface">
-                        <span th:text="${r.customerName}">Customer</span>
+                        <span th:text="${r.customerName}">Khách hàng</span>
                         <span class="font-mono text-label-md text-on-surface-variant ml-2" th:text="${r.customerPhone}">090...</span>
                     </p>
-                    <p th:if="${r.note != null}" class="mt-0.5 text-body-md text-on-surface-variant" th:text="${r.note}">Refund reason</p>
+                    <p th:if="${r.note != null}" class="mt-0.5 text-body-md text-on-surface-variant" th:text="${r.note}">Lý do hoàn tiền</p>
                 </div>
                 <div class="text-right">
-                    <p class="font-label text-label-sm uppercase text-on-surface-variant">Refund Amount</p>
+                    <p class="font-label text-label-sm uppercase text-on-surface-variant">Số tiền hoàn lại</p>
                     <p class="font-mono text-mono-lg text-error" th:text="${@fmt.vnd(r.amount)}">0 ₫</p>
                 </div>
             </div>
@@ -48,14 +48,14 @@
             <form th:action="@{/staff/refunds/{pid}/complete(pid=${r.paymentId})}" method="post"
                   class="pt-3 border-t border-outline-variant flex flex-wrap items-center gap-3">
                 <select name="refundMethod" class="rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
-                    <option value="CASH">Cash at Counter</option>
-                    <option value="TRANSFER">Bank Transfer</option>
+                    <option value="CASH">Tiền mặt tại quầy</option>
+                    <option value="TRANSFER">Chuyển khoản ngân hàng</option>
                 </select>
                 <input type="text" name="transactionCode" maxlength="50"
-                       placeholder="Transfer reference code (if Bank Transfer)"
+                       placeholder="Mã giao dịch chuyển khoản (nếu chuyển khoản ngân hàng)"
                        class="flex-1 min-w-[220px] rounded border border-outline-variant px-3 py-2 text-body-md"/>
                 <button type="submit" class="btn btn-primary">
-                    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Complete Refund
+                    <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Hoàn tất hoàn tiền
                 </button>
             </form>
         </article>

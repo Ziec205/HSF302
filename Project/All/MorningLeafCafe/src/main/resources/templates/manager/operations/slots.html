@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Pickup Slots</title>
+    <title>Quản lý – Khung giờ nhận hàng</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -10,41 +10,41 @@
     <header class="pb-4 border-b border-outline-variant">
         <th:block th:if="${branch != null}">
             <span th:classappend="${branch.open} ? 'badge-success' : 'badge-warning'" class="badge"
-                  th:text="(${branch.open} ? 'Open' : 'Closed') + ' • ' + ${branch.hoursLabel}">Open • 06:30 AM – 02:00 PM</span>
-            <h1 class="page-title mt-2">Pickup Slots</h1>
+                  th:text="(${branch.open} ? 'Đang mở cửa' : 'Đã đóng cửa') + ' • ' + ${branch.hoursLabel}">Đang mở cửa • 06:30 AM – 02:00 PM</span>
+            <h1 class="page-title mt-2">Khung giờ nhận hàng</h1>
         </th:block>
-        <h1 th:if="${branch == null}" class="page-title">Pickup Slots</h1>
-        <p class="page-subtitle">Daily pickup windows of your branch and how many orders each one can take.</p>
+        <h1 th:if="${branch == null}" class="page-title">Khung giờ nhận hàng</h1>
+        <p class="page-subtitle">Các khung giờ nhận hàng hằng ngày của chi nhánh và số đơn tối đa mỗi khung giờ có thể tiếp nhận.</p>
     </header>
 
-    <div th:if="${branch == null}" class="alert alert-info">You are not assigned to a branch yet. Ask the Admin to assign one.</div>
+    <div th:if="${branch == null}" class="alert alert-info">Bạn chưa được phân công vào chi nhánh nào. Hãy yêu cầu Quản trị viên phân công.</div>
 
     <div th:if="${branch != null}" class="grid grid-cols-12 gap-gutter-md items-start">
         <!-- Left: slot table with the bookings of the chosen day -->
         <section class="col-span-12 lg:col-span-8 card overflow-hidden">
             <div class="card-header flex flex-wrap items-center justify-between gap-3">
-                <h2 class="card-title" th:text="'Slots (' + ${#lists.size(slots)} + ')'">Slots (4)</h2>
+                <h2 class="card-title" th:text="'Khung giờ (' + ${#lists.size(slots)} + ')'">Khung giờ (4)</h2>
                 <form th:action="@{/manager/slots}" method="get" class="flex items-center gap-2">
-                    <label for="day" class="stat-label">Booked on</label>
+                    <label for="day" class="stat-label">Ngày đặt</label>
                     <input id="day" name="day" type="date" th:value="${day}" class="form-input py-1.5 w-auto"
                            onchange="this.form.submit()">
-                    <a th:if="${day != today}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Today</a>
+                    <a th:if="${day != today}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Hôm nay</a>
                 </form>
             </div>
             <div class="overflow-x-auto">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Time</th>
-                    <th>Orders booked</th>
-                    <th>Items booked</th>
-                    <th>Status</th>
-                    <th class="text-right">Actions</th>
+                    <th>Khung giờ</th>
+                    <th>Đơn đã đặt</th>
+                    <th>Món đã đặt</th>
+                    <th>Trạng thái</th>
+                    <th class="text-right">Thao tác</th>
                 </tr>
                 </thead>
                 <tbody>
                 <tr th:if="${#lists.isEmpty(slots)}">
-                    <td colspan="5" class="table-empty">No slots yet. Add the first one on the right.</td>
+                    <td colspan="5" class="table-empty">Chưa có khung giờ nào. Hãy thêm khung giờ đầu tiên ở bên phải.</td>
                 </tr>
                 <tr th:each="v : ${slots}" th:with="s=${v.slot}"
                     th:classappend="${form.slotId != null and form.slotId == s.slotId} ? 'bg-lime-yellow/30'">
@@ -53,7 +53,7 @@
                     <td class="min-w-[120px]">
                         <div class="flex items-center justify-between gap-2 cell-mono">
                             <span th:text="${v.usedOrders} + ' / ' + ${s.maxOrders}">3 / 15</span>
-                            <span th:if="${v.usedOrders >= s.maxOrders}" class="badge badge-danger">Full</span>
+                            <span th:if="${v.usedOrders >= s.maxOrders}" class="badge badge-danger">Đã đầy</span>
                         </div>
                         <div class="mt-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
                             <div class="h-full rounded-full"
@@ -64,7 +64,7 @@
                     <td class="min-w-[120px]">
                         <div class="flex items-center justify-between gap-2 cell-mono">
                             <span th:text="${v.usedItems} + ' / ' + ${s.maxItems}">12 / 40</span>
-                            <span th:if="${v.usedItems >= s.maxItems}" class="badge badge-danger">Full</span>
+                            <span th:if="${v.usedItems >= s.maxItems}" class="badge badge-danger">Đã đầy</span>
                         </div>
                         <div class="mt-1 h-1.5 rounded-full bg-surface-container-high overflow-hidden">
                             <div class="h-full rounded-full"
@@ -73,19 +73,19 @@
                         </div>
                     </td>
                     <td>
-                        <span th:if="${s.active}" class="badge badge-success">Active</span>
-                        <span th:unless="${s.active}" class="badge badge-neutral">Inactive</span>
+                        <span th:if="${s.active}" class="badge badge-success">Đang hoạt động</span>
+                        <span th:unless="${s.active}" class="badge badge-neutral">Ngừng hoạt động</span>
                     </td>
                     <td class="cell-actions">
                         <div class="inline-flex items-center gap-1.5">
-                            <a th:href="@{/manager/slots(edit=${s.slotId})}" class="btn btn-sm btn-secondary">Edit</a>
+                            <a th:href="@{/manager/slots(edit=${s.slotId})}" class="btn btn-sm btn-secondary">Chỉnh sửa</a>
                             <form th:action="@{/manager/slots/{id}/toggle(id=${s.slotId})}" method="post">
                                 <button type="submit" class="btn btn-sm btn-secondary"
-                                        th:text="${s.active} ? 'Turn off' : 'Turn on'">Turn off</button>
+                                        th:text="${s.active} ? 'Tắt' : 'Bật'">Tắt</button>
                             </form>
                             <form th:action="@{/manager/slots/{id}/delete(id=${s.slotId})}" method="post"
-                                  onsubmit="return confirm('Delete this slot? A slot that already has orders can only be turned off.')">
-                                <button type="submit" class="btn btn-sm btn-danger">Delete</button>
+                                  onsubmit="return confirm('Xóa khung giờ này? Khung giờ đã có đơn hàng chỉ có thể tắt đi.')">
+                                <button type="submit" class="btn btn-sm btn-danger">Xóa</button>
                             </form>
                         </div>
                     </td>
@@ -98,45 +98,45 @@
         <!-- Right: add / edit slot -->
         <aside class="col-span-12 lg:col-span-4 card-cream p-5 flex flex-col gap-gutter-md">
             <div class="flex items-center justify-between gap-2">
-                <h2 class="card-title" th:text="${form.slotId == null} ? 'Add Slot' : 'Edit Slot'">Add Slot</h2>
-                <a th:if="${form.slotId != null}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Cancel</a>
+                <h2 class="card-title" th:text="${form.slotId == null} ? 'Thêm khung giờ' : 'Chỉnh sửa khung giờ'">Thêm khung giờ</h2>
+                <a th:if="${form.slotId != null}" th:href="@{/manager/slots}" class="btn btn-sm btn-secondary">Hủy</a>
             </div>
             <p class="font-body text-body-md text-on-surface-variant"
-               th:text="'Must be within opening hours (' + ${branch.hoursLabel} + ') and must not overlap another slot.'">
-                Must be within opening hours and must not overlap another slot.</p>
+               th:text="'Phải nằm trong giờ mở cửa (' + ${branch.hoursLabel} + ') và không được trùng lặp với khung giờ khác.'">
+                Phải nằm trong giờ mở cửa và không được trùng lặp với khung giờ khác.</p>
             <form th:action="@{/manager/slots}" th:object="${form}" method="post" novalidate class="flex flex-col gap-3">
                 <input type="hidden" th:field="*{slotId}">
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="startTime" class="form-label">Start time</label>
+                        <label for="startTime" class="form-label">Giờ bắt đầu</label>
                         <input id="startTime" type="time" th:field="*{startTime}" class="form-input font-mono" th:errorclass="is-invalid">
-                        <span th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}" class="field-error">Start time is required</span>
+                        <span th:if="${#fields.hasErrors('startTime')}" th:errors="*{startTime}" class="field-error">Vui lòng nhập giờ bắt đầu</span>
                     </div>
                     <div>
-                        <label for="endTime" class="form-label">End time</label>
+                        <label for="endTime" class="form-label">Giờ kết thúc</label>
                         <input id="endTime" type="time" th:field="*{endTime}" class="form-input font-mono" th:errorclass="is-invalid">
-                        <span th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}" class="field-error">End time is required</span>
+                        <span th:if="${#fields.hasErrors('endTime')}" th:errors="*{endTime}" class="field-error">Vui lòng nhập giờ kết thúc</span>
                     </div>
                 </div>
-                <span th:if="${#fields.hasErrors('timeRangeValid')}" th:errors="*{timeRangeValid}" class="field-error">End time must be after start time</span>
+                <span th:if="${#fields.hasErrors('timeRangeValid')}" th:errors="*{timeRangeValid}" class="field-error">Giờ kết thúc phải sau giờ bắt đầu</span>
                 <div class="grid grid-cols-2 gap-3">
                     <div>
-                        <label for="maxOrders" class="form-label">Max orders</label>
+                        <label for="maxOrders" class="form-label">Số đơn tối đa</label>
                         <input id="maxOrders" type="number" min="1" max="200" th:field="*{maxOrders}" class="form-input font-mono" th:errorclass="is-invalid">
-                        <span th:if="${#fields.hasErrors('maxOrders')}" th:errors="*{maxOrders}" class="field-error">Max orders must be at least 1</span>
+                        <span th:if="${#fields.hasErrors('maxOrders')}" th:errors="*{maxOrders}" class="field-error">Số đơn tối đa phải ít nhất là 1</span>
                     </div>
                     <div>
-                        <label for="maxItems" class="form-label">Max items</label>
+                        <label for="maxItems" class="form-label">Số món tối đa</label>
                         <input id="maxItems" type="number" min="1" max="500" th:field="*{maxItems}" class="form-input font-mono" th:errorclass="is-invalid">
-                        <span th:if="${#fields.hasErrors('maxItems')}" th:errors="*{maxItems}" class="field-error">Max items must be at least 1</span>
+                        <span th:if="${#fields.hasErrors('maxItems')}" th:errors="*{maxItems}" class="field-error">Số món tối đa phải ít nhất là 1</span>
                     </div>
                 </div>
                 <label class="flex items-center gap-2 font-label text-label-lg text-on-surface cursor-pointer">
                     <input type="checkbox" th:field="*{active}" class="w-4 h-4 accent-primary">
-                    Active (customers can book this slot)
+                    Đang hoạt động (khách hàng có thể đặt khung giờ này)
                 </label>
                 <button type="submit" class="btn btn-primary w-full mt-2"
-                        th:text="${form.slotId == null} ? 'Add slot' : 'Save changes'">Add slot</button>
+                        th:text="${form.slotId == null} ? 'Thêm khung giờ' : 'Lưu thay đổi'">Thêm khung giờ</button>
             </form>
         </aside>
     </div>

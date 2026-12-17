@@ -1,193 +1,618 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
-    layout:decorate="~{layouts/customer}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/master}">
 
 <head>
-    <title>Homepage</title>
+    <title>Trang chủ</title>
+    <style>
+        @media (prefers-reduced-motion: no-preference) {
+            .reveal-section {
+                opacity: 0;
+                transform: translateY(18px);
+                transition: opacity 650ms cubic-bezier(0.22, 1, 0.36, 1), transform 650ms cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            .reveal-section.is-visible {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .editorial-grain {
+            background-image: radial-gradient(rgba(247, 244, 239, 0.06) 1px, transparent 0);
+            background-size: 20px 20px;
+        }
+    </style>
 </head>
 
 <body>
-    <section layout:fragment="content" class="flex flex-col gap-section">
-        <!-- Hero Section -->
-        <section>
-            <div
-                class="bg-surface-container-low rounded-xl border border-outline-variant p-6 md:p-10 grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-center">
-                <div class="lg:col-span-6 flex flex-col gap-gutter-lg">
-                    <div class="flex items-center gap-gutter-sm">
+<div layout:fragment="shell" class="min-h-screen flex flex-col bg-[#F7F4EF] text-[#1C1917]">
+
+    <!-- 1. Floating Glassmorphism Sticky Navbar -->
+    <div th:replace="~{fragments/header :: header}"></div>
+
+    <!-- Flash alerts if any (e.g. after adding to cart) -->
+    <div class="max-w-7xl w-full mx-auto px-5 sm:px-8 pt-4 empty:hidden">
+        <div th:replace="~{fragments/backoffice :: flash}"></div>
+    </div>
+
+    <main class="flex-1">
+
+        <!-- ================= 2. FULL-BLEED EDITORIAL HERO (60/40 SPLIT, NO BOXED CARD) ================= -->
+        <section aria-label="Giới thiệu Morning Leaf Cafe" class="relative overflow-hidden bg-[#F7F4EF] pt-10 pb-20 md:pt-16 md:pb-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8 grid grid-cols-1 lg:grid-cols-12 gap-12 lg:gap-14 items-center">
+
+                <!-- Left 60% (7 cols): Oversized Editorial Serif + Quick-Order Bar -->
+                <div class="lg:col-span-7 flex flex-col gap-7">
+                    <!-- Live Status Pill -->
+                    <div class="flex flex-wrap items-center gap-3">
                         <span role="status"
-                            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label">
-                            <span class="material-symbols-outlined text-label-md" aria-hidden="true">wb_sunny</span>
-                            <span th:if="${openCount == 0}" class="text-label-md">No branch is taking orders right
-                                now</span>
-                            <span th:if="${openCount == 1}" class="text-label-md">Open at 1 Morning Branch</span>
-                            <span th:if="${openCount > 1}" class="text-label-md"
-                                th:text="'Open Across ' + ${openCount} + ' Morning Branches'">Open Across 3 Morning
-                                Branches</span>
+                              class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white/80 border border-stone-300/70 text-[#1E4D35] font-mono text-[11px] uppercase tracking-[0.14em]">
+                            <span class="w-2 h-2 rounded-full"
+                                  th:classappend="${openCount > 0} ? 'bg-[#1E4D35] animate-pulse' : 'bg-[#C46D3B]'"
+                                  aria-hidden="true"></span>
+                            <span th:if="${openCount == 0}">Tạm ngừng nhận đơn</span>
+                            <span th:if="${openCount == 1}">Đang mở cửa • 1 chi nhánh</span>
+                            <span th:if="${openCount > 1}" th:text="'Đang mở cửa • ' + ${openCount} + ' chi nhánh'">Đang mở cửa • 2 chi nhánh</span>
+                        </span>
+                        <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534E]">
+                            06:30 – 14:00 mỗi ngày
                         </span>
                     </div>
 
-                    <h1 class="font-display text-display-lg-mobile md:text-display-lg text-on-surface text-balance">
-                        Fresh Morning Coffee &amp; Warm Breakfast, Ready When You Arrive
+                    <!-- Oversized Editorial Serif Headline -->
+                    <h1 class="font-serif-editorial text-5xl sm:text-6xl lg:text-[68px] leading-[1.06] tracking-[-0.02em] font-medium text-[#1C1917] text-balance">
+                        Hương vị buổi sáng, <em class="italic font-normal text-[#1E4D35]">tinh giản &amp; trọn vẹn</em>
                     </h1>
 
-                    <p class="font-body text-body-lg text-on-surface-variant text-pretty max-w-prose">
-                        Pick your nearest Morning Leaf Branch, choose your Pickup Slot for fresh-baked combos or
-                        signature drinks, and pay in seconds with instant QR Payment.
+                    <!-- Concise Subtext -->
+                    <p class="font-body text-[16px] sm:text-[17px] text-[#57534E] leading-[1.75] max-w-xl text-pretty">
+                        Cà phê đặc sản rang mộc, matcha nguyên bản và bánh nướng thủ công mỗi sớm mai.
+                        Đặt trước trực tuyến theo khung giờ nhận chuẩn xác — đến quầy lấy ngay, không cần chờ đợi.
                     </p>
 
-                    <div class="flex flex-wrap items-center gap-gutter-md pt-1">
-                        <a th:href="@{/menu}"
-                            class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
-                            <span class="text-label-lg">Browse Menu</span>
-                        </a>
-
-                        <a th:href="@{/cart}"
-                            class="inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
-                            <span class="text-label-lg">View Cart</span>
-                        </a>
-
-                        <a th:href="@{/orders}"
-                            class="inline-flex items-center justify-center gap-gutter-sm px-4 py-3 rounded-full text-primary font-label hover:bg-lime-yellow transition-colors duration-state-change">
-                            <span class="text-label-lg">Check Orders</span>
-                        </a>
-                    </div>
-                </div>
-
-                <div class="lg:col-span-6">
-                    <!-- P3: scroll-scene.js swaps the photo for a 3D scene on wide screens (photo stays otherwise) -->
-                    <div class="rounded-lg overflow-hidden border border-outline-variant bg-surface h-72 md:h-96">
-                        <canvas id="scroll-scene" class="hidden w-full h-full" aria-hidden="true"></canvas>
-                        <img id="scroll-scene-fallback"
-                            src="https://lh3.googleusercontent.com/aida/ALJJyrDetXuC7VKVDqNoME7iLHpjDZHIll_WtGZuSOgpQzd_2zf_mEuddDkaNp5JfLtNeB658_45j6wx4XJklN3T0gY3gLvUqQX_zWOOO_k6U1xPuDqThBuoETDCklk2dGhno2D9XkJG9siIaPzA5USQln69-BVWsdghTZrXpOzfuJ6PtZ6Q0PtFUeB2UHGV0pHmJRxHSanA6xqLXRfb3GQ0zWe1A3TKz2gUf8XxpW8NZ0S3zGCp684Nu0dKGghvlVsZ"
-                            alt="Sunlit morning cafe table with iced matcha latte, pour-over coffee, flaky croissant, and avocado sourdough toast"
-                            class="w-full h-72 md:h-96 object-cover">
-                    </div>
-                </div>
-            </div>
-        </section>
-
-        <!-- Quick Branch Selector: real branches, a click opens that branch's menu -->
-        <section>
-            <div class="mb-gutter-lg">
-                <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Quick Branch
-                    Selector</h2>
-                <p class="font-body text-body-md text-on-surface-variant">Pick a branch to see its menu, today's
-                    portions and pickup slots.</p>
-            </div>
-
-            <p th:if="${#lists.isEmpty(branches)}"
-                class="rounded-xl border border-dashed border-outline-variant p-8 text-center font-body text-body-md text-on-surface-variant">
-                No branches yet. Please check back soon.
-            </p>
-
-            <div th:unless="${#lists.isEmpty(branches)}"
-                class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-                <th:block th:each="b : ${branches}">
-                    <!-- Open: the whole card is a link -->
-                    <a th:if="${b.open}" th:href="@{/menu(branchId=${b.branchId})}"
-                        class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md hover:border-sage-mint transition-colors duration-state-change ease-state-change focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary h-full">
-                        <div class="flex items-start justify-between gap-2">
-                            <div>
-                                <span class="inline-flex items-center gap-1.5 text-label-md text-primary mb-1">
-                                    <span class="w-2 h-2 rounded-full bg-primary" aria-hidden="true"></span>
-                                    Open for orders
-                                </span>
-                                <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning
-                                    Leaf - District 1</h3>
+                    <!-- Interactive Quick-Order Bar (Branch + Pickup Slot + CTA) -->
+                    <form th:action="@{/menu}" method="get"
+                          class="mt-1 p-2 sm:p-2.5 rounded-2xl sm:rounded-full bg-white border border-stone-300/80 shadow-[0_12px_40px_-15px_rgba(28,25,23,0.12)] flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                        <!-- Branch Picker -->
+                        <div class="flex-1 flex items-center gap-2.5 px-4 py-2 sm:py-1.5 sm:border-r border-stone-200">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#1E4D35] shrink-0 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+                                <circle cx="12" cy="10" r="3"/>
+                            </svg>
+                            <div class="flex flex-col min-w-0 w-full">
+                                <label for="hero-branch" class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534E]">Chi nhánh</label>
+                                <select id="hero-branch" name="branchId"
+                                        class="w-full border-0 bg-transparent p-0 pr-6 text-[14px] font-medium text-[#1C1917] focus:ring-0 cursor-pointer truncate">
+                                    <option value="">Tất cả chi nhánh</option>
+                                    <option th:each="b : ${branches}" th:if="${b.open}"
+                                            th:value="${b.branchId}" th:text="${b.branchName}">Morning Leaf - Thủ Đức</option>
+                                </select>
                             </div>
-                            <span class="material-symbols-outlined text-on-surface-variant text-title-lg"
-                                aria-hidden="true">arrow_forward</span>
                         </div>
-                        <p class="font-body text-body-md text-on-surface-variant text-balance"
-                            th:text="${b.address} + ' • ' + ${b.hoursLabel}">120 Le Loi • 06:30 AM – 02:00 PM</p>
-                    </a>
-                    <!-- Temporarily closed: shown with a label, not clickable -->
-                    <div th:unless="${b.open}"
-                        class="bg-surface-container rounded-lg border border-outline-variant p-6 flex flex-col justify-between gap-gutter-md h-full opacity-75">
-                        <div>
-                            <span
-                                class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md mb-1">Temporarily
-                                closed</span>
-                            <h3 class="font-title text-title-lg text-on-surface" th:text="${b.branchName}">Morning Leaf
-                                - District 3</h3>
+
+                        <!-- Pickup Time Slot Picker -->
+                        <div class="flex-1 flex items-center gap-2.5 px-4 py-2 sm:py-1.5">
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 text-[#C46D3B] shrink-0 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <circle cx="12" cy="12" r="10"/>
+                                <polyline points="12 6 12 12 16 14"/>
+                            </svg>
+                            <div class="flex flex-col min-w-0 w-full">
+                                <label for="hero-slot" class="font-mono text-[10px] uppercase tracking-[0.14em] text-[#57534E]">Khung giờ nhận</label>
+                                <select id="hero-slot" aria-label="Khung giờ nhận dự kiến"
+                                        class="w-full border-0 bg-transparent p-0 pr-6 text-[14px] font-medium text-[#1C1917] focus:ring-0 cursor-pointer">
+                                    <option value="06:30-07:30">06:30 – 07:30 (Sớm)</option>
+                                    <option value="07:30-08:30" selected>07:30 – 08:30 (Cao điểm)</option>
+                                    <option value="08:30-09:30">08:30 – 09:30 (Công sở)</option>
+                                    <option value="09:30-11:00">09:30 – 11:00 (Thư thả)</option>
+                                    <option value="11:00-14:00">11:00 – 14:00 (Trưa)</option>
+                                </select>
+                            </div>
                         </div>
-                        <p class="font-body text-body-md text-on-surface-variant text-balance"
-                            th:text="${b.address} + ' • ' + ${b.hoursLabel}">45 Vo Van Tan • 07:00 AM – 03:00 PM</p>
+
+                        <!-- CTA -->
+                        <button type="submit"
+                                class="cursor-pointer inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl sm:rounded-full bg-[#1E4D35] text-[#F7F4EF] hover:bg-[#143725] font-label text-[14px] font-medium whitespace-nowrap transition-all duration-200 active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E4D35] focus-visible:ring-offset-2">
+                            <span>Khám phá thực đơn</span>
+                            <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                            </svg>
+                        </button>
+                    </form>
+
+                    <!-- Quiet Secondary Links -->
+                    <div class="flex flex-wrap items-center gap-6 text-[13px] text-[#57534E]">
+                        <a th:href="@{/orders}" class="cursor-pointer inline-flex items-center gap-1.5 hover:text-[#1E4D35] transition-colors">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#C46D3B]"></span>
+                            <span class="underline underline-offset-4 decoration-stone-300 hover:decoration-[#1E4D35]">Kiểm tra đơn hàng hiện tại</span>
+                        </a>
+                        <a th:href="@{/recurring}" class="cursor-pointer inline-flex items-center gap-1.5 hover:text-[#1E4D35] transition-colors">
+                            <span class="w-1.5 h-1.5 rounded-full bg-[#1E4D35]"></span>
+                            <span class="underline underline-offset-4 decoration-stone-300 hover:decoration-[#1E4D35]">Đặt lịch định kỳ hàng tuần</span>
+                        </a>
                     </div>
-                </th:block>
+                </div>
+
+                <!-- Right 40% (5 cols): Clean Sunlit Craft Coffee & Matcha Portrait -->
+                <div class="lg:col-span-5 relative">
+                    <div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-stone-200 shadow-[0_24px_60px_-20px_rgba(24,21,18,0.28)]">
+                        <img src="https://images.unsplash.com/photo-1536256263959-770b48d82b0a?auto=format&fit=crop&w=1200&q=85"
+                             alt="Matcha nguyên bản &amp; cà phê sáng thủ công tràn ngập ánh nắng tại Morning Leaf Cafe"
+                             class="w-full h-full object-cover object-center">
+                    </div>
+                </div>
             </div>
         </section>
 
-        <!-- Featured: hidden when no open branch has anything left today -->
-        <section th:unless="${#lists.isEmpty(featured)}">
-            <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md mb-gutter-lg">
-                <div>
-                    <h2 class="font-headline text-headline-lg-mobile md:text-headline-lg text-on-surface">Featured
-                        Morning Combos &amp; Drinks</h2>
-                    <p class="font-body text-body-md text-on-surface-variant"
-                        th:text="'Available today at ' + ${featuredBranch.branchName} + '.'">Available today at Morning
-                        Leaf - District 1.</p>
-                </div>
-                <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
-                    class="inline-flex items-center gap-1 font-label text-label-lg text-primary hover:text-forest-green">
-                    <span>View full branch menu</span>
-                    <span class="material-symbols-outlined text-title-md" aria-hidden="true">arrow_forward</span>
-                </a>
-            </div>
+        <!-- ================= 3. VALUE PROPOSITION STRIP (MINIMALIST & STRUCTURED) ================= -->
+        <section aria-label="Giá trị cốt lõi" class="reveal-section bg-[#F7F4EF]">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8">
+                <div class="border-y border-stone-300/70 py-10 md:py-12 grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-0">
+                    <div class="flex items-start gap-4 md:pr-8">
+                        <span class="font-serif-editorial italic text-3xl text-[#C46D3B] leading-none shrink-0">01.</span>
+                        <div class="flex flex-col gap-1.5">
+                            <h2 class="font-title text-[15px] font-semibold text-[#1C1917]">Đúng khung giờ bạn chọn</h2>
+                            <p class="font-body text-[14px] text-[#57534E] leading-relaxed">
+                                Pha chế sát giờ hẹn để ly cà phê vẫn nóng ấm, thơm nồng ngay khoảnh khắc bạn ghé quầy.
+                            </p>
+                        </div>
+                    </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-lg items-stretch">
-                <article th:each="e : ${featured}"
-                    class="bg-surface rounded-lg border border-outline-variant p-5 flex flex-col justify-between gap-gutter-md hover:border-sage-mint hover:shadow-leaf-hover transition-all duration-state-change ease-state-change h-full">
-                    <div class="flex flex-col gap-gutter-md">
-                        <div
-                            class="rounded-md overflow-hidden bg-surface-container-low h-52 flex items-center justify-center">
+                    <div class="flex items-start gap-4 md:px-8 md:border-l border-stone-300/70">
+                        <span class="font-serif-editorial italic text-3xl text-[#C46D3B] leading-none shrink-0">02.</span>
+                        <div class="flex flex-col gap-1.5">
+                            <h2 class="font-title text-[15px] font-semibold text-[#1C1917]">100% Arabica rang mộc &amp; Trà xanh nguyên bản</h2>
+                            <p class="font-body text-[14px] text-[#57534E] leading-relaxed">
+                                Hạt tuyển chọn rang mới mỗi tuần, trà Matcha Nhật Bản và bánh nướng bơ Pháp ra lò lúc 6 giờ sáng.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex items-start gap-4 md:pl-8 md:border-l border-stone-300/70">
+                        <span class="font-serif-editorial italic text-3xl text-[#C46D3B] leading-none shrink-0">03.</span>
+                        <div class="flex flex-col gap-1.5">
+                            <h2 class="font-title text-[15px] font-semibold text-[#1C1917]">Thanh toán QR 1 chạm, không chờ đợi</h2>
+                            <p class="font-body text-[14px] text-[#57534E] leading-relaxed">
+                                Xác nhận tự động qua mã QR hoặc thanh toán tại quầy, dễ dàng áp dụng voucher thành viên.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 4. FEATURED BREAKFAST MENU ("THỰC ĐƠN SÁNG NỔI BẬT") ================= -->
+        <section th:unless="${#lists.isEmpty(featured)}" aria-label="Thực đơn sáng nổi bật" class="reveal-section bg-[#F7F4EF] py-20 md:py-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8">
+                <!-- Header + Interactive Category Filter Pills -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+                    <div class="flex flex-col gap-2">
+                        <span class="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C46D3B]">Tuyển chọn hôm nay</span>
+                        <h2 class="font-serif-editorial text-4xl sm:text-5xl font-medium tracking-tight text-[#1C1917]">
+                            Thực đơn sáng <em class="italic font-normal text-[#1E4D35]">nổi bật</em>
+                        </h2>
+                        <p class="font-body text-[15px] text-[#57534E]"
+                           th:text="'Đang phục vụ tươi mới tại ' + ${featuredBranch.branchName} + '.'">
+                            Đang phục vụ tươi mới tại Morning Leaf Cafe.
+                        </p>
+                    </div>
+
+                    <!-- Interactive Filter Pills -->
+                    <div class="flex flex-wrap items-center gap-2" role="tablist" aria-label="Lọc danh mục thực đơn">
+                        <button type="button" data-filter="all"
+                                class="menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 bg-[#1E4D35] text-[#F7F4EF]">
+                            Tất cả
+                        </button>
+                        <button type="button" data-filter="coffee"
+                                class="menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 bg-white/80 text-[#57534E] border border-stone-300/70 hover:border-[#1E4D35] hover:text-[#1C1917]">
+                            Cà phê
+                        </button>
+                        <button type="button" data-filter="tea"
+                                class="menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 bg-white/80 text-[#57534E] border border-stone-300/70 hover:border-[#1E4D35] hover:text-[#1C1917]">
+                            Trà &amp; Matcha
+                        </button>
+                        <button type="button" data-filter="breakfast"
+                                class="menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 bg-white/80 text-[#57534E] border border-stone-300/70 hover:border-[#1E4D35] hover:text-[#1C1917]">
+                            Bữa sáng
+                        </button>
+                        <button type="button" data-filter="combo"
+                                class="menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 bg-white/80 text-[#57534E] border border-stone-300/70 hover:border-[#1E4D35] hover:text-[#1C1917]">
+                            Combo tiết kiệm
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Borderless Editorial Product Cards -->
+                <div id="featured-menu-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-12">
+                    <article th:each="e : ${featured}"
+                             th:attr="data-combo=${e.combo}, data-category=${e.categoryName != null ? #strings.toLowerCase(e.categoryName) : ''}, data-name=${#strings.toLowerCase(e.name)}"
+                             class="featured-card group flex flex-col gap-4">
+                        <!-- 4:5 Borderless Photography Frame + Top-Left Pill + Bottom-Right Quick-Add '+' -->
+                        <div class="relative aspect-[4/5] rounded-2xl overflow-hidden bg-stone-200">
                             <img th:if="${e.imageUrl != null}" th:src="@{${e.imageUrl}}" th:alt="${e.name}"
-                                class="w-full h-52 object-cover">
-                            <span th:unless="${e.imageUrl != null}"
-                                class="material-symbols-outlined text-headline-lg text-on-surface-variant"
-                                th:text="${e.combo} ? 'lunch_dining' : 'local_cafe'"
-                                aria-hidden="true">local_cafe</span>
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                            <img th:unless="${e.imageUrl != null}"
+                                 th:src="${e.combo} ? 'https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1000&q=85' : 'https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1000&q=85'"
+                                 th:alt="${e.name}"
+                                 class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+
+                            <!-- Translucent Top-Left Category Pill -->
+                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/88 text-[#1C1917] font-mono text-[11px] uppercase tracking-[0.12em]"
+                                  th:text="${e.combo} ? 'Combo tiết kiệm' : ${e.categoryName}">Cà phê</span>
+
+                            <!-- Bottom-Right Quick-Add '+' Circular Button -->
+                            <form th:action="@{/cart/add}" method="post" class="absolute bottom-4 right-4">
+                                <input type="hidden" name="branchId" th:value="${featuredBranch.branchId}">
+                                <input type="hidden" name="type" th:value="${e.type}">
+                                <input type="hidden" name="refId" th:value="${e.id}">
+                                <input type="hidden" name="quantity" value="1">
+                                <button type="submit"
+                                        th:attr="aria-label=${'Thêm ' + e.name + ' vào giỏ hàng'}"
+                                        title="Thêm nhanh vào giỏ"
+                                        class="cursor-pointer inline-flex items-center justify-center w-11 h-11 rounded-full bg-[#1E4D35] text-[#F7F4EF] shadow-lg hover:bg-[#C46D3B] transition-all duration-200 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white">
+                                    <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                        <path d="M5 12h14"/><path d="M12 5v14"/>
+                                    </svg>
+                                </button>
+                            </form>
                         </div>
-                        <div class="flex items-start justify-between gap-3">
-                            <div>
-                                <span
-                                    class="inline-block px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md mb-2"
-                                    th:text="${e.combo} ? 'Morning Combo' : ${e.categoryName}">Coffee</span>
-                                <h3 class="font-title text-title-lg text-on-surface" th:text="${e.name}">Sunrise Combo
-                                </h3>
+
+                        <!-- Clean Editorial Caption Underneath -->
+                        <div class="flex flex-col gap-1.5 px-0.5">
+                            <div class="flex items-baseline justify-between gap-3">
+                                <h3 class="font-serif-editorial text-2xl font-semibold text-[#1C1917] group-hover:text-[#1E4D35] transition-colors"
+                                    th:text="${e.name}">Cà phê Sữa Đá</h3>
+                                <span class="font-mono text-[15px] font-semibold text-[#C46D3B] tabular-nums shrink-0"
+                                      th:text="${@fmt.vnd(e.price)}">55.000 ₫</span>
                             </div>
-                            <span class="font-mono text-mono-md text-primary tabular-nums shrink-0"
-                                th:text="${@fmt.vnd(e.price)}">85.000 ₫</span>
+                            <p class="font-body text-[14px] text-[#57534E] leading-relaxed line-clamp-2"
+                               th:text="${e.description}">Hương vị đậm đà cân bằng cho buổi sáng tinh tế.</p>
+                            <div class="pt-1 flex items-center justify-between text-[12px] font-mono">
+                                <span class="inline-flex items-center gap-1.5"
+                                      th:classappend="${e.remaining <= 10} ? 'text-[#C46D3B]' : 'text-[#1E4D35]'">
+                                    <span class="w-1.5 h-1.5 rounded-full"
+                                          th:classappend="${e.remaining <= 10} ? 'bg-[#C46D3B]' : 'bg-[#1E4D35]'"
+                                          aria-hidden="true"></span>
+                                    <span th:text="'Còn ' + ${e.remaining} + ' phần hôm nay'">Còn 40 phần hôm nay</span>
+                                </span>
+                                <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
+                                   class="text-[#57534E] hover:text-[#1C1917] underline underline-offset-4 decoration-stone-300">Chi tiết</a>
+                            </div>
                         </div>
-                        <p class="font-body text-body-md text-on-surface-variant text-pretty"
-                            th:text="${e.description}">Description</p>
-                    </div>
-                    <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
-                        <span class="font-label text-label-md text-primary" th:text="${e.remaining} + ' left today'">60
-                            left today</span>
-                        <!-- Same POST as the menu's Add to cart; the cart checks everything again -->
-                        <form th:action="@{/cart/add}" method="post">
-                            <input type="hidden" name="branchId" th:value="${featuredBranch.branchId}">
-                            <input type="hidden" name="type" th:value="${e.type}">
-                            <input type="hidden" name="refId" th:value="${e.id}">
-                            <input type="hidden" name="quantity" value="1">
-                            <button type="submit"
-                                class="inline-flex items-center justify-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label hover:bg-forest-green transition-colors duration-state-change">
-                                <span class="text-label-lg">Add to cart</span>
-                            </button>
-                        </form>
-                    </footer>
-                </article>
+                    </article>
+                </div>
+
+                <!-- Empty state if a client filter matches 0 featured items -->
+                <div id="featured-empty-filter" class="hidden rounded-2xl border border-dashed border-stone-300 bg-white/50 p-10 text-center">
+                    <p class="font-serif-editorial text-2xl text-[#1C1917]">Không có món nổi bật trong nhóm này hôm nay</p>
+                    <p class="font-body text-[14px] text-[#57534E] mt-1">Xem toàn bộ danh mục đầy đủ tại trang Thực đơn chi nhánh.</p>
+                    <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
+                       class="mt-4 inline-flex items-center gap-2 px-6 py-2.5 rounded-full bg-[#1E4D35] text-[#F7F4EF] font-label text-[13px] font-medium hover:bg-[#143725] transition-colors">
+                        <span>Mở toàn bộ thực đơn</span>
+                    </a>
+                </div>
+
+                <!-- Bottom link to Full Menu -->
+                <div class="mt-14 text-center">
+                    <a th:href="@{/menu(branchId=${featuredBranch.branchId})}"
+                       class="cursor-pointer inline-flex items-center gap-2 px-7 py-3.5 rounded-full border border-[#1C1917]/20 text-[#1C1917] font-label text-[14px] font-medium hover:border-[#1E4D35] hover:bg-[#1E4D35] hover:text-[#F7F4EF] transition-all duration-200">
+                        <span>Xem toàn bộ thực đơn chi nhánh</span>
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                        </svg>
+                    </a>
+                </div>
             </div>
         </section>
 
-    </section>
+        <!-- ================= 5. DARK-MODE STORYTELLING & CRAFTSMANSHIP BENTO GRID ================= -->
+        <section aria-label="Nghệ thuật pha chế và không gian Morning Leaf"
+                 class="reveal-section bg-[#14291E] text-[#F7F4EF] py-20 md:py-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8">
+                <!-- Header -->
+                <div class="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mb-12">
+                    <div class="flex flex-col gap-2 max-w-2xl">
+                        <span class="font-mono text-[11px] uppercase tracking-[0.22em] text-[#C46D3B]">Câu chuyện thủ công</span>
+                        <h2 class="font-serif-editorial text-4xl sm:text-5xl font-medium leading-[1.1] text-[#F7F4EF]">
+                            Từ sắc xanh lá sớm đến <em class="italic font-normal text-[#E3F0AF]">nắng ấm trên bàn gỗ</em>
+                        </h2>
+                    </div>
+                    <p class="font-body text-[15px] text-stone-300/85 max-w-md leading-relaxed">
+                        Mỗi tách cà phê, chén trà và mẻ bánh tại Morning Leaf được chăm chút tỉ mỉ theo tinh thần tối giản, giữ trọn hương vị nguyên bản nhất.
+                    </p>
+                </div>
 
-    <th:block layout:fragment="scripts">
-        <script type="module" th:src="@{/js/scroll-scene.js}"></script>
-    </th:block>
+                <!-- Asymmetric 3-Card Bento Grid -->
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <!-- Card 1 (Large 7 cols): Cà phê thủ công -->
+                    <figure class="lg:col-span-7 relative rounded-2xl overflow-hidden min-h-[380px] lg:min-h-[520px] group border border-white/10">
+                        <img src="https://images.unsplash.com/photo-1511920170033-f8396924c348?auto=format&fit=crop&w=1200&q=85"
+                             alt="Nghệ thuật pha chế Espresso và Latte thủ công tại Morning Leaf Cafe"
+                             class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                        <div class="absolute inset-0 bg-gradient-to-t from-[#0D1C14]/92 via-[#14291E]/35 to-transparent"></div>
+                        <figcaption class="relative z-10 h-full flex flex-col justify-end p-7 sm:p-9">
+                            <div class="max-w-lg">
+                                <h3 class="font-serif-editorial text-2xl sm:text-3xl font-semibold text-[#F7F4EF]">
+                                    Espresso &amp; Latte art chuẩn mực
+                                </h3>
+                                <p class="font-body text-[14px] sm:text-[15px] text-stone-300 mt-2 leading-relaxed">
+                                    100% hạt Arabica rang mộc vừa độ, chiết xuất ở nhiệt độ lý tưởng để giữ trọn vị ngọt hậu và lớp crema mịn màng.
+                                </p>
+                            </div>
+                        </figcaption>
+                    </figure>
+
+                    <!-- Right Column (5 cols): 2 Stacked Cards -->
+                    <div class="lg:col-span-5 flex flex-col gap-6">
+                        <!-- Card 2: Trà & Thảo mộc nguyên bản -->
+                        <figure class="relative flex-1 rounded-2xl overflow-hidden min-h-[248px] group border border-white/10">
+                            <img src="https://images.unsplash.com/photo-1563822249548-9a72b6353cd1?auto=format&fit=crop&w=1000&q=85"
+                                 alt="Trà xanh và thảo mộc nguyên bản thanh khiết"
+                                 class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#0D1C14]/92 via-[#14291E]/35 to-transparent"></div>
+                            <figcaption class="relative z-10 h-full flex flex-col justify-end p-6 sm:p-7">
+                                <div>
+                                    <h3 class="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#F7F4EF]">
+                                        Trà &amp; Matcha nguyên bản
+                                    </h3>
+                                    <p class="font-body text-[14px] text-stone-300 mt-1.5">
+                                        Vị chát thanh dịu nhẹ hòa quyện cùng sữa tươi tươi mới, đánh thức sự tỉnh táo nhẹ nhàng.
+                                    </p>
+                                </div>
+                            </figcaption>
+                        </figure>
+
+                        <!-- Card 3: Lò bánh mới ra lò lúc 6:00 sáng -->
+                        <figure class="relative flex-1 rounded-2xl overflow-hidden min-h-[248px] group border border-white/10">
+                            <img src="https://images.unsplash.com/photo-1509440159596-0249088772ff?auto=format&fit=crop&w=1000&q=85"
+                                 alt="Lò bánh thủ công ra lò lúc 6 giờ sáng"
+                                 class="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                            <div class="absolute inset-0 bg-gradient-to-t from-[#181512]/92 via-[#181512]/35 to-transparent"></div>
+                            <figcaption class="relative z-10 h-full flex flex-col justify-end p-6 sm:p-7">
+                                <div>
+                                    <h3 class="font-serif-editorial text-xl sm:text-2xl font-semibold text-[#F7F4EF]">
+                                        Lò bánh mới ra lò lúc 6:00 sáng
+                                    </h3>
+                                    <p class="font-body text-[14px] text-stone-300 mt-1.5">
+                                        Sourdough nướng giòn và bánh bơ Pháp ấm nóng, phục vụ vừa vặn cùng tách cà phê đầu ngày.
+                                    </p>
+                                </div>
+                            </figcaption>
+                        </figure>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 6. BRANCH LOCATOR ("GHÉ THĂM KHÔNG GIAN GẦN BẠN") ================= -->
+        <section id="branches" aria-label="Ghé thăm không gian gần bạn" class="reveal-section bg-[#F7F4EF] py-20 md:py-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8">
+                <div class="flex flex-col gap-2 mb-12 max-w-2xl">
+                    <span class="font-mono text-[11px] uppercase tracking-[0.2em] text-[#C46D3B]">Hệ thống không gian</span>
+                    <h2 class="font-serif-editorial text-4xl sm:text-5xl font-medium tracking-tight text-[#1C1917]">
+                        Ghé thăm <em class="italic font-normal text-[#1E4D35]">không gian</em> gần bạn
+                    </h2>
+                    <p class="font-body text-[15px] text-[#57534E]">
+                        Chọn chi nhánh thuận tiện nhất để xem thực đơn hiện có, số lượng phần còn lại hôm nay và đặt khung giờ nhận hàng.
+                    </p>
+                </div>
+
+                <p th:if="${#lists.isEmpty(branches)}"
+                   class="rounded-2xl border border-dashed border-stone-300 bg-white/60 p-10 text-center font-body text-[15px] text-[#57534E]">
+                    Hiện chưa có chi nhánh nào đang hoạt động. Vui lòng quay lại sau.
+                </p>
+
+                <!-- Clean 2-Column Horizontal Architectural Branch Cards -->
+                <div th:unless="${#lists.isEmpty(branches)}" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                    <th:block th:each="b, st : ${branches}">
+                        <!-- Open Branch -->
+                        <a th:if="${b.open}" th:href="@{/menu(branchId=${b.branchId})}"
+                           class="cursor-pointer group bg-white rounded-2xl overflow-hidden border border-stone-300/70 hover:border-[#1E4D35] shadow-[0_8px_30px_-15px_rgba(28,25,23,0.1)] hover:shadow-[0_18px_45px_-20px_rgba(30,77,53,0.22)] transition-all duration-300 flex flex-col">
+                            <div class="relative aspect-[16/9] overflow-hidden bg-stone-200">
+                                <img th:src="${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85'"
+                                     th:alt="${b.branchName}"
+                                     class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
+                                <div class="absolute inset-0 bg-gradient-to-t from-[#181512]/45 via-transparent to-transparent"></div>
+                                <span class="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/92 text-[#1E4D35] font-mono text-[11px] uppercase tracking-[0.12em]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#1E4D35]" aria-hidden="true"></span>
+                                    Đang nhận đơn
+                                </span>
+                            </div>
+
+                            <div class="p-6 sm:p-7 flex flex-col justify-between flex-1 gap-5">
+                                <div class="flex flex-col gap-2">
+                                    <h3 class="font-serif-editorial text-3xl font-semibold text-[#1C1917] group-hover:text-[#1E4D35] transition-colors"
+                                        th:text="${b.branchName}">Morning Leaf - Thủ Đức</h3>
+                                    <p class="font-body text-[14px] text-[#57534E] flex items-start gap-2">
+                                        <span class="material-symbols-outlined text-[18px] text-[#C46D3B] shrink-0 mt-0.5" aria-hidden="true">location_on</span>
+                                        <span th:text="${b.address}">45 Võ Văn Ngân, TP. Thủ Đức</span>
+                                    </p>
+                                    <p class="font-mono text-[13px] text-[#57534E] flex items-center gap-2">
+                                        <span class="material-symbols-outlined text-[18px] text-[#1E4D35] shrink-0" aria-hidden="true">schedule</span>
+                                        <span th:text="${b.hoursLabel}">06:30 – 14:00</span>
+                                    </p>
+                                </div>
+
+                                <div class="pt-4 border-t border-stone-200 flex items-center justify-between text-[#1E4D35] font-label text-[14px] font-medium">
+                                    <span>Xem thực đơn chi nhánh</span>
+                                    <span class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#F7F4EF] group-hover:bg-[#1E4D35] group-hover:text-[#F7F4EF] transition-colors">
+                                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current group-hover:translate-x-0.5 transition-transform" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                            <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                                        </svg>
+                                    </span>
+                                </div>
+                            </div>
+                        </a>
+
+                        <!-- Temporarily Closed Branch -->
+                        <div th:unless="${b.open}"
+                             class="bg-white/60 rounded-2xl overflow-hidden border border-stone-300/60 flex flex-col opacity-75">
+                            <div class="relative aspect-[16/9] overflow-hidden bg-stone-200">
+                                <img th:src="${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85'"
+                                     th:alt="${b.branchName}"
+                                     class="w-full h-full object-cover grayscale">
+                                <span class="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-[#BA1A1A]/90 text-white font-mono text-[11px] uppercase tracking-[0.12em]">
+                                    Tạm đóng cửa
+                                </span>
+                            </div>
+                            <div class="p-6 sm:p-7 flex flex-col justify-between flex-1 gap-4">
+                                <div class="flex flex-col gap-2">
+                                    <h3 class="font-serif-editorial text-3xl font-semibold text-[#1C1917]" th:text="${b.branchName}">Chi nhánh</h3>
+                                    <p class="font-body text-[14px] text-[#57534E]" th:text="${b.address}">Địa chỉ</p>
+                                    <p class="font-mono text-[13px] text-[#57534E]" th:text="${b.hoursLabel}">06:30 – 14:00</p>
+                                </div>
+                                <div class="pt-4 border-t border-stone-200 text-[#57534E] font-label text-[13px]">
+                                    Hiện tạm ngừng tiếp nhận đơn mới
+                                </div>
+                            </div>
+                        </div>
+                    </th:block>
+                </div>
+            </div>
+        </section>
+
+        <!-- ================= 7. RECURRING MORNING SCHEDULE BANNER (CONCIERGE CARD + LIVE MOCKUP) ================= -->
+        <section aria-label="Đặt lịch định kỳ buổi sáng" class="reveal-section bg-[#F7F4EF] pb-20 md:pb-28">
+            <div class="max-w-7xl mx-auto px-5 sm:px-8">
+                <div class="relative overflow-hidden rounded-3xl bg-[#181512] editorial-grain text-[#F7F4EF] border border-white/10 p-8 sm:p-12 lg:p-16 grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-center shadow-2xl">
+                    <!-- Subtle ambient glow -->
+                    <div class="pointer-events-none absolute -top-24 -right-24 w-80 h-80 rounded-full bg-[#1E4D35]/35 blur-3xl" aria-hidden="true"></div>
+                    <div class="pointer-events-none absolute -bottom-24 -left-24 w-72 h-72 rounded-full bg-[#C46D3B]/20 blur-3xl" aria-hidden="true"></div>
+
+                    <!-- Left: Concierge Copy + CTAs -->
+                    <div class="relative z-10 lg:col-span-7 flex flex-col gap-5">
+                        <span class="inline-flex items-center gap-2 w-fit font-mono text-[11px] uppercase tracking-[0.2em] text-[#C46D3B]">
+                            <span class="w-5 h-px bg-[#C46D3B]"></span>
+                            Dịch vụ đặt lịch thành viên
+                        </span>
+                        <h2 class="font-serif-editorial text-4xl sm:text-5xl font-medium leading-[1.1] text-[#F7F4EF] text-balance">
+                            Thiết lập lịch đặt định kỳ cho <em class="italic font-normal text-[#E3F0AF]">mỗi sáng thảnh thơi</em>
+                        </h2>
+                        <p class="font-body text-[15px] sm:text-[16px] text-stone-300/85 leading-relaxed max-w-xl">
+                            Chọn sẵn thức uống và bữa sáng quen thuộc theo các ngày trong tuần. Hệ thống tự động tạo đơn và chuẩn bị đúng khung giờ hẹn — bạn chỉ việc ghé lấy và tận hưởng.
+                        </p>
+                        <div class="flex flex-wrap items-center gap-3 pt-2">
+                            <a th:href="@{/recurring}"
+                               class="cursor-pointer inline-flex items-center gap-2 px-7 py-3.5 rounded-full bg-[#E3F0AF] text-[#171E00] hover:bg-[#F7F4EF] font-label text-[14px] font-semibold transition-all duration-200 active:scale-[0.98]">
+                                <span>Đặt lịch định kỳ</span>
+                                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                                    <path d="M5 12h14"/><path d="m12 5 7 7-7 7"/>
+                                </svg>
+                            </a>
+                            <a th:href="@{/vouchers}"
+                               class="cursor-pointer inline-flex items-center gap-2 px-6 py-3.5 rounded-full border border-white/20 text-[#F7F4EF] hover:border-[#C46D3B] hover:text-[#E3F0AF] font-label text-[14px] font-medium transition-colors duration-200">
+                                <span>Ưu đãi &amp; Voucher</span>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Right: Mini Visual UI Preview of a Weekly Morning Schedule -->
+                    <div class="relative z-10 lg:col-span-5">
+                        <div class="rounded-2xl bg-[#221E1A]/90 backdrop-blur-md border border-white/12 p-5 sm:p-6 shadow-xl flex flex-col gap-5">
+                            <div class="flex items-center justify-between border-b border-white/10 pb-4">
+                                <div>
+                                    <p class="font-mono text-[10px] uppercase tracking-[0.18em] text-stone-400">Lịch buổi sáng của bạn</p>
+                                    <p class="font-serif-editorial text-2xl text-[#F7F4EF] mt-0.5">Thứ 2 – Thứ 6</p>
+                                </div>
+                                <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1E4D35]/60 border border-[#5DB996]/30 text-[#E3F0AF] font-mono text-[11px]">
+                                    <span class="w-1.5 h-1.5 rounded-full bg-[#E3F0AF]"></span>
+                                    Đang kích hoạt
+                                </span>
+                            </div>
+
+                            <!-- Day pills -->
+                            <div class="grid grid-cols-7 gap-1.5 text-center font-mono text-[11px]">
+                                <span class="py-1.5 rounded-lg bg-[#1E4D35] text-[#F7F4EF] font-semibold">T2</span>
+                                <span class="py-1.5 rounded-lg bg-[#1E4D35] text-[#F7F4EF] font-semibold">T3</span>
+                                <span class="py-1.5 rounded-lg bg-[#1E4D35] text-[#F7F4EF] font-semibold">T4</span>
+                                <span class="py-1.5 rounded-lg bg-[#1E4D35] text-[#F7F4EF] font-semibold">T5</span>
+                                <span class="py-1.5 rounded-lg bg-[#1E4D35] text-[#F7F4EF] font-semibold">T6</span>
+                                <span class="py-1.5 rounded-lg bg-white/5 text-stone-500">T7</span>
+                                <span class="py-1.5 rounded-lg bg-white/5 text-stone-500">CN</span>
+                            </div>
+
+                            <!-- Mockup Order Row -->
+                            <div class="rounded-xl bg-white/[0.04] border border-white/10 p-4 flex flex-col gap-3">
+                                <div class="flex items-center justify-between text-[12px] font-mono">
+                                    <span class="text-[#C46D3B] font-semibold">07:45 · Nhận tại quầy</span>
+                                    <span class="text-stone-400">Tự động chuẩn bị</span>
+                                </div>
+                                <div class="flex items-center justify-between gap-3">
+                                    <div>
+                                        <p class="font-title text-[14px] font-medium text-[#F7F4EF]">Cà phê Sữa Đá + Bánh mì nướng bơ</p>
+                                        <p class="font-body text-[12px] text-stone-400 mt-0.5">Ít đường • Làm nóng bánh trước 5 phút</p>
+                                    </div>
+                                    <span class="font-mono text-[13px] font-semibold text-[#E3F0AF] shrink-0">−5%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 8. Refined Editorial Dark Footer -->
+    <div th:replace="~{fragments/footer :: footer}"></div>
+</div>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            // 1. Subtle reveal on scroll
+            var sections = document.querySelectorAll('.reveal-section');
+            if ('IntersectionObserver' in window && sections.length > 0) {
+                var io = new IntersectionObserver(function (entries) {
+                    entries.forEach(function (entry) {
+                        if (entry.isIntersecting) {
+                            entry.target.classList.add('is-visible');
+                            io.unobserve(entry.target);
+                        }
+                    });
+                }, { threshold: 0.08 });
+                sections.forEach(function (s) { io.observe(s); });
+            } else {
+                sections.forEach(function (s) { s.classList.add('is-visible'); });
+            }
+
+            // 2. Interactive Category Filter Pills on Featured Menu
+            var pills = document.querySelectorAll('.menu-filter-pill');
+            var cards = document.querySelectorAll('#featured-menu-grid .featured-card');
+            var emptyNotice = document.getElementById('featured-empty-filter');
+            if (pills.length > 0 && cards.length > 0) {
+                pills.forEach(function (pill) {
+                    pill.addEventListener('click', function () {
+                        var filter = pill.dataset.filter;
+                        pills.forEach(function (p) {
+                            var active = (p === pill);
+                            p.className = 'menu-filter-pill cursor-pointer px-4 py-2 rounded-full text-[13px] font-label font-medium transition-all duration-200 ' +
+                                (active
+                                    ? 'bg-[#1E4D35] text-[#F7F4EF]'
+                                    : 'bg-white/80 text-[#57534E] border border-stone-300/70 hover:border-[#1E4D35] hover:text-[#1C1917]');
+                        });
+
+                        var visible = 0;
+                        cards.forEach(function (card) {
+                            var isCombo = card.dataset.combo === 'true';
+                            var cat = (card.dataset.category || '') + ' ' + (card.dataset.name || '');
+                            var match = false;
+                            if (filter === 'all') match = true;
+                            else if (filter === 'combo') match = isCombo;
+                            else if (filter === 'coffee') match = !isCombo && /coffee|cà phê|cafe|latte|espresso|americano|cappuccino|cold brew|bạc xỉu/.test(cat);
+                            else if (filter === 'tea') match = !isCombo && /tea|trà|matcha|oolong|sen/.test(cat);
+                            else if (filter === 'breakfast') match = !isCombo && /bread|toast|pastry|bánh|croissant|sandwich|food|breakfast|sáng|bữa/.test(cat);
+
+                            card.style.display = match ? '' : 'none';
+                            if (match) visible++;
+                        });
+
+                        if (emptyNotice) {
+                            emptyNotice.classList.toggle('hidden', visible > 0);
+                        }
+                    });
+                });
+            }
+        })();
+    </script>
+</th:block>
 </body>
-
 </html>

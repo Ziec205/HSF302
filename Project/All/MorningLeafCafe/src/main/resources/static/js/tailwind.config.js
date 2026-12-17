@@ -15,9 +15,13 @@ tailwind.config = {
             borderRadius: {'sm': '6px', 'DEFAULT': '12px', 'md': '16px', 'lg': '20px', 'xl': '24px', 'full': '9999px'},
             spacing: {'gutter-xs': '4px', 'gutter-sm': '8px', 'gutter-md': '16px', 'gutter-lg': '24px', 'gutter-xl': '32px', 'section': '48px', 'page-margin': '24px'},
             fontFamily: {
-                'display': ['"Alata"', 'sans-serif'], 'headline': ['"Alata"', 'sans-serif'],
-                'title': ['"Instrument Sans"', 'sans-serif'], 'body': ['"Instrument Sans"', 'sans-serif'],
-                'label': ['"Instrument Sans"', 'sans-serif'], 'mono': ['"Spline Sans Mono"', 'monospace']
+                'serif-editorial': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'display': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'headline': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'title': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'body': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'label': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                'mono': ['"Be Vietnam Pro"', 'system-ui', 'sans-serif']
             },
             fontSize: {
                 'display-lg': ['48px', {lineHeight: '56px', letterSpacing: '-0.5px', fontWeight: '400'}],

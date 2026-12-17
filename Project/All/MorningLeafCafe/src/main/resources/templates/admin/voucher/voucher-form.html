@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title th:text="${form.voucherId == null} ? 'Quản trị – Tạo voucher' : 'Quản trị – Chỉnh sửa voucher'">Quản trị – Voucher</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header>
+        <a th:href="@{/admin/vouchers}" class="back-link">
+            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span> Quay lại danh sách voucher
+        </a>
+        <h1 class="page-title" th:text="${form.voucherId == null} ? 'Tạo voucher mới' : 'Chỉnh sửa voucher ' + ${form.code}">Tạo voucher mới</h1>
+        <p class="page-subtitle">Voucher công khai cần có ngày bắt đầu và ngày kết thúc. Voucher cá nhân cần số ngày hiệu lực sau khi phát hành.</p>
+    </header>
+
+    <p class="alert alert-error" role="alert" th:if="${error}" th:text="${error}">Lỗi</p>
+
+    <form th:action="@{/admin/vouchers/save}" th:object="${form}" method="post" novalidate
+          class="card card-body max-w-3xl flex flex-col gap-gutter-lg">
+        <input type="hidden" th:field="*{voucherId}">
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="code" class="form-label">Mã voucher</label>
+                <input id="code" type="text" th:field="*{code}" class="form-input font-mono uppercase" maxlength="50" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('code')}" th:errors="*{code}" class="field-error">Vui lòng nhập mã voucher</span>
+            </div>
+            <div>
+                <label for="voucherName" class="form-label">Tên voucher</label>
+                <input id="voucherName" type="text" th:field="*{voucherName}" class="form-input" maxlength="100" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('voucherName')}" th:errors="*{voucherName}" class="field-error">Vui lòng nhập tên voucher</span>
+            </div>
+        </div>
+
+        <div>
+            <label for="description" class="form-label">Mô tả</label>
+            <textarea id="description" th:field="*{description}" class="form-textarea" rows="2" maxlength="500" th:errorclass="is-invalid"></textarea>
+            <span th:if="${#fields.hasErrors('description')}" th:errors="*{description}" class="field-error"></span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md">
+            <div>
+                <label for="voucherType" class="form-label">Loại voucher</label>
+                <select id="voucherType" th:field="*{voucherType}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="t : ${types}" th:value="${t}"
+                            th:text="${t.name() == 'PUBLIC'} ? 'Công khai – ai cũng có thể nhập mã' : 'Cá nhân – phát cho khách hàng được chọn'">Công khai</option>
+                </select>
+                <span th:if="${#fields.hasErrors('voucherType')}" th:errors="*{voucherType}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="purpose" class="form-label">Mục đích</label>
+                <select id="purpose" th:field="*{purpose}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="p : ${purposes}" th:value="${p}" th:switch="${p.name()}">
+                        <th:block th:case="'GENERAL'">Khuyến mãi chung</th:block>
+                        <th:block th:case="'PRE_ORDER'">Cảm ơn đặt trước (tự động)</th:block>
+                        <th:block th:case="'LATE_COMPENSATION'">Bồi thường đơn trễ (tự động)</th:block>
+                        <th:block th:case="*">Bồi thường cửa hàng hủy đơn (tự động)</th:block>
+                    </option>
+                </select>
+                <span class="form-hint">Các mục đích tự động sẽ được hệ thống tự phát bằng voucher cá nhân đang hoạt động tương ứng.</span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="discountType" class="form-label">Loại giảm giá</label>
+                <select id="discountType" th:field="*{discountType}" class="form-select" th:errorclass="is-invalid">
+                    <option th:each="d : ${discountTypes}" th:value="${d}"
+                            th:text="${d.name() == 'PERCENT' ? 'Phần trăm (%)' : (d.name() == 'BUY_X_GET_Y' ? 'Mua XA tặng YB' : 'Số tiền cố định (₫)')}">Phần trăm</option>
+                </select>
+            </div>
+            <div id="discount-value-wrap">
+                <label for="discountValue" class="form-label">Giá trị giảm</label>
+                <input id="discountValue" type="text" inputmode="numeric" name="discountValue" data-vnd-input
+                       th:value="*{discountValue != null ? @fmt.number(discountValue) : ''}"
+                       class="form-input font-mono" th:classappend="${#fields.hasErrors('discountValue')} ? ' is-invalid'">
+                <span th:if="${#fields.hasErrors('discountValue')}" th:errors="*{discountValue}" class="field-error"></span>
+            </div>
+            <div id="max-discount-wrap">
+                <label for="maxDiscount" class="form-label">Giảm tối đa (₫, tùy chọn)</label>
+                <input id="maxDiscount" type="text" inputmode="numeric" name="maxDiscount" data-vnd-input
+                       th:value="*{maxDiscount != null ? @fmt.number(maxDiscount) : ''}"
+                       class="form-input font-mono" th:classappend="${#fields.hasErrors('maxDiscount')} ? ' is-invalid'">
+                <span th:if="${#fields.hasErrors('maxDiscount')}" th:errors="*{maxDiscount}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div id="buy-x-get-y-fields"
+             th:style="${form.discountType != null and form.discountType.name() == 'BUY_X_GET_Y'} ? '' : 'display:none'"
+             class="grid grid-cols-2 gap-gutter-md p-4 rounded-xl bg-surface-container-low border border-outline-variant/40">
+            <div>
+                <label for="buyDishId" class="form-label">Món cần mua (A)</label>
+                <select id="buyDishId" th:field="*{buyDishId}" class="form-select">
+                    <option value="">-- Chọn món cần mua --</option>
+                    <option th:each="dish : ${dishes}" th:value="${dish.dishId}"
+                            th:text="${dish.dishName + ' (' + @fmt.vnd(dish.price) + ')'}">Latte</option>
+                </select>
+            </div>
+            <div>
+                <label for="buyQuantity" class="form-label">Số lượng cần mua (X)</label>
+                <input id="buyQuantity" type="number" min="1" th:field="*{buyQuantity}" class="form-input font-mono" placeholder="VD: 2" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('buyQuantity')}" th:errors="*{buyQuantity}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="giftDishId" class="form-label">Món được tặng (B)</label>
+                <select id="giftDishId" th:field="*{giftDishId}" class="form-select">
+                    <option value="">-- Chọn món được tặng --</option>
+                    <option th:each="dish : ${dishes}" th:value="${dish.dishId}"
+                            th:text="${dish.dishName + ' (' + @fmt.vnd(dish.price) + ')'}">Butter Croissant</option>
+                </select>
+            </div>
+            <div>
+                <label for="giftQuantity" class="form-label">Số lượng được tặng (Y)</label>
+                <input id="giftQuantity" type="number" min="1" th:field="*{giftQuantity}" class="form-input font-mono" placeholder="VD: 1" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('giftQuantity')}" th:errors="*{giftQuantity}" class="field-error"></span>
+            </div>
+            <p class="col-span-2 text-label-sm text-on-surface-variant m-0">
+                Giá trị giảm sẽ tự động tính bằng đơn giá món tặng × số lượng tặng. Khi khách thanh toán, món tặng kèm sẽ hiện trong đơn và được trừ tiền tương ứng.
+            </p>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="minOrderAmount" class="form-label">Đơn tối thiểu (₫)</label>
+                <input id="minOrderAmount" type="text" inputmode="numeric" name="minOrderAmount" data-vnd-input
+                       th:value="*{minOrderAmount != null ? @fmt.number(minOrderAmount) : '0'}"
+                       class="form-input font-mono" th:classappend="${#fields.hasErrors('minOrderAmount')} ? ' is-invalid'">
+                <span th:if="${#fields.hasErrors('minOrderAmount')}" th:errors="*{minOrderAmount}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="usageLimit" class="form-label">Tổng lượt sử dụng (tùy chọn)</label>
+                <input id="usageLimit" type="number" min="1" th:field="*{usageLimit}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('usageLimit')}" th:errors="*{usageLimit}" class="field-error"></span>
+            </div>
+            <div>
+                <label for="perCustomerLimit" class="form-label">Lượt dùng mỗi khách</label>
+                <input id="perCustomerLimit" type="number" min="1" th:field="*{perCustomerLimit}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('perCustomerLimit')}" th:errors="*{perCustomerLimit}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-gutter-md">
+            <div>
+                <label for="startAt" class="form-label">Bắt đầu (Công khai)</label>
+                <input id="startAt" type="datetime-local" th:field="*{startAt}" class="form-input" th:errorclass="is-invalid">
+            </div>
+            <div>
+                <label for="endAt" class="form-label">Kết thúc (Công khai)</label>
+                <input id="endAt" type="datetime-local" th:field="*{endAt}" class="form-input" th:errorclass="is-invalid">
+            </div>
+            <div>
+                <label for="validDays" class="form-label">Số ngày hiệu lực (Cá nhân)</label>
+                <input id="validDays" type="number" min="1" th:field="*{validDays}" class="form-input" th:errorclass="is-invalid">
+                <span th:if="${#fields.hasErrors('validDays')}" th:errors="*{validDays}" class="field-error"></span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-gutter-md items-end">
+            <div>
+                <label for="branchId" class="form-label">Chi nhánh</label>
+                <select id="branchId" th:field="*{branchId}" class="form-select">
+                    <option value="">Tất cả chi nhánh</option>
+                    <option th:each="b : ${branches}" th:value="${b.branchId}" th:text="${b.branchName}">Morning Leaf Cafe - Quận 1</option>
+                </select>
+            </div>
+            <label class="inline-flex items-center gap-2">
+                <input type="checkbox" th:field="*{active}">
+                <span>Đang hoạt động (khách hàng có thể sử dụng)</span>
+            </label>
+        </div>
+
+        <div class="form-actions">
+            <a th:href="@{/admin/vouchers}" class="btn btn-secondary">Hủy</a>
+            <button type="submit" class="btn btn-primary" th:text="${form.voucherId == null} ? 'Tạo voucher' : 'Lưu thay đổi'">Lưu</button>
+        </div>
+    </form>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            var inputs = document.querySelectorAll('input[data-vnd-input]');
+            function formatDigits(val) {
+                var digits = val.replace(/\D/g, '');
+                if (!digits) return '';
+                return Number(digits).toLocaleString('de-DE');
+            }
+            inputs.forEach(function (input) {
+                input.addEventListener('input', function () {
+                    input.value = formatDigits(input.value);
+                });
+            });
+            var discountTypeSel = document.getElementById('discountType');
+            var discountValWrap = document.getElementById('discount-value-wrap');
+            var maxDiscountWrap = document.getElementById('max-discount-wrap');
+            var bxgyBox = document.getElementById('buy-x-get-y-fields');
+            var discountValInput = document.getElementById('discountValue');
+
+            function syncDiscountType() {
+                if (!discountTypeSel) return;
+                var isBxgy = discountTypeSel.value === 'BUY_X_GET_Y';
+                var isPercent = discountTypeSel.value === 'PERCENT';
+                if (bxgyBox) bxgyBox.style.display = isBxgy ? '' : 'none';
+                if (discountValWrap) discountValWrap.style.display = isBxgy ? 'none' : '';
+                if (maxDiscountWrap) maxDiscountWrap.style.display = isPercent ? '' : 'none';
+            }
+            if (discountTypeSel) {
+                discountTypeSel.addEventListener('change', syncDiscountType);
+                syncDiscountType();
+            }
+
+            var form = document.querySelector('form');
+            if (form) {
+                form.addEventListener('submit', function () {
+                    inputs.forEach(function (input) {
+                        input.value = input.value.replace(/\./g, '').trim();
+                    });
+                    var isBxgy = discountTypeSel && discountTypeSel.value === 'BUY_X_GET_Y';
+                    if (isBxgy && discountValInput) {
+                        discountValInput.value = '';
+                    } else if (!isBxgy) {
+                        ['buyDishId', 'buyQuantity', 'giftDishId', 'giftQuantity'].forEach(function (id) {
+                            var el = document.getElementById(id);
+                            if (el) el.value = '';
+                        });
+                    }
+                });
+            }
+        })();
+    </script>
+</th:block>
+</body>
+</html>

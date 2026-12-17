@@ -1,8 +1,8 @@
 package com.morningleaf.mvc.service.impl.menu;
 
-import com.morningleaf.mvc.dto.menu.DishDTO;
+import com.morningleaf.mvc.dto.menu.request.DishDTO;
 import com.morningleaf.mvc.entity.menu.Dish;
-import com.morningleaf.mvc.dto.menu.DishMediaDTO;
+import com.morningleaf.mvc.dto.menu.request.DishMediaDTO;
 import com.morningleaf.mvc.entity.menu.MediaType;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.menu.DishMediaService;
@@ -35,11 +35,11 @@ public class DishEditorServiceImpl implements DishEditorService {
         List<Integer> removed = deleted;
         if (order.size() != ids.size() || !new HashSet<>(order).equals(new HashSet<>(ids))
                 || !new HashSet<>(ids).containsAll(deleted)) {
-            throw new BusinessException("The media list changed. Please reload and try again.");
+            throw new BusinessException("Danh sách ảnh/video đã thay đổi. Vui lòng tải lại trang.");
         }
         if (thumbnailId != null && (deleted.contains(thumbnailId) || current.stream().noneMatch(
                 item -> item.getMediaId().equals(thumbnailId) && item.getMediaType() == MediaType.IMAGE))) {
-            throw new BusinessException("Choose an available image as the main image.");
+            throw new BusinessException("Vui lòng chọn một ảnh có sẵn làm ảnh chính.");
         }
         Dish dish = dishes.save(form);
         for (Integer id : deleted) media.delete(id);

@@ -1,0 +1,563 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Quản trị – Tài khoản</title>
+    <link rel="stylesheet" th:href="@{/css/admin-tables.css}">
+</head>
+<body>
+<section layout:fragment="content" id="accounts-page" class="flex flex-col gap-gutter-lg"
+         th:attr="data-base-url=@{/admin/accounts/}">
+
+    <!-- Header -->
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div class="flex flex-col gap-1">
+            <div class="inline-flex items-center gap-2 text-label-md text-primary font-label">
+                <span class="inline-block w-2 h-2 rounded-full bg-forest-green"></span>
+                <span>Nhân sự &amp; Người dùng</span>
+            </div>
+            <h1 class="page-title">Quản lý tài khoản</h1>
+            <p class="page-subtitle">Lọc theo vai trò, tìm kiếm người dùng, khóa/mở khóa quyền truy cập và điều chuyển nhân viên giữa các chi nhánh.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:href="@{/admin/branches}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">storefront</span> Chi nhánh
+            </a>
+            <a th:href="@{/admin/accounts/new}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">person_add</span> Tạo quản lý mới
+            </a>
+        </div>
+    </header>
+
+    <!-- 4 Summary KPI Cards -->
+    <section aria-label="Thống kê tài khoản" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-gutter-md">
+        <article class="card p-4 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5">
+                <span class="stat-label">Tổng hiển thị</span>
+                <span class="stat-value text-on-surface" th:text="${totalCount}">0</span>
+                <span class="text-label-sm text-on-surface-variant"
+                      th:text="${selectedRole != null} ? 'Đang lọc theo vai trò' : 'Tất cả vai trò'">Tất cả vai trò</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-surface-container-low text-primary shrink-0">
+                <span class="material-symbols-outlined" aria-hidden="true">groups</span>
+            </span>
+        </article>
+
+        <article class="card p-4 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5">
+                <span class="stat-label">Đang hoạt động</span>
+                <span class="stat-value text-primary" th:text="${activeCount}">0</span>
+                <span class="text-label-sm text-on-surface-variant">Có thể đăng nhập</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-primary-container text-primary shrink-0">
+                <span class="material-symbols-outlined" aria-hidden="true">verified_user</span>
+            </span>
+        </article>
+
+        <article class="card p-4 flex items-center justify-between gap-3"
+                 th:classappend="${lockedCount > 0} ? 'border-red-200 bg-red-50/30' : ''">
+            <div class="flex flex-col gap-0.5">
+                <span class="stat-label">Đang bị khóa</span>
+                <span class="stat-value text-error" th:text="${lockedCount}">0</span>
+                <span class="text-label-sm text-on-surface-variant">Tạm ngừng truy cập</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-error-container text-error shrink-0">
+                <span class="material-symbols-outlined" aria-hidden="true">lock_person</span>
+            </span>
+        </article>
+
+        <article class="card p-4 flex items-center justify-between gap-3">
+            <div class="flex flex-col gap-0.5">
+                <span class="stat-label">Quản lý &amp; Nhân viên</span>
+                <span class="stat-value text-on-surface" th:text="${staffMgrCount}">0</span>
+                <span class="text-label-sm text-on-surface-variant">Đội ngũ vận hành chi nhánh</span>
+            </div>
+            <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-lime-yellow text-on-secondary-container shrink-0">
+                <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+            </span>
+        </article>
+    </section>
+
+    <!-- Filter & Search Card -->
+    <section class="card p-4 flex flex-col gap-3">
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            <!-- Role filter pills -->
+            <nav aria-label="Lọc theo vai trò" class="flex flex-wrap items-center gap-1.5">
+                <a th:href="@{/admin/accounts(q=${q})}"
+                   th:attr="aria-current=${selectedRole == null ? 'page' : null}"
+                   class="px-3.5 py-1.5 rounded-full text-label-md font-label transition-colors border"
+                   th:classappend="${selectedRole == null} ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-sage-mint hover:text-primary'">
+                    Tất cả
+                </a>
+                <a th:each="r : ${roles}"
+                   th:href="@{/admin/accounts(role=${r}, q=${q})}"
+                   th:attr="aria-current=${selectedRole == r ? 'page' : null}"
+                   class="px-3.5 py-1.5 rounded-full text-label-md font-label transition-colors border"
+                   th:classappend="${selectedRole == r} ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface-variant border-outline-variant hover:border-sage-mint hover:text-primary'"
+                   th:text="${r.name() == 'ADMIN' ? 'Quản trị viên' : (r.name() == 'MANAGER' ? 'Quản lý' : (r.name() == 'STAFF' ? 'Nhân viên' : 'Khách hàng'))}">
+                    Quản trị viên
+                </a>
+            </nav>
+
+            <!-- Search + Quick branch & status filters -->
+            <div class="flex flex-wrap items-center gap-2">
+                <select id="branch-quick-filter" aria-label="Lọc nhanh theo chi nhánh"
+                        class="rounded-full border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none">
+                    <option value="ALL">Tất cả nhóm / chi nhánh</option>
+                </select>
+
+                <select id="status-quick-filter" aria-label="Lọc nhanh trạng thái"
+                        class="rounded-full border border-outline-variant bg-surface px-3.5 py-2 text-body-md text-on-surface focus:border-primary focus:outline-none">
+                    <option value="ALL">Mọi trạng thái</option>
+                    <option value="ACTIVE">Đang hoạt động</option>
+                    <option value="LOCKED">Đang bị khóa</option>
+                </select>
+
+                <form th:action="@{/admin/accounts}" method="get" class="flex items-center gap-2">
+                    <input type="hidden" name="role" th:if="${selectedRole != null}" th:value="${selectedRole}">
+                    <div class="search-box w-72 sm:w-80">
+                        <span class="material-symbols-outlined" aria-hidden="true">search</span>
+                        <input type="search" name="q" th:value="${q}" placeholder="Tìm tên, username, email, SĐT…"
+                               aria-label="Tìm kiếm tài khoản" class="form-input">
+                    </div>
+                    <button type="submit" class="btn btn-secondary btn-sm">Tìm</button>
+                    <a th:if="${selectedRole != null or (q != null and !#strings.isEmpty(q))}"
+                       th:href="@{/admin/accounts}" class="btn btn-sm border border-outline-variant text-on-surface-variant hover:text-primary">
+                        Đặt lại
+                    </a>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <!-- Accounts Table -->
+    <section class="card overflow-hidden">
+        <div class="card-header">
+            <div>
+                <h2 class="card-title">Danh sách người dùng</h2>
+                <p class="page-subtitle">
+                    Hiển thị <strong id="visible-account-count" class="text-on-surface" th:text="${totalCount}">0</strong> tài khoản
+                    <span th:if="${q != null and !#strings.isEmpty(q)}" th:text="'cho từ khóa &quot;' + ${q} + '&quot;'"></span>
+                </p>
+            </div>
+            <span class="stat-label" th:text="${#lists.size(branches)} + ' chi nhánh đang hoạt động'">2 chi nhánh đang hoạt động</span>
+        </div>
+
+        <div class="overflow-x-auto" role="region" aria-label="Bảng danh sách tài khoản" tabindex="0">
+            <table class="data-table w-full">
+                <thead>
+                <tr>
+                    <th scope="col" class="w-12 text-center">#</th>
+                    <th scope="col">Tài khoản</th>
+                    <th scope="col">Vai trò</th>
+                    <th scope="col">Chi nhánh &amp; Quản lý</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col">Ngày tạo</th>
+                    <th scope="col" class="text-right">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody id="accounts-table-body">
+                <tr th:if="${#lists.isEmpty(accounts)}">
+                    <td colspan="7" class="table-empty py-12">
+                        <div class="flex flex-col items-center gap-2 text-center">
+                            <span class="material-symbols-outlined text-[40px] text-outline" aria-hidden="true">person_search</span>
+                            <p class="font-title text-title-md text-on-surface">Không tìm thấy tài khoản phù hợp</p>
+                            <p class="page-subtitle">Thử thay đổi bộ lọc vai trò hoặc từ khóa tìm kiếm khác.</p>
+                        </div>
+                    </td>
+                </tr>
+                <tr th:each="a, row : ${accounts}"
+                    th:attr="data-status=${a.locked ? 'LOCKED' : 'ACTIVE'},
+                             data-group-type=${a.role.name() == 'ADMIN' ? 'ADMIN' : (a.branch != null ? 'BRANCH' : (a.role.name() == 'CUSTOMER' ? 'CUSTOMER' : 'UNASSIGNED'))},
+                             data-group-key=${a.role.name() == 'ADMIN' ? '0_ADMIN' : (a.branch != null ? '1_' + a.branch.branchName : (a.role.name() == 'CUSTOMER' ? '3_CUSTOMER' : '2_UNASSIGNED'))},
+                             data-group-label=${a.role.name() == 'ADMIN' ? 'Toàn hệ thống (Quản trị viên)' : (a.branch != null ? a.branch.branchName : (a.role.name() == 'CUSTOMER' ? 'Khách hàng' : 'Nhân sự chưa phân chi nhánh'))},
+                             data-branch-status=${a.branch != null ? a.branch.status.name() : ''},
+                             data-role-rank=${a.role.name() == 'ADMIN' ? 0 : (a.role.name() == 'MANAGER' ? 1 : (a.role.name() == 'STAFF' ? 2 : 3))},
+                             data-name=${a.fullName}"
+                    class="account-row hover:bg-surface-container-low/60 transition-colors">
+                    <!-- Row Number -->
+                    <td class="row-index text-center font-mono text-label-md text-on-surface-variant" th:text="${row.count}">1</td>
+
+                    <!-- Account Identity (Avatar + Name + Username + Contact) -->
+                    <td>
+                        <div class="flex items-center gap-3 min-w-[240px]">
+                            <span class="inline-flex items-center justify-center w-10 h-10 rounded-full font-title text-title-md shrink-0"
+                                  th:classappend="${a.role.name() == 'ADMIN'} ? 'bg-primary text-on-primary' : (${a.role.name() == 'MANAGER'} ? 'bg-lime-yellow text-on-secondary-container' : (${a.role.name() == 'STAFF'} ? 'bg-primary-container text-primary' : 'bg-surface-container text-on-surface-variant'))"
+                                  th:text="${#strings.isEmpty(a.fullName) ? '?' : #strings.toUpperCase(#strings.substring(a.fullName, 0, 1))}">L</span>
+                            <div class="flex flex-col min-w-0">
+                                <div class="flex items-center gap-2 flex-wrap">
+                                    <span class="cell-strong truncate" th:text="${a.fullName}">Linh Tran</span>
+                                    <span class="font-mono text-label-sm px-1.5 py-0.5 rounded bg-surface-container text-on-surface-variant"
+                                          th:text="'@' + ${a.username}">@linh.admin</span>
+                                </div>
+                                <div class="flex items-center gap-2 text-label-sm text-on-surface-variant mt-0.5 flex-wrap">
+                                    <span th:if="${a.email != null and !#strings.isEmpty(a.email)}" class="truncate max-w-[220px]" th:text="${a.email}">email@morningleaf.vn</span>
+                                    <span th:if="${a.phone != null and !#strings.isEmpty(a.phone)}" class="text-outline">•</span>
+                                    <span th:if="${a.phone != null and !#strings.isEmpty(a.phone)}" class="font-mono" th:text="${a.phone}">0911111111</span>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+
+                    <!-- Role Badge -->
+                    <td th:switch="${a.role.name()}" class="whitespace-nowrap">
+                        <span th:case="'ADMIN'" class="badge badge-primary">Quản trị viên</span>
+                        <span th:case="'MANAGER'" class="badge badge-lime">Quản lý</span>
+                        <span th:case="'STAFF'" class="badge badge-neutral">Nhân viên</span>
+                        <span th:case="*" class="badge badge-outline">Khách hàng</span>
+                    </td>
+
+                    <!-- Branch & Manager combined -->
+                    <td>
+                        <div class="flex flex-col gap-0.5 min-w-[170px]">
+                            <div class="flex items-center gap-1.5">
+                                <span th:if="${a.branch != null}" class="material-symbols-outlined text-[16px] text-primary" aria-hidden="true">storefront</span>
+                                <span th:classappend="${a.branch == null} ? 'text-on-surface-variant' : 'text-on-surface font-medium'"
+                                      th:text="${a.branch != null} ? ${a.branch.branchName} : (${a.role.name() == 'ADMIN'} ? 'Toàn hệ thống' : '—')">Morning Leaf - Quận 1</span>
+                            </div>
+                            <span th:if="${a.manager != null}" class="text-label-sm text-on-surface-variant"
+                                  th:text="'QL: ' + ${a.manager.fullName}">QL: Trần Thị Ly</span>
+                        </div>
+                    </td>
+
+                    <!-- Status + No-show flag if applicable -->
+                    <td class="whitespace-nowrap">
+                        <div class="flex flex-col items-start gap-1">
+                            <span th:if="${!a.locked}" class="badge badge-success inline-flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-forest-green"></span> Hoạt động
+                            </span>
+                            <span th:if="${a.locked}" class="badge badge-danger inline-flex items-center gap-1">
+                                <span class="w-1.5 h-1.5 rounded-full bg-error"></span> Đã khóa
+                            </span>
+                            <span th:if="${a.role.name() == 'CUSTOMER' and a.noShowCount >= 2}"
+                                  class="text-label-sm text-error font-medium"
+                                  th:text="${a.noShowCount} + ' lần không nhận đơn'">2 lần không nhận đơn</span>
+                        </div>
+                    </td>
+
+                    <!-- Created Date -->
+                    <td class="font-mono text-label-md text-on-surface-variant whitespace-nowrap"
+                        th:text="${#temporals.format(a.createdAt, 'dd/MM/yyyy')}">12/04/2025</td>
+
+                    <!-- Actions -->
+                    <td class="text-right whitespace-nowrap"
+                        th:with="isSelf=${currentUsername != null and currentUsername == a.username},
+                                 isWalkIn=${a.username == 'walkin_guest'}">
+                        <div class="inline-flex items-center justify-end gap-1.5">
+                            <!-- Transfer (Staff only) -->
+                            <button th:if="${a.role.name() == 'STAFF'}" type="button"
+                                    class="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1 min-w-[122px]"
+                                    th:attr="data-id=${a.accountId}, data-name=${a.fullName}, data-branch=${a.branch != null ? a.branch.branchName : 'Chưa phân chi nhánh'}"
+                                    onclick="openTransferModal(this)">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">swap_horiz</span> Điều chuyển
+                            </button>
+
+                            <!-- Update info (All accounts) -->
+                            <button type="button"
+                                    class="btn btn-secondary btn-sm inline-flex items-center justify-center gap-1 min-w-[96px]"
+                                    th:attr="data-id=${a.accountId}, data-username=${a.username}, data-name=${a.fullName}, data-email=${a.email}, data-phone=${a.phone != null ? a.phone : ''}, data-address=${a.address != null ? a.address : ''}"
+                                    onclick="openEditModal(this)">
+                                <span class="material-symbols-outlined text-[16px]" aria-hidden="true">edit</span> Cập nhật
+                            </button>
+
+                            <!-- Lock / Unlock (All accounts; disabled for self) -->
+                            <form th:action="@{/admin/accounts/{id}/{op}(id=${a.accountId}, op=(${a.locked} ? 'unlock' : 'lock'))}"
+                                  method="post"
+                                  th:attr="data-confirm=${a.locked ? 'Mở khóa tài khoản ' + a.fullName + '?' : 'Khóa tài khoản ' + a.fullName + '? Người dùng sẽ không thể đăng nhập.'}"
+                                  onsubmit="return confirm(this.dataset.confirm)">
+                                <button type="submit"
+                                        th:disabled="${isSelf}"
+                                        th:title="${isSelf} ? 'Không thể tự khóa tài khoản đang đăng nhập' : (${a.locked} ? 'Mở khóa tài khoản' : 'Khóa tài khoản')"
+                                        class="btn btn-sm inline-flex items-center justify-center gap-1 min-w-[104px] disabled:opacity-40 disabled:cursor-not-allowed"
+                                        th:classappend="${a.locked} ? 'btn-secondary' : 'btn-danger'">
+                                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true"
+                                          th:text="${a.locked} ? 'lock_open' : 'lock'">lock</span>
+                                    <span th:text="${a.locked} ? 'Mở khóa' : 'Khóa'">Khóa</span>
+                                </button>
+                            </form>
+
+                            <!-- Delete (All accounts; disabled for self & walkin_guest) -->
+                            <form th:action="@{/admin/accounts/{id}/delete(id=${a.accountId})}"
+                                  method="post"
+                                  th:attr="data-confirm=${'Xóa vĩnh viễn tài khoản ' + a.fullName + ' (@' + a.username + ')? Thao tác này không thể hoàn tác.'}"
+                                  onsubmit="return confirm(this.dataset.confirm)">
+                                <button type="submit"
+                                        th:disabled="${isSelf or isWalkIn}"
+                                        th:title="${isSelf} ? 'Không thể xóa tài khoản đang đăng nhập' : (${isWalkIn} ? 'Không thể xóa tài khoản hệ thống' : 'Xóa tài khoản')"
+                                        class="btn btn-danger btn-sm inline-flex items-center justify-center gap-1 min-w-[78px] disabled:opacity-40 disabled:cursor-not-allowed">
+                                    <span class="material-symbols-outlined text-[16px]" aria-hidden="true">delete</span> Xóa
+                                </button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- Edit account modal -->
+    <div id="edit-modal" class="modal-backdrop">
+        <form id="edit-form" method="post" th:action="@{/admin/accounts/0/update}" class="modal">
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-primary-container text-primary">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">edit</span>
+                    </span>
+                    <div>
+                        <h2 class="card-title">Cập nhật thông tin tài khoản</h2>
+                        <p class="text-label-sm text-on-surface-variant font-mono" id="edit-username-label">@username</p>
+                    </div>
+                </div>
+                <button type="button" class="icon-button" onclick="closeEditModal()" aria-label="Đóng">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div class="sm:col-span-2">
+                    <label for="edit-fullName" class="form-label">Họ và tên <span class="text-error">*</span></label>
+                    <input id="edit-fullName" name="fullName" type="text" required maxlength="100" class="form-input" placeholder="Nhập họ và tên">
+                </div>
+                <div>
+                    <label for="edit-email" class="form-label">Email <span class="text-error">*</span></label>
+                    <input id="edit-email" name="email" type="email" required maxlength="100" class="form-input" placeholder="email@example.com">
+                </div>
+                <div>
+                    <label for="edit-phone" class="form-label">Số điện thoại</label>
+                    <input id="edit-phone" name="phone" type="text" maxlength="20" class="form-input" placeholder="09xxxxxxxx">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="edit-address" class="form-label">Địa chỉ</label>
+                    <input id="edit-address" name="address" type="text" maxlength="255" class="form-input" placeholder="Nhập địa chỉ (tùy chọn)">
+                </div>
+                <div class="sm:col-span-2">
+                    <label for="edit-newPassword" class="form-label">Đặt lại mật khẩu mới (để trống nếu giữ nguyên)</label>
+                    <input id="edit-newPassword" name="newPassword" type="password" minlength="6" maxlength="100" class="form-input" placeholder="Tối thiểu 6 ký tự…">
+                </div>
+            </div>
+
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Hủy</button>
+                <button type="submit" class="btn btn-primary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">save</span> Lưu thay đổi
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <!-- Transfer staff modal -->
+    <div id="transfer-modal" class="modal-backdrop">
+        <form id="transfer-form" method="post" th:action="@{/admin/accounts/0/transfer}" class="modal">
+            <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
+                <div class="flex items-center gap-2.5">
+                    <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-lime-yellow text-on-secondary-container">
+                        <span class="material-symbols-outlined text-[20px]" aria-hidden="true">swap_horiz</span>
+                    </span>
+                    <h2 class="card-title">Điều chuyển nhân viên</h2>
+                </div>
+                <button type="button" class="icon-button" onclick="closeTransferModal()" aria-label="Đóng">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </button>
+            </div>
+            <div class="rounded-lg bg-surface-container-low border border-outline-variant p-3.5 text-body-md">
+                <p>Nhân viên: <strong id="transfer-staff-name" class="text-on-surface">Nhân viên</strong></p>
+                <p class="text-label-sm text-on-surface-variant mt-0.5">Chi nhánh hiện tại: <span id="transfer-current-branch">—</span></p>
+            </div>
+            <div>
+                <label for="transfer-branch-select" class="form-label">Chọn chi nhánh mới</label>
+                <select id="transfer-branch-select" name="branchId" required class="form-select">
+                    <option th:each="b : ${branches}" th:value="${b.branchId}"
+                            th:text="${b.branchName} + (${b.manager != null} ? ' — QL: ' + ${b.manager.fullName} : ' — chưa có quản lý')">Morning Leaf Cafe - Thủ Đức</option>
+                </select>
+            </div>
+            <p class="alert alert-info">Lưu ý: Nhân viên sẽ tự động trực thuộc quản lý của chi nhánh mới sau khi điều chuyển.</p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button type="button" class="btn btn-secondary" onclick="closeTransferModal()">Hủy</button>
+                <button type="submit" class="btn btn-primary">
+                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">check</span> Xác nhận điều chuyển
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        const pageEl = document.getElementById('accounts-page');
+        const transferUrl = (pageEl && pageEl.dataset.baseUrl) ? pageEl.dataset.baseUrl : '/admin/accounts/';
+
+        function openEditModal(btn) {
+            document.getElementById('edit-username-label').textContent = '@' + (btn.dataset.username || '');
+            document.getElementById('edit-fullName').value = btn.dataset.name || '';
+            document.getElementById('edit-email').value = btn.dataset.email || '';
+            document.getElementById('edit-phone').value = btn.dataset.phone || '';
+            document.getElementById('edit-address').value = btn.dataset.address || '';
+            document.getElementById('edit-newPassword').value = '';
+            document.getElementById('edit-form').action = transferUrl + btn.dataset.id + '/update';
+            document.getElementById('edit-modal').classList.add('open');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('open');
+        }
+
+        function openTransferModal(btn) {
+            document.getElementById('transfer-staff-name').textContent = btn.dataset.name;
+            document.getElementById('transfer-current-branch').textContent = btn.dataset.branch || '—';
+            document.getElementById('transfer-form').action = transferUrl + btn.dataset.id + '/transfer';
+            document.getElementById('transfer-modal').classList.add('open');
+        }
+
+        function closeTransferModal() {
+            document.getElementById('transfer-modal').classList.remove('open');
+        }
+
+        const editModalEl = document.getElementById('edit-modal');
+        if (editModalEl) {
+            editModalEl.addEventListener('click', (e) => {
+                if (e.target === editModalEl) closeEditModal();
+            });
+        }
+        const transferModalEl = document.getElementById('transfer-modal');
+        if (transferModalEl) {
+            transferModalEl.addEventListener('click', (e) => {
+                if (e.target === transferModalEl) closeTransferModal();
+            });
+        }
+
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') {
+                closeTransferModal();
+                closeEditModal();
+            }
+        });
+
+        // Group & sort accounts by branch, plus client-side branch & status filters
+        (() => {
+            const tbody = document.getElementById('accounts-table-body');
+            const branchSelect = document.getElementById('branch-quick-filter');
+            const statusSelect = document.getElementById('status-quick-filter');
+            const countEl = document.getElementById('visible-account-count');
+            if (!tbody) return;
+
+            const rows = Array.from(tbody.querySelectorAll('tr.account-row'));
+            if (rows.length === 0) return;
+
+            rows.sort((a, b) => {
+                const gk = (a.dataset.groupKey || '').localeCompare(b.dataset.groupKey || '', 'vi');
+                if (gk !== 0) return gk;
+                const rr = Number(a.dataset.roleRank || 9) - Number(b.dataset.roleRank || 9);
+                if (rr !== 0) return rr;
+                return (a.dataset.name || '').localeCompare(b.dataset.name || '', 'vi');
+            });
+
+            const groups = [];
+            const groupMap = {};
+            rows.forEach((tr) => {
+                const key = tr.dataset.groupKey || 'OTHER';
+                if (!groupMap[key]) {
+                    groupMap[key] = {
+                        key: key,
+                        type: tr.dataset.groupType || '',
+                        label: tr.dataset.groupLabel || key,
+                        branchStatus: tr.dataset.branchStatus || '',
+                        rows: []
+                    };
+                    groups.push(groupMap[key]);
+                }
+                groupMap[key].rows.push(tr);
+            });
+
+            if (branchSelect) {
+                groups.forEach((g) => {
+                    const opt = document.createElement('option');
+                    opt.value = g.key;
+                    opt.textContent = g.label + ' (' + g.rows.length + ')';
+                    branchSelect.appendChild(opt);
+                });
+            }
+
+            function iconFor(type) {
+                if (type === 'ADMIN') return 'admin_panel_settings';
+                if (type === 'BRANCH') return 'storefront';
+                if (type === 'UNASSIGNED') return 'person_off';
+                return 'group';
+            }
+
+            function branchStatusBadge(st) {
+                if (st === 'OPEN') return '<span class="badge badge-success ml-2">Đang mở</span>';
+                if (st === 'TEMPORARILY_CLOSED') return '<span class="badge badge-warning ml-2">Tạm đóng</span>';
+                if (st === 'CLOSED') return '<span class="badge badge-danger ml-2">Đã đóng</span>';
+                return '';
+            }
+
+            function renderGroups() {
+                const selBranch = branchSelect ? branchSelect.value : 'ALL';
+                const selStatus = statusSelect ? statusSelect.value : 'ALL';
+
+                Array.from(tbody.querySelectorAll('tr.account-group-header, tr.filter-empty-row')).forEach((el) => {
+                    el.remove();
+                });
+
+                let totalVisible = 0;
+                groups.forEach((g) => {
+                    const matching = g.rows.filter((tr) => {
+                        const okBranch = (selBranch === 'ALL') || (g.key === selBranch);
+                        const okStatus = (selStatus === 'ALL') || (tr.dataset.status === selStatus);
+                        return okBranch && okStatus;
+                    });
+
+                    g.rows.forEach((tr) => {
+                        tr.style.display = 'none';
+                    });
+
+                    if (matching.length === 0) return;
+
+                    const hdr = document.createElement('tr');
+                    hdr.className = 'account-group-header bg-surface-container-low border-t border-b border-outline-variant';
+                    const td = document.createElement('td');
+                    td.colSpan = 7;
+                    td.className = 'py-2.5 px-4';
+                    td.innerHTML =
+                        '<div class="flex items-center justify-between gap-2">' +
+                            '<div class="flex items-center gap-2">' +
+                                '<span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-lime-yellow text-on-secondary-container">' +
+                                    '<span class="material-symbols-outlined text-[18px]" aria-hidden="true">' + iconFor(g.type) + '</span>' +
+                                '</span>' +
+                                '<span class="font-title text-title-md text-on-surface">' + g.label.replace(/</g, '&lt;') + '</span>' +
+                                branchStatusBadge(g.branchStatus) +
+                            '</div>' +
+                            '<span class="font-mono text-label-sm px-2.5 py-0.5 rounded-full bg-surface border border-outline-variant text-on-surface-variant">' +
+                                matching.length + ' tài khoản' +
+                            '</span>' +
+                        '</div>';
+                    hdr.appendChild(td);
+                    tbody.appendChild(hdr);
+
+                    matching.forEach((tr, idx) => {
+                        tr.style.display = '';
+                        const idxCell = tr.querySelector('.row-index');
+                        if (idxCell) idxCell.textContent = String(idx + 1);
+                        tbody.appendChild(tr);
+                        totalVisible++;
+                    });
+                });
+
+                if (totalVisible === 0) {
+                    const emptyTr = document.createElement('tr');
+                    emptyTr.className = 'filter-empty-row';
+                    emptyTr.innerHTML = '<td colspan="7" class="table-empty py-10">Không có tài khoản nào phù hợp với bộ lọc nhanh.</td>';
+                    tbody.appendChild(emptyTr);
+                }
+                if (countEl) countEl.textContent = String(totalVisible);
+            }
+
+            if (branchSelect) branchSelect.addEventListener('change', renderGroups);
+            if (statusSelect) statusSelect.addEventListener('change', renderGroups);
+            renderGroups();
+        })();
+    </script>
+</th:block>
+</body>
+</html>

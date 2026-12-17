@@ -1,9 +1,10 @@
 package com.morningleaf.mvc.service.voucher;
 
-import com.morningleaf.mvc.dto.voucher.CheckoutVoucherDTO;
-import com.morningleaf.mvc.dto.voucher.IssueVoucherDTO;
-import com.morningleaf.mvc.dto.voucher.VoucherDTO;
-import com.morningleaf.mvc.dto.voucher.WalletVoucherDTO;
+import com.morningleaf.mvc.dto.order.response.CartView;
+import com.morningleaf.mvc.dto.voucher.response.CheckoutVoucherDTO;
+import com.morningleaf.mvc.dto.voucher.request.IssueVoucherDTO;
+import com.morningleaf.mvc.dto.voucher.request.VoucherDTO;
+import com.morningleaf.mvc.dto.voucher.response.WalletVoucherDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.Order;
@@ -13,7 +14,6 @@ import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Vouchers managed by Admin: PUBLIC codes and PERSONAL vouchers per customer (BR29-BR31, BR33). */
 public interface VoucherService {
 
     List<Voucher> findAll();
@@ -26,33 +26,42 @@ public interface VoucherService {
 
     VoucherDTO toDto(Voucher voucher);
 
-    /** Admin gives a PERSONAL voucher to chosen customers. */
+    
     List<CustomerVoucher> issue(Account admin, IssueVoucherDTO dto);
 
-    /** System issues the Admin-defined template of the given purpose (pre-order, late, cancel). Returns null if no active template. */
+    
     CustomerVoucher issueAutomatic(Account customer, VoucherPurpose purpose, Order sourceOrder, String note);
 
-    /** Vouchers the customer can still use. */
+    
     List<CustomerVoucher> findWallet(Account customer);
 
-    /** P10: every voucher in the customer's wallet (available, used, expired), newest first. */
+    
     List<WalletVoucherDTO> findWalletHistory(Account customer);
 
-    /** Vouchers (personal wallet + active public promos) the customer can see and pick at checkout. */
+    
     List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal);
 
-    /** Validates code for this customer, branch and sub total; throws BusinessException with the reason. */
+    
+    List<CheckoutVoucherDTO> findAvailableForCheckout(Account customer, Branch branch, BigDecimal subTotal, CartView cart);
+
+    
     Voucher validate(Account customer, String code, Branch branch, BigDecimal subTotal);
 
-    /** Discount amount, capped by maxDiscount and never above the sub total. */
+    
+    boolean isCartEligibleForBuyXGetY(Voucher voucher, CartView cart);
+
+    
+    BigDecimal giftValueFor(Voucher voucher);
+
+    
     BigDecimal discountFor(Voucher voucher, BigDecimal subTotal);
 
-    /** Marks the voucher as used by the order (usedCount / CustomerVoucher USED). */
+    
     void markUsed(Voucher voucher, Account customer, Order order);
 
-    /** Gives the voucher back when the order is cancelled before pickup. */
+    
     void release(Order order);
 
-    /** Scheduled: AVAILABLE personal vouchers past expiresAt become EXPIRED. */
+    
     int expireVouchers();
 }

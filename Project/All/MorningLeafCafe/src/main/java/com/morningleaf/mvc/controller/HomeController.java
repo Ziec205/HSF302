@@ -1,7 +1,7 @@
 package com.morningleaf.mvc.controller;
 
-import com.morningleaf.mvc.dto.branch.BranchCardDTO;
-import com.morningleaf.mvc.dto.menu.MenuEntryView;
+import com.morningleaf.mvc.dto.branch.response.BranchCardDTO;
+import com.morningleaf.mvc.dto.menu.response.MenuEntryView;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.service.branch.BranchService;

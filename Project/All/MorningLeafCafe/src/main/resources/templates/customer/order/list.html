@@ -1,9 +1,9 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
     layout:decorate="~{layouts/customer}">
 
 <head>
-    <title>My Orders</title>
+    <title>Đơn hàng của tôi</title>
 </head>
 
 <body>
@@ -12,29 +12,29 @@
         <!-- Title -->
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
             <div>
-                <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Orders &amp; Order
-                    History</h1>
-                <p class="font-body text-body-md text-on-surface-variant">Track your active pickups and look back at
-                    past orders.</p>
+                <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Đơn hàng &amp; Lịch sử
+                    đơn hàng</h1>
+                <p class="font-body text-body-md text-on-surface-variant">Theo dõi các đơn hàng đang xử lý và xem lại
+                    những đơn trước đây.</p>
             </div>
             <a th:href="@{/menu}"
                 class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change self-start md:self-auto">
                 <span class="material-symbols-outlined" aria-hidden="true">add</span>
-                Add to cart
+                Thêm vào giỏ hàng
             </a>
         </div>
 
         <!-- Tabs -->
         <nav class="inline-flex flex-wrap items-center gap-2 p-1.5 rounded-full bg-surface-container-low border border-outline-variant self-start"
-            aria-label="Order tabs">
+            aria-label="Tab đơn hàng">
             <a th:href="@{/orders(tab='active')}" th:attr="aria-current=${tab == 'active'} ? 'page' : null"
                 class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
                 th:classappend="${tab == 'active'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
-                th:text="'Active Orders (' + ${activeCount} + ')'">Active Orders (2)</a>
+                th:text="'Đơn đang xử lý (' + ${activeCount} + ')'">Đơn đang xử lý (2)</a>
             <a th:href="@{/orders(tab='history')}" th:attr="aria-current=${tab == 'history'} ? 'page' : null"
                 class="px-5 py-2 rounded-full font-label text-label-lg transition-colors duration-state-change"
                 th:classappend="${tab == 'history'} ? 'bg-primary text-on-primary' : 'text-on-surface hover:bg-lime-yellow'"
-                th:text="'Order History (' + ${historyCount} + ')'">Order History (3)</a>
+                th:text="'Lịch sử đơn hàng (' + ${historyCount} + ')'">Lịch sử đơn hàng (3)</a>
         </nav>
 
         <!-- Empty -->
@@ -43,11 +43,10 @@
             <span class="material-symbols-outlined text-headline-lg text-on-surface-variant"
                 aria-hidden="true">receipt_long</span>
             <p class="font-title text-title-lg text-on-surface mt-2"
-                th:text="${tab == 'active'} ? 'No active orders right now' : 'No past orders yet'">No active orders
-                right now</p>
+                th:text="${tab == 'active'} ? 'Hiện chưa có đơn hàng nào đang xử lý' : 'Chưa có đơn hàng trước đây'">Hiện chưa có đơn hàng nào đang xử lý</p>
             <a th:href="@{/menu}"
                 class="inline-flex mt-gutter-md px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green">
-                Browse the menu
+                Xem thực đơn
             </a>
         </div>
 
@@ -60,7 +59,7 @@
                         <span class="font-mono text-mono-md text-on-surface tabular-nums"
                             th:text="${o.code}">#ML-0001</span>
                         <span class="font-body text-label-sm text-on-surface-variant"
-                            th:text="'Ordered ' + ${@fmt.dateTime(o.orderDate)}">Ordered 07/12/2026 07:32</span>
+                            th:text="'Đặt lúc ' + ${@fmt.dateTime(o.orderDate)}">Đặt lúc 07/12/2026 07:32</span>
                     </div>
                     <div class="flex flex-wrap justify-end gap-1">
                         <span th:replace="~{fragments/order-badges :: statusBadge(${o})}"></span>
@@ -69,24 +68,25 @@
                 </div>
 
                 <div class="flex flex-wrap gap-1">
-                    <span th:if="${lateIds.contains(o.orderId)}" class="badge badge-danger">Late</span>
-                    <span th:if="${o.preOrder}" class="badge badge-lime">Pre-order</span>
-                    <span th:if="${o.recurringOrder != null}" class="badge badge-outline">Recurring</span>
-                    <span th:if="${o.bulk}" class="badge badge-warning">Bulk</span>
+                    <span th:if="${lateIds.contains(o.orderId)}" class="badge badge-danger">Trễ hẹn</span>
+                    <span th:if="${o.preOrder}" class="badge badge-lime">Đặt trước</span>
+                    <span th:if="${o.recurringOrder != null}" class="badge badge-outline">Định kỳ</span>
+                    <span th:if="${o.bulk}" class="badge badge-warning">Đơn số lượng lớn</span>
+                    <span th:if="${o.delivery}" class="badge badge-primary">Giao hàng</span>
                 </div>
 
                 <div class="flex flex-col gap-0.5 pt-2 border-t border-outline-variant">
-                    <span class="stat-label">Branch &amp; Pickup Slot</span>
-                    <span class="font-title text-title-md text-on-surface" th:text="${o.branch.branchName}">Botanical
-                        Park</span>
+                    <span class="stat-label">Chi nhánh &amp; Khung giờ nhận</span>
+                    <span class="font-title text-title-md text-on-surface" th:text="${o.branch.branchName}">Công viên
+                        Thảo Cầm Viên</span>
                     <span class="font-body text-body-md text-on-surface-variant tabular-nums"
-                        th:text="${#temporals.format(o.pickupDate, 'EEE dd/MM/yyyy')} + ' • ' + ${o.slot.label}">Mon
-                        08/12/2026 • 08:15 AM – 08:30 AM</span>
+                        th:text="${#temporals.format(o.pickupDate, 'EEE dd/MM/yyyy')} + ' • ' + ${o.slot.label}">T2
+                        08/12/2026 • 08:15 – 08:30</span>
                 </div>
 
                 <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant">
                     <span class="font-body text-body-md text-on-surface-variant"
-                        th:text="${o.totalQuantity} + (${o.totalQuantity == 1} ? ' item' : ' items')">2 items</span>
+                        th:text="${o.totalQuantity} + ' món'">2 món</span>
                     <span class="flex items-center gap-2">
                         <span class="font-mono text-mono-lg text-primary tabular-nums"
                             th:text="${@fmt.vnd(o.totalAmount)}">95.000 ₫</span>

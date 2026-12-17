@@ -53,7 +53,7 @@ public class AntiSpamServiceImpl implements AntiSpamService {
                 evictExpired(bucket, cutoff);
                 if (bucket.size() >= limit) {
                     throw new BusinessException(
-                            "Too many checkout attempts. Please wait " + windowMinutes + " minutes and try again.");
+                            "Bạn đặt đơn quá nhiều lần. Vui lòng chờ " + windowMinutes + " phút rồi thử lại.");
                 }
             }
         }

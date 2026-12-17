@@ -147,6 +147,41 @@ public class Order {
     @Column(name = "status_reason", length = 500)
     private String statusReason;
 
+    /** Picked up at the branch or delivered to the recipient. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "fulfillment_type", length = 20, nullable = false)
+    private FulfillmentType fulfillmentType = FulfillmentType.PICKUP;
+
+    /** Delivery only: the person who receives the order (may differ from the buyer). */
+    @Column(name = "recipient_name", length = 100)
+    private String recipientName;
+
+    @Column(name = "recipient_phone", length = 20)
+    private String recipientPhone;
+
+    @Column(name = "delivery_address", length = 255)
+    private String deliveryAddress;
+
+    @Column(name = "delivery_lat", precision = 9, scale = 6)
+    private BigDecimal deliveryLat;
+
+    @Column(name = "delivery_lng", precision = 9, scale = 6)
+    private BigDecimal deliveryLng;
+
+    /** Straight-line distance from the branch, computed on the server. */
+    @Column(name = "delivery_distance_km", precision = 6, scale = 2)
+    private BigDecimal deliveryDistanceKm;
+
+    /** Included in totalAmount. */
+    @Column(name = "delivery_fee", nullable = false, precision = 12, scale = 2)
+    private BigDecimal deliveryFee = BigDecimal.ZERO;
+
+    @Column(name = "out_for_delivery_at")
+    private LocalDateTime outForDeliveryAt;
+
+    @Column(name = "delivered_at")
+    private LocalDateTime deliveredAt;
+
     @OneToMany(mappedBy = "order", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<OrderDish> dishes = new ArrayList<>();
 
@@ -397,7 +432,7 @@ public class Order {
     /** Name to show to staff: the guest's own name for walk-in orders, else the account name. */
     public String getDisplayCustomerName() {
         if (isWalkIn()) {
-            return guestName != null ? guestName + " (walk-in)" : "Walk-in guest";
+            return guestName != null ? guestName + " (khách vãng lai)" : "Khách vãng lai";
         }
         return customer != null ? customer.getFullName() : null;
     }
@@ -442,6 +477,104 @@ public class Order {
         this.payments = payments;
     }
 
+
+    public FulfillmentType getFulfillmentType() {
+        return fulfillmentType;
+    }
+
+    public void setFulfillmentType(FulfillmentType fulfillmentType) {
+        this.fulfillmentType = fulfillmentType;
+    }
+
+    public boolean isDelivery() {
+        return fulfillmentType == FulfillmentType.DELIVERY;
+    }
+
+    public String getRecipientName() {
+        return recipientName;
+    }
+
+    public void setRecipientName(String recipientName) {
+        this.recipientName = recipientName;
+    }
+
+    public String getRecipientPhone() {
+        return recipientPhone;
+    }
+
+    public void setRecipientPhone(String recipientPhone) {
+        this.recipientPhone = recipientPhone;
+    }
+
+    public String getDeliveryAddress() {
+        return deliveryAddress;
+    }
+
+    public void setDeliveryAddress(String deliveryAddress) {
+        this.deliveryAddress = deliveryAddress;
+    }
+
+    public BigDecimal getDeliveryLat() {
+        return deliveryLat;
+    }
+
+    public void setDeliveryLat(BigDecimal deliveryLat) {
+        this.deliveryLat = deliveryLat;
+    }
+
+    public BigDecimal getDeliveryLng() {
+        return deliveryLng;
+    }
+
+    public void setDeliveryLng(BigDecimal deliveryLng) {
+        this.deliveryLng = deliveryLng;
+    }
+
+    public BigDecimal getDeliveryDistanceKm() {
+        return deliveryDistanceKm;
+    }
+
+    public void setDeliveryDistanceKm(BigDecimal deliveryDistanceKm) {
+        this.deliveryDistanceKm = deliveryDistanceKm;
+    }
+
+    public BigDecimal getDeliveryFee() {
+        return deliveryFee;
+    }
+
+    public void setDeliveryFee(BigDecimal deliveryFee) {
+        this.deliveryFee = deliveryFee;
+    }
+
+    public LocalDateTime getOutForDeliveryAt() {
+        return outForDeliveryAt;
+    }
+
+    public void setOutForDeliveryAt(LocalDateTime outForDeliveryAt) {
+        this.outForDeliveryAt = outForDeliveryAt;
+    }
+
+    public LocalDateTime getDeliveredAt() {
+        return deliveredAt;
+    }
+
+    public void setDeliveredAt(LocalDateTime deliveredAt) {
+        this.deliveredAt = deliveredAt;
+    }
+
+    /** Google Maps link of the delivery point, for the shipper. */
+    public String getDeliveryMapUrl() {
+        if (deliveryLat == null || deliveryLng == null) {
+            return null;
+        }
+        return "https://www.google.com/maps/search/?api=1&query="
+                + deliveryLat.toPlainString() + "," + deliveryLng.toPlainString();
+    }
+
+    /** Allowed next statuses for this order's fulfillment type. */
+    public boolean canMoveTo(OrderStatus target) {
+        return status != null && status.canMoveTo(target, fulfillmentType);
+    }
 
     public String getCode() {
         return orderId == null ? "#ML-NEW" : String.format("#ML-%04d", orderId);

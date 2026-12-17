@@ -1,28 +1,28 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/customer}">
 <head>
-    <title>Recurring Orders</title>
+    <title>Đơn hàng định kỳ</title>
 </head>
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="font-headline text-headline-lg text-on-surface">Weekly Recurring Orders</h1>
+            <h1 class="font-headline text-headline-lg text-on-surface">Đơn hàng định kỳ hằng tuần</h1>
             <p class="font-body text-body-md text-on-surface-variant">
-                Automate your regular coffee &amp; breakfast pickup on your chosen weekdays.
+                Tự động hóa lịch nhận cà phê &amp; bữa sáng quen thuộc vào các ngày bạn chọn trong tuần.
             </p>
         </div>
         <div class="flex flex-wrap items-center gap-2">
             <a th:href="@{/orders}"
                class="inline-flex items-center gap-1.5 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2.5 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
-                <span>Generated Orders</span>
+                <span>Đơn đã tạo</span>
             </a>
             <a th:href="@{/recurring/new}"
                class="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">add</span>
-                <span>New Recurring Plan</span>
+                <span>Tạo lịch định kỳ mới</span>
             </a>
         </div>
     </header>
@@ -33,19 +33,19 @@
         <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-lime-yellow text-primary">
             <span class="material-symbols-outlined text-[28px]" aria-hidden="true">event_repeat</span>
         </span>
-        <h2 class="font-headline text-headline-sm text-on-surface">No recurring plans yet</h2>
+        <h2 class="font-headline text-headline-sm text-on-surface">Chưa có lịch định kỳ nào</h2>
         <p class="font-body text-body-md text-on-surface-variant max-w-md">
-            Add your favorite morning items to your cart, then set up a weekly schedule so your order is generated automatically.
+            Thêm các món sáng yêu thích vào giỏ hàng, sau đó thiết lập lịch hằng tuần để đơn hàng của bạn được tạo tự động.
         </p>
         <div class="mt-2 flex flex-wrap items-center justify-center gap-3">
             <a th:href="@{/menu}"
                class="inline-flex items-center gap-1.5 rounded-full bg-primary px-5 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
                 <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
-                <span>Browse Menu</span>
+                <span>Xem thực đơn</span>
             </a>
             <a th:href="@{/recurring/new}"
                class="inline-flex items-center gap-1.5 rounded-full bg-surface border border-outline-variant px-5 py-2.5 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
-                <span>Create from Cart</span>
+                <span>Tạo từ giỏ hàng</span>
             </a>
         </div>
     </div>
@@ -58,28 +58,28 @@
                 <div class="flex flex-col gap-1">
                     <div class="flex flex-wrap items-center gap-2">
                         <span class="font-mono text-label-md text-on-surface-variant"
-                              th:text="'Plan #' + ${plan.recurringOrderId}">Plan #1</span>
+                              th:text="'Lịch #' + ${plan.recurringOrderId}">Lịch #1</span>
                         <span th:if="${plan.active}"
                               class="px-2.5 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label text-label-sm uppercase">
-                            Active
+                            Đang hoạt động
                         </span>
                         <span th:unless="${plan.active}"
                               class="px-2.5 py-0.5 rounded-full bg-surface-container-high text-on-surface-variant font-label text-label-sm uppercase">
-                            Paused
+                            Đang tạm dừng
                         </span>
                         <span class="px-2.5 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
-                              th:text="${plan.paymentMethod}">CASH</span>
+                              >QR · Chuyển khoản ngân hàng</span>
                     </div>
-                    <h2 class="font-title text-title-lg text-on-surface" th:text="${plan.branchName}">Branch Name</h2>
+                    <h2 class="font-title text-title-lg text-on-surface" th:text="${plan.branchName}">Tên chi nhánh</h2>
                     <p class="font-body text-body-md text-on-surface-variant">
-                        Pickup Slot:
+                        Khung giờ nhận:
                         <span class="font-mono text-on-surface" th:text="${plan.slotTimeRange}">
                             07:30 – 08:00
                         </span>
                         &bull;
-                        Starts <span class="font-mono" th:text="${#temporals.format(plan.startDate, 'dd/MM/yyyy')}">01/05/2026</span>
+                        Bắt đầu <span class="font-mono" th:text="${#temporals.format(plan.startDate, 'dd/MM/yyyy')}">01/05/2026</span>
                         <span th:if="${plan.endDate != null}">
-                            &bull; Ends <span class="font-mono" th:text="${#temporals.format(plan.endDate, 'dd/MM/yyyy')}">31/05/2026</span>
+                            &bull; Kết thúc <span class="font-mono" th:text="${#temporals.format(plan.endDate, 'dd/MM/yyyy')}">31/05/2026</span>
                         </span>
                     </p>
                 </div>
@@ -90,21 +90,21 @@
                         <button type="submit"
                                 class="inline-flex items-center gap-1 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2 font-label text-label-md text-on-surface hover:bg-lime-yellow transition-colors duration-state-change">
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">pause</span>
-                            <span>Pause</span>
+                            <span>Tạm dừng</span>
                         </button>
                     </form>
                     <form th:unless="${plan.active}" th:action="@{/recurring/{id}/resume(id=${plan.recurringOrderId})}" method="post">
                         <button type="submit"
                                 class="inline-flex items-center gap-1 rounded-full bg-primary px-4 py-2 font-label text-label-md text-on-primary hover:bg-forest-green transition-colors duration-state-change">
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">play_arrow</span>
-                            <span>Resume</span>
+                            <span>Tiếp tục</span>
                         </button>
                     </form>
                     <form th:action="@{/recurring/{id}/cancel(id=${plan.recurringOrderId})}" method="post">
                         <button type="submit"
                                 class="inline-flex items-center gap-1 rounded-full border border-error/40 px-4 py-2 font-label text-label-md text-error hover:bg-error-container transition-colors duration-state-change">
                             <span class="material-symbols-outlined text-title-md" aria-hidden="true">delete</span>
-                            <span>Cancel</span>
+                            <span>Hủy lịch</span>
                         </button>
                     </form>
                 </div>
@@ -112,7 +112,7 @@
 
             <!-- Weekdays -->
             <div class="flex flex-wrap items-center gap-1.5">
-                <span class="font-label text-label-md text-on-surface-variant mr-1">Weekdays:</span>
+                <span class="font-label text-label-md text-on-surface-variant mr-1">Các ngày trong tuần:</span>
                 <span th:each="day : ${plan.days}"
                       th:text="${day}"
                       class="px-2.5 py-0.5 rounded-full bg-surface-container-low border border-outline-variant font-label text-label-sm text-primary">
@@ -122,12 +122,12 @@
 
             <!-- Items -->
             <div class="rounded bg-surface-container-low border border-outline-variant p-4">
-                <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant mb-2">Items in Plan</p>
+                <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant mb-2">Các món trong lịch</p>
                 <ul class="flex flex-wrap gap-2">
                     <li th:each="item : ${plan.items}"
                         class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface border border-outline-variant text-body-md text-on-surface">
                         <span class="font-mono text-label-md text-primary" th:text="${item.quantity} + 'x'">1x</span>
-                        <span th:text="${item.name}">Dish</span>
+                        <span th:text="${item.name}">Món</span>
                     </li>
                 </ul>
             </div>
@@ -136,14 +136,14 @@
             <div class="flex flex-wrap items-center justify-between gap-3 pt-2 border-t border-outline-variant text-body-md text-on-surface-variant">
                 <div class="flex flex-wrap items-center gap-4">
                     <span>
-                        Last generated:
+                        Lần tạo gần nhất:
                         <strong class="font-mono text-on-surface"
-                                th:text="${plan.lastGeneratedDate != null ? #temporals.format(plan.lastGeneratedDate, 'dd/MM/yyyy') : 'Not generated yet'}">
-                            Not generated yet
+                                th:text="${plan.lastGeneratedDate != null ? #temporals.format(plan.lastGeneratedDate, 'dd/MM/yyyy') : 'Chưa tạo đơn'}">
+                            Chưa tạo đơn
                         </strong>
                     </span>
                     <a th:href="@{/orders}" class="font-label text-primary hover:underline">
-                        View generated orders &rarr;
+                        Xem các đơn đã tạo &rarr;
                     </a>
                 </div>
             </div>

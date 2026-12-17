@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Quản lý – Kho nguyên liệu</title>
+</head>
+<body>
+<section layout:fragment="content">
+
+    <header class="pb-4 border-b border-outline-variant">
+        <a th:href="@{/manager/stock}" class="form-hint">&larr; Quay lại kho</a>
+        <h1 class="page-title" th:text="${row.ingredientName}">Coffee Beans</h1>
+        <p class="page-subtitle" th:text="${branchName}">Morning Leaf - District 1</p>
+    </header>
+
+    <div th:if="${branchClosed}" class="alert alert-info mt-gutter-md">Chi nhánh đã đóng cửa, không thể thay đổi kho.</div>
+
+    <div class="grid grid-cols-12 gap-gutter-md items-start mt-gutter-md">
+        <!-- Left: current stock and history -->
+        <section class="col-span-12 lg:col-span-8 flex flex-col gap-gutter-md">
+            <div class="card card-body flex flex-wrap gap-gutter-md items-center">
+                <div>
+                    <span class="form-label">Tồn kho</span>
+                    <span class="card-title font-mono" th:text="${row.quantityText}">6840 g</span>
+                </div>
+                <div>
+                    <span class="form-label">Mức tối thiểu</span>
+                    <span class="card-title font-mono" th:text="${row.minQuantityText}">2280 g</span>
+                </div>
+                <span th:if="${row.outOfStock}" class="badge badge-danger">Hết hàng</span>
+                <span th:if="${!row.outOfStock and row.low}" class="badge badge-warning">Sắp hết</span>
+                <span th:if="${!row.outOfStock and !row.low}" class="badge badge-success">Đủ</span>
+            </div>
+
+            <section class="card overflow-x-auto">
+                <div class="card-header">
+                    <h2 class="card-title">Lịch sử</h2>
+                </div>
+                <table th:fragment="historyTable(history, showIngredient)" class="data-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Thời gian</th>
+                        <th scope="col" th:if="${showIngredient}">Nguyên liệu</th>
+                        <th scope="col">Loại</th>
+                        <th scope="col">Thay đổi</th>
+                        <th scope="col">Còn lại</th>
+                        <th scope="col">Ghi chú</th>
+                        <th scope="col">Người thực hiện</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(history)}">
+                        <td th:colspan="${showIngredient} ? 7 : 6" class="table-empty">Chưa có thay đổi nào.</td>
+                    </tr>
+                    <tr th:each="h : ${history}">
+                        <td class="cell-mono whitespace-nowrap" th:text="${@fmt.dateTime(h.createdAt)}">15/12/2026 09:30</td>
+                        <td th:if="${showIngredient}" th:text="${h.ingredientName}">Coffee Beans</td>
+                        <td>
+                            <span th:text="${h.typeLabel}">Nhập kho</span>
+                            <span th:if="${h.orderCode != null}" class="cell-muted" th:text="'#' + ${h.orderCode}">#ML0001</span>
+                        </td>
+                        <td class="cell-mono whitespace-nowrap">
+                            <span th:text="${h.changeText}">+1000 g</span>
+                            <span th:if="${h.inputText != null}" class="block text-xs" th:text="'(' + ${h.inputText} + ')'">(2 Bag 500g)</span>
+                        </td>
+                        <td class="cell-mono whitespace-nowrap" th:text="${h.balanceText}">7840 g</td>
+                        <td class="cell-muted" th:text="${h.note}">Giao hàng tuần</td>
+                        <td th:text="${h.byName}">Manager One</td>
+                    </tr>
+                    </tbody>
+                </table>
+            </section>
+        </section>
+
+        <!-- Right: forms -->
+        <aside th:unless="${branchClosed}" class="col-span-12 lg:col-span-4 flex flex-col gap-gutter-md">
+            <div class="card-cream p-5 flex flex-col gap-gutter-md">
+                <h2 class="card-title">Ghi nhận thay đổi</h2>
+                <form id="stock-change-form" th:action="@{/manager/stock/change}" th:object="${form}" method="post" class="flex flex-col gap-3">
+                    <input type="hidden" th:field="*{ingredientId}">
+                    <div>
+                        <label for="movementType" class="form-label">Loại thay đổi</label>
+                        <select id="movementType" th:field="*{movementType}" required class="form-select">
+                            <option th:each="t : ${types}" th:value="${t}" th:text="${t.label}">Nhập kho</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label for="quantity" class="form-label">Số lượng</label>
+                        <input id="quantity" type="number" th:field="*{quantity}" min="0" step="0.001" required class="form-input font-mono">
+                    </div>
+                    <div>
+                        <label for="unitKey" class="form-label">Đơn vị</label>
+                        <select id="unitKey" th:field="*{unitKey}" required class="form-select">
+                            <option th:each="u : ${units}" th:value="${u.key}" th:text="${u.label}">g (Gram)</option>
+                        </select>
+                    </div>
+                    <span class="form-hint">Nhập / hủy: ghi số lượng vào hoặc ra. Điều chỉnh: ghi số lượng thực tế đang có trên kệ.</span>
+                    <div>
+                        <label for="note" class="form-label">Ghi chú</label>
+                        <input id="note" type="text" th:field="*{note}" maxlength="255" class="form-input"
+                               placeholder="Nhà cung cấp, lý do... (bắt buộc khi điều chỉnh)">
+                    </div>
+                    <button type="submit" class="btn btn-primary w-full mt-2">Lưu</button>
+                </form>
+            </div>
+
+            <div class="card-cream p-5 flex flex-col gap-3">
+                <h2 class="card-title">Mức tối thiểu</h2>
+                <form th:action="@{/manager/stock/{id}/min(id=${row.ingredientId})}" method="post" class="flex flex-col gap-3">
+                    <div>
+                        <label for="minQuantity" class="form-label" th:text="'Cảnh báo khi dưới (' + ${row.baseSymbol} + ')'">Cảnh báo khi dưới (g)</label>
+                        <input id="minQuantity" type="number" name="minQuantity" min="0" step="0.001" required
+                               th:value="${row.minQuantity.stripTrailingZeros().toPlainString()}" class="form-input font-mono">
+                        <span class="form-hint">Nhập 0 để tắt cảnh báo sắp hết.</span>
+                    </div>
+                    <button type="submit" class="btn btn-secondary w-full">Cập nhật mức tối thiểu</button>
+                </form>
+            </div>
+        </aside>
+    </div>
+    <!-- Confirmation Modal for Increasing / Decreasing Ingredient Stock -->
+    <div id="stock-confirm-modal"
+         class="hidden fixed inset-0 z-50 bg-black/45 items-center justify-center p-4 overflow-y-auto">
+        <article class="w-full max-w-lg card p-6 flex flex-col gap-4 my-auto">
+            <div class="flex items-start justify-between gap-3 pb-3 border-b border-outline-variant">
+                <div class="flex items-center gap-2">
+                    <span id="confirm-modal-icon" class="material-symbols-outlined text-title-lg text-primary" aria-hidden="true">inventory_2</span>
+                    <h2 id="confirm-modal-title" class="font-headline text-headline-sm text-on-surface">Xác nhận thay đổi kho</h2>
+                </div>
+                <button type="button" id="cancel-stock-modal-x" class="btn btn-secondary py-1 px-2.5 text-label-md">Đóng</button>
+            </div>
+
+            <p id="confirm-modal-summary" class="font-body text-body-md text-on-surface"></p>
+
+            <div th:if="${!#lists.isEmpty(affectedDishes)}"
+                 class="rounded-lg bg-surface-container-low border border-outline-variant p-4 flex flex-col gap-2">
+                <p class="font-label text-label-md text-on-surface-variant uppercase tracking-wider">
+                    Món bị ảnh hưởng (số phần tự cập nhật)
+                </p>
+                <ul class="flex flex-col gap-1 text-body-sm text-on-surface">
+                    <li th:each="d : ${affectedDishes}" class="flex items-center justify-between gap-2">
+                        <span class="font-medium" th:text="${d.dishName}">Avocado Toast</span>
+                        <span class="font-mono text-on-surface-variant" th:text="'dùng ' + ${d.displayQty} + ' / món'">dùng 80 g / món</span>
+                    </li>
+                </ul>
+            </div>
+
+            <p id="confirm-modal-warning" class="text-body-sm text-on-surface-variant"></p>
+
+            <div class="flex items-center justify-end gap-2 pt-2 border-t border-outline-variant">
+                <button type="button" id="cancel-stock-modal" class="btn btn-secondary">Hủy</button>
+                <button type="button" id="confirm-stock-submit" class="btn btn-primary">Xác nhận &amp; lưu</button>
+            </div>
+        </article>
+    </div>
+
+</section>
+
+<th:block layout:fragment="scripts">
+    <script th:inline="javascript">
+        (function () {
+            var form = document.getElementById('stock-change-form');
+            var modal = document.getElementById('stock-confirm-modal');
+            if (!form || !modal) return;
+
+            var confirmed = false;
+            var ingredientName = /*[[${row.ingredientName}]]*/ 'Nguyên liệu';
+            var currentStockText = /*[[${row.quantityText}]]*/ '0';
+
+            var typeSelect = document.getElementById('movementType');
+            var qtyInput = document.getElementById('quantity');
+            var unitSelect = document.getElementById('unitKey');
+            var titleEl = document.getElementById('confirm-modal-title');
+            var iconEl = document.getElementById('confirm-modal-icon');
+            var summaryEl = document.getElementById('confirm-modal-summary');
+            var warningEl = document.getElementById('confirm-modal-warning');
+            var confirmBtn = document.getElementById('confirm-stock-submit');
+            var cancelBtn = document.getElementById('cancel-stock-modal');
+            var cancelXBtn = document.getElementById('cancel-stock-modal-x');
+
+            function closeModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            form.addEventListener('submit', function (e) {
+                if (confirmed) return;
+                e.preventDefault();
+
+                var typeVal = typeSelect ? typeSelect.value : '';
+                var typeLabel = typeSelect && typeSelect.selectedOptions[0] ? typeSelect.selectedOptions[0].text : typeVal;
+                var qty = qtyInput ? qtyInput.value : '';
+                var unitLabel = unitSelect && unitSelect.selectedOptions[0] ? unitSelect.selectedOptions[0].text : '';
+
+                var isDecrease = typeVal.indexOf('DISPOSE') === 0;
+                var isIncrease = typeVal === 'IMPORT';
+
+                if (isDecrease) {
+                    titleEl.textContent = 'Xác nhận giảm tồn kho';
+                    iconEl.textContent = 'trending_down';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-error';
+                    summaryEl.textContent = 'Bạn sắp giảm ' + ingredientName + ' (' + typeLabel + ') một lượng ' + qty + ' ' + unitLabel + ' (tồn kho hiện tại: ' + currentStockText + ').';
+                    warningEl.textContent = 'Giảm nguyên liệu này sẽ làm giảm ngay số phần khách có thể đặt của các món trên.';
+                } else if (isIncrease) {
+                    titleEl.textContent = 'Xác nhận tăng tồn kho';
+                    iconEl.textContent = 'trending_up';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-primary';
+                    summaryEl.textContent = 'Bạn sắp tăng ' + ingredientName + ' (' + typeLabel + ') một lượng ' + qty + ' ' + unitLabel + ' (tồn kho hiện tại: ' + currentStockText + ').';
+                    warningEl.textContent = 'Tăng nguyên liệu này sẽ tăng ngay số phần khách có thể đặt (tối đa bằng số phần mỗi ngày của món).';
+                } else {
+                    titleEl.textContent = 'Xác nhận điều chỉnh tồn kho';
+                    iconEl.textContent = 'tune';
+                    iconEl.className = 'material-symbols-outlined text-title-lg text-warning';
+                    summaryEl.textContent = 'Bạn sắp đặt tồn kho ' + ingredientName + ' (' + typeLabel + ') thành ' + qty + ' ' + unitLabel + ' (tồn kho hiện tại: ' + currentStockText + ').';
+                    warningEl.textContent = 'Điều chỉnh nguyên liệu này sẽ tính lại ngay số phần còn bán trên thực đơn của khách.';
+                }
+
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+            });
+
+            if (confirmBtn) {
+                confirmBtn.addEventListener('click', function () {
+                    confirmed = true;
+                    closeModal();
+                    form.submit();
+                });
+            }
+            if (cancelBtn) cancelBtn.addEventListener('click', closeModal);
+            if (cancelXBtn) cancelXBtn.addEventListener('click', closeModal);
+            modal.addEventListener('click', function (e) {
+                if (e.target === modal) closeModal();
+            });
+            document.addEventListener('keydown', function (e) {
+                if (e.key === 'Escape') closeModal();
+            });
+        })();
+    </script>
+</th:block>
+</body>
+</html>

@@ -1,21 +1,21 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/customer}">
 <head>
-    <title>New Recurring Order</title>
+    <title>Tạo đơn hàng định kỳ</title>
 </head>
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg max-w-3xl mx-auto w-full">
     <header class="flex flex-wrap items-end justify-between gap-4">
         <div>
-            <h1 class="font-headline text-headline-lg text-on-surface">Create Recurring Order</h1>
+            <h1 class="font-headline text-headline-lg text-on-surface">Tạo đơn hàng định kỳ</h1>
             <p class="font-body text-body-md text-on-surface-variant">
-                Turn your current cart into a weekly recurring morning schedule.
+                Chuyển giỏ hàng hiện tại của bạn thành lịch đặt bữa sáng định kỳ hằng tuần.
             </p>
         </div>
         <a th:href="@{/recurring}"
            class="inline-flex items-center gap-1 rounded-full bg-surface-container-low border border-outline-variant px-4 py-2 font-label text-label-lg text-primary hover:bg-lime-yellow transition-colors duration-state-change">
-            &larr; My Plans
+            &larr; Lịch định kỳ của tôi
         </a>
     </header>
 
@@ -25,14 +25,14 @@
         <span class="inline-flex items-center justify-center w-14 h-14 rounded-full bg-lime-yellow text-primary">
             <span class="material-symbols-outlined text-[28px]" aria-hidden="true">shopping_bag</span>
         </span>
-        <h2 class="font-headline text-headline-sm text-on-surface">Your cart is empty</h2>
+        <h2 class="font-headline text-headline-sm text-on-surface">Giỏ hàng của bạn đang trống</h2>
         <p class="font-body text-body-md text-on-surface-variant max-w-md">
-            Please add dishes or combos from a Branch menu to your cart first, then return here to schedule your weekly pickup.
+            Vui lòng thêm món hoặc combo từ thực đơn của một chi nhánh vào giỏ hàng trước, sau đó quay lại đây để lên lịch nhận hàng hằng tuần.
         </p>
         <a th:href="@{/menu}"
            class="mt-2 inline-flex items-center gap-1.5 rounded-full bg-primary px-6 py-2.5 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
             <span class="material-symbols-outlined text-title-md" aria-hidden="true">local_cafe</span>
-            <span>Browse Menu</span>
+            <span>Xem thực đơn</span>
         </a>
     </div>
 
@@ -40,10 +40,10 @@
     <div th:if="${hasCart}" class="bg-surface rounded-lg border border-outline-variant p-6 sm:p-8 flex flex-col gap-6">
         <!-- Branch & Cart Summary -->
         <div class="rounded bg-surface-container-low border border-outline-variant p-4">
-            <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Selected Branch</p>
-            <p class="font-title text-title-lg text-on-surface mt-0.5" th:text="${branchName}">Branch Name</p>
+            <p class="font-label text-label-md uppercase tracking-wider text-on-surface-variant">Chi nhánh đã chọn</p>
+            <p class="font-title text-title-lg text-on-surface mt-0.5" th:text="${branchName}">Tên chi nhánh</p>
             <p class="font-body text-body-md text-on-surface-variant mt-1">
-                <span class="font-mono text-primary" th:text="${cartItemCount}">2</span> item(s) in your cart will be scheduled on each selected weekday.
+                <span class="font-mono text-primary" th:text="${cartItemCount}">2</span> món trong giỏ hàng của bạn sẽ được lên lịch vào các ngày trong tuần đã chọn.
             </p>
         </div>
 
@@ -51,7 +51,7 @@
             <!-- Weekdays -->
             <div>
                 <label class="block font-label text-label-lg text-on-surface mb-2">
-                    Repeat on Weekdays <span class="text-error" aria-hidden="true">*</span>
+                    Lặp lại vào các ngày trong tuần <span class="text-error" aria-hidden="true">*</span>
                 </label>
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
                     <label th:each="day : ${weekdays}"
@@ -68,12 +68,12 @@
             <!-- Pickup Slot -->
             <div>
                 <label for="slotId" class="block font-label text-label-lg text-on-surface mb-1.5">
-                    Pickup Slot <span class="text-error" aria-hidden="true">*</span>
+                    Khung giờ nhận <span class="text-error" aria-hidden="true">*</span>
                 </label>
                 <select id="slotId" th:field="*{slotId}" required
                         th:classappend="${#fields.hasErrors('slotId')} ? 'border-error' : 'border-outline-variant'"
                         class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
-                    <option value="">-- Choose a Pickup Slot --</option>
+                    <option value="">-- Chọn khung giờ nhận --</option>
                     <option th:each="s : ${slots}" th:value="${s.slotId}" th:text="${s.timeRange}">
                         07:30 – 08:00
                     </option>
@@ -86,7 +86,7 @@
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                     <label for="startDate" class="block font-label text-label-lg text-on-surface mb-1.5">
-                        Start Date <span class="text-error" aria-hidden="true">*</span>
+                        Ngày bắt đầu <span class="text-error" aria-hidden="true">*</span>
                     </label>
                     <input id="startDate" type="date" th:field="*{startDate}" required th:attr="min=${minStartDate}"
                            th:classappend="${#fields.hasErrors('startDate')} ? 'border-error' : 'border-outline-variant'"
@@ -97,7 +97,7 @@
 
                 <div>
                     <label for="endDate" class="block font-label text-label-lg text-on-surface mb-1.5">
-                        End Date <span class="font-body text-label-md text-on-surface-variant">(optional)</span>
+                        Ngày kết thúc <span class="font-body text-label-md text-on-surface-variant">(không bắt buộc)</span>
                     </label>
                     <input id="endDate" type="date" th:field="*{endDate}" th:attr="min=${minStartDate}"
                            th:classappend="${#fields.hasErrors('endDate')} ? 'border-error' : 'border-outline-variant'"
@@ -109,25 +109,24 @@
 
             <!-- Payment Method -->
             <div>
-                <label for="paymentMethod" class="block font-label text-label-lg text-on-surface mb-1.5">
-                    Payment Method <span class="text-error" aria-hidden="true">*</span>
-                </label>
-                <select id="paymentMethod" th:field="*{paymentMethod}" required
-                        th:classappend="${#fields.hasErrors('paymentMethod')} ? 'border-error' : 'border-outline-variant'"
-                        class="w-full rounded border bg-surface px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none">
-                    <option th:each="pm : ${paymentMethods}" th:value="${pm}" th:text="${pm}">CASH</option>
-                </select>
-                <p th:if="${#fields.hasErrors('paymentMethod')}" th:errors="*{paymentMethod}"
-                   class="mt-1 text-label-md text-error"></p>
+                <span class="block font-label text-label-lg text-on-surface mb-1.5">Phương thức thanh toán</span>
+                <input type="hidden" name="paymentMethod" value="BANK_TRANSFER"/>
+                <p class="rounded border border-outline-variant bg-surface-container-low px-4 py-2.5 text-body-md text-on-surface">
+                    QR · Chuyển khoản ngân hàng
+                </p>
+                <p class="mt-1 text-label-md text-on-surface-variant">
+                    Mỗi đơn hàng được tạo vào ngày trước khi nhận và hiển thị trong mục Đơn hàng của tôi.
+                    Vui lòng thanh toán mã QR trước khi khung giờ nhận bắt đầu, nếu không đơn hàng sẽ hết hạn.
+                </p>
             </div>
 
             <!-- Note -->
             <div>
                 <label for="note" class="block font-label text-label-lg text-on-surface mb-1.5">
-                    Note <span class="font-body text-label-md text-on-surface-variant">(optional)</span>
+                    Ghi chú <span class="font-body text-label-md text-on-surface-variant">(không bắt buộc)</span>
                 </label>
                 <textarea id="note" th:field="*{note}" rows="2" maxlength="500"
-                          placeholder="e.g. Less ice, no sugar..."
+                          placeholder="VD: Ít đá, không đường..."
                           class="w-full rounded border border-outline-variant px-4 py-2.5 text-body-md text-on-surface focus:border-primary focus:ring-2 focus:ring-primary/20 focus:outline-none"></textarea>
                 <p th:if="${#fields.hasErrors('note')}" th:errors="*{note}"
                    class="mt-1 text-label-md text-error"></p>
@@ -137,11 +136,11 @@
                 <button type="submit"
                         class="inline-flex items-center gap-2 rounded-full bg-primary px-6 py-3 font-label text-label-lg text-on-primary hover:bg-forest-green transition-colors duration-state-change">
                     <span class="material-symbols-outlined text-title-md" aria-hidden="true">event_repeat</span>
-                    <span>Create Recurring Plan</span>
+                    <span>Tạo lịch định kỳ</span>
                 </button>
                 <a th:href="@{/recurring}"
                    class="rounded-full px-5 py-3 font-label text-label-lg text-on-surface-variant hover:text-on-surface">
-                    Cancel
+                    Hủy
                 </a>
             </div>
         </form>

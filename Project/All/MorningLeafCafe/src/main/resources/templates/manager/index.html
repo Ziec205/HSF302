@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
       layout:decorate="~{layouts/backoffice}">
 <head>
-    <title>Manager – Dashboard</title>
+    <title>Quản lý – Bảng điều khiển</title>
 </head>
 <body>
 <section layout:fragment="content">
@@ -11,70 +11,70 @@
         <div>
             <div class="flex items-center gap-2.5">
                 <h1 class="page-title"
-                    th:text="${dash.branchAssigned ? dash.branchName + ' Dashboard' : 'Branch Manager Dashboard'}">
-                    Branch Manager Dashboard
+                    th:text="${dash.branchAssigned ? 'Bảng điều khiển ' + dash.branchName : 'Bảng điều khiển Quản lý chi nhánh'}">
+                    Bảng điều khiển Quản lý chi nhánh
                 </h1>
                 <span th:if="${dash.branchAssigned}"
                       th:classappend="${dash.branchStatus == 'OPEN'} ? 'badge-primary' : (${dash.branchStatus == 'TEMPORARILY_CLOSED'} ? 'badge-warning' : 'badge-danger')"
                       class="badge"
-                      th:text="${dash.branchStatus}">OPEN</span>
+                      th:text="${@fmt.label(dash.branchStatus)}">ĐANG MỞ</span>
             </div>
             <p class="page-subtitle"
-               th:text="${dash.branchAssigned} ? (${dash.branchAddress} + ' • Snapshot for ' + ${#temporals.format(today, 'dd/MM/yyyy')}) : 'You have not been assigned to a branch yet.'">
-                Branch snapshot for today.
+               th:text="${dash.branchAssigned} ? (${dash.branchAddress} + ' • Tổng quan ngày ' + ${#temporals.format(today, 'dd/MM/yyyy')}) : 'Bạn chưa được phân công vào chi nhánh nào.'">
+                Tổng quan chi nhánh hôm nay.
             </p>
         </div>
         <a th:href="@{/staff}" class="btn btn-primary">
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> Today's Order Queue
+            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> Hàng đợi đơn hôm nay
         </a>
     </header>
 
     <!-- Unassigned branch notice -->
     <div th:if="${!dash.branchAssigned}" class="card-cream p-6 text-body-md text-on-surface-variant">
-        Your manager account is not assigned to a branch yet. Please contact an Admin to assign your branch.
+        Tài khoản quản lý của bạn chưa được phân công vào chi nhánh nào. Vui lòng liên hệ Quản trị viên để được phân công chi nhánh.
     </div>
 
     <!-- 6 branch KPI cards -->
-    <section th:if="${dash.branchAssigned}" aria-label="Branch metrics" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
+    <section th:if="${dash.branchAssigned}" aria-label="Chỉ số chi nhánh" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Orders Today</span>
+            <span class="stat-label">Đơn hàng hôm nay</span>
             <span class="stat-value" th:text="${dash.ordersToday}">0</span>
         </article>
 
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Revenue Today</span>
+            <span class="stat-label">Doanh thu hôm nay</span>
             <span class="stat-value text-primary" th:text="${@fmt.vnd(dash.revenueToday)}">0 ₫</span>
         </article>
 
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Slots Almost Full</span>
+            <span class="stat-label">Khung giờ sắp đầy</span>
             <div class="flex items-center justify-between gap-2">
                 <span class="stat-value" th:text="${#lists.size(dash.almostFullSlots)}">0</span>
-                <span th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-warning">≥ 80% Full</span>
+                <span th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-warning">≥ 80% sức chứa</span>
             </div>
         </article>
 
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Bulk Orders Waiting</span>
+            <span class="stat-label">Đơn lớn chờ duyệt</span>
             <div class="flex items-center justify-between gap-2">
                 <span class="stat-value text-primary" th:text="${dash.pendingBulkOrders}">0</span>
-                <span th:if="${dash.pendingBulkOrders > 0}" class="badge badge-lime">Needs Approval</span>
+                <span th:if="${dash.pendingBulkOrders > 0}" class="badge badge-lime">Cần duyệt</span>
             </div>
         </article>
 
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Late Orders Today</span>
+            <span class="stat-label">Đơn trễ hẹn hôm nay</span>
             <div class="flex items-center justify-between gap-2">
                 <span class="stat-value text-error" th:text="${dash.lateOrdersToday}">0</span>
-                <span th:if="${dash.lateOrdersToday > 0}" class="badge badge-danger">Attention</span>
+                <span th:if="${dash.lateOrdersToday > 0}" class="badge badge-danger">Cần chú ý</span>
             </div>
         </article>
 
         <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Pending Refunds</span>
+            <span class="stat-label">Hoàn tiền chờ xử lý</span>
             <div class="flex items-center justify-between gap-2">
                 <span class="stat-value text-warning" th:text="${dash.pendingRefunds}">0</span>
-                <span th:if="${dash.pendingRefunds > 0}" class="badge badge-warning">Pending</span>
+                <span th:if="${dash.pendingRefunds > 0}" class="badge badge-warning">Chờ xử lý</span>
             </div>
         </article>
     </section>
@@ -83,26 +83,26 @@
     <section th:if="${dash.branchAssigned}" class="card p-6 flex flex-col gap-gutter-md">
         <div class="flex items-center justify-between gap-4">
             <div>
-                <h2 class="font-headline text-headline-md text-on-surface">Pickup Slots Filling Up Today</h2>
-                <p class="page-subtitle">Slots at 80% capacity or higher for orders or items.</p>
+                <h2 class="font-headline text-headline-md text-on-surface">Các khung giờ nhận hàng sắp đầy hôm nay</h2>
+                <p class="page-subtitle">Các khung giờ đã đạt từ 80% sức chứa trở lên về số đơn hoặc số món.</p>
             </div>
             <a th:href="@{/manager/slots}" class="btn btn-secondary">
-                <span class="material-symbols-outlined" aria-hidden="true">schedule</span> Manage Slots
+                <span class="material-symbols-outlined" aria-hidden="true">schedule</span> Quản lý khung giờ
             </a>
         </div>
 
         <p th:if="${#lists.isEmpty(dash.almostFullSlots)}" class="text-body-md text-on-surface-variant">
-            All pickup slots currently have comfortable capacity available today.
+            Tất cả các khung giờ nhận hàng hôm nay hiện vẫn còn nhiều chỗ trống.
         </p>
 
         <div th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="overflow-x-auto">
             <table class="data-table">
                 <thead>
                 <tr>
-                    <th>Pickup Slot</th>
-                    <th>Orders Used</th>
-                    <th>Items Used</th>
-                    <th>Status</th>
+                    <th>Khung giờ nhận</th>
+                    <th>Số đơn đã đặt</th>
+                    <th>Số món đã đặt</th>
+                    <th>Trạng thái</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -111,8 +111,8 @@
                     <td class="font-mono" th:text="${slot.usedOrders} + ' / ' + ${slot.maxOrders}">8 / 10</td>
                     <td class="font-mono" th:text="${slot.usedItems} + ' / ' + ${slot.maxItems}">40 / 50</td>
                     <td>
-                        <span th:if="${slot.full}" class="badge badge-danger">Full</span>
-                        <span th:unless="${slot.full}" class="badge badge-warning">Almost Full</span>
+                        <span th:if="${slot.full}" class="badge badge-danger">Đã đầy</span>
+                        <span th:unless="${slot.full}" class="badge badge-warning">Sắp đầy</span>
                     </td>
                 </tr>
                 </tbody>
@@ -122,7 +122,7 @@
 
     <!-- Quick links -->
     <section th:if="${dash.branchAssigned}" class="flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-md text-on-surface">Branch Quick Links</h2>
+        <h2 class="font-headline text-headline-md text-on-surface">Lối tắt chi nhánh</h2>
         <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
             <a th:href="@{/manager/staff}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
                 <div class="flex items-center gap-3">
@@ -130,8 +130,8 @@
                         <span class="material-symbols-outlined" aria-hidden="true">badge</span>
                     </span>
                     <div>
-                        <p class="font-title text-title-md text-on-surface" th:text="'Branch Staff (' + ${dash.staffCount} + ')'">Branch Staff</p>
-                        <p class="page-subtitle">Add or lock staff accounts</p>
+                        <p class="font-title text-title-md text-on-surface" th:text="'Nhân viên chi nhánh (' + ${dash.staffCount} + ')'">Nhân viên chi nhánh</p>
+                        <p class="page-subtitle">Thêm hoặc khóa tài khoản nhân viên</p>
                     </div>
                 </div>
                 <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
@@ -143,8 +143,8 @@
                         <span class="material-symbols-outlined" aria-hidden="true">flag</span>
                     </span>
                     <div>
-                        <p class="font-title text-title-md text-on-surface">Flagged Customers</p>
-                        <p class="page-subtitle">Review no-shows &amp; cancels</p>
+                        <p class="font-title text-title-md text-on-surface">Khách hàng bị gắn cờ</p>
+                        <p class="page-subtitle">Xem xét khách không đến nhận &amp; hủy đơn</p>
                     </div>
                 </div>
                 <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
@@ -156,8 +156,8 @@
                         <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
                     </span>
                     <div>
-                        <p class="font-title text-title-md text-on-surface">Bulk Orders</p>
-                        <p class="page-subtitle">Approve or reject large orders</p>
+                        <p class="font-title text-title-md text-on-surface">Đơn hàng số lượng lớn</p>
+                        <p class="page-subtitle">Duyệt hoặc từ chối đơn hàng lớn</p>
                     </div>
                 </div>
                 <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>

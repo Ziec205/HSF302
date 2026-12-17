@@ -26,7 +26,7 @@ public class AccountUserDetailsService implements UserDetailsService {
         String identifier = username == null ? "" : username.trim();
         Account account = accountRepository.findByUsername(identifier)
                 .or(() -> accountRepository.findByEmail(identifier.toLowerCase()))
-                .orElseThrow(() -> new UsernameNotFoundException("Account not found"));
+                .orElseThrow(() -> new UsernameNotFoundException("Không tìm thấy tài khoản"));
         return User.withUsername(account.getUsername())
                 .password(account.getPassword())
                 .authorities(List.of(new SimpleGrantedAuthority("ROLE_" + account.getRole().name())))

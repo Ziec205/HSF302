@@ -1,6 +1,6 @@
 package com.morningleaf.mvc.service.impl.menu;
 
-import com.morningleaf.mvc.dto.menu.DishDTO;
+import com.morningleaf.mvc.dto.menu.request.DishDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.AccountStatus;
 import com.morningleaf.mvc.entity.account.Role;
@@ -51,9 +51,9 @@ public class DishServiceImpl implements DishService {
     public Dish getById(Integer id) {
         requireAdmin();
         if (id == null) {
-            throw new NotFoundException("Dish not found");
+            throw new NotFoundException("Không tìm thấy món");
         }
-        return dishRepository.findById(id).orElseThrow(() -> new NotFoundException("Dish not found"));
+        return dishRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy món"));
     }
 
     @Override
@@ -68,7 +68,7 @@ public class DishServiceImpl implements DishService {
                 || dto.getPrice().compareTo(BigDecimal.ZERO) <= 0
                 || dto.getPrice().scale() > 2
                 || dto.getPrice().precision() - dto.getPrice().scale() > 8) {
-            throw new BusinessException("A valid dish name, category, description, image URL and price are required");
+            throw new BusinessException("Vui lòng nhập tên, danh mục, mô tả, đường dẫn ảnh và giá hợp lệ");
         }
 
         Integer id = dto.getDishId();
@@ -76,12 +76,12 @@ public class DishServiceImpl implements DishService {
         boolean duplicate = id == null ? dishRepository.existsByDishName(dto.getDishName())
                 : dishRepository.existsByDishNameAndDishIdNot(dto.getDishName(), id);
         if (duplicate) {
-            throw new BusinessException("Dish name already exists");
+            throw new BusinessException("Tên món đã tồn tại");
         }
         Category category = categoryRepository.findById(dto.getCategoryId())
-                .orElseThrow(() -> new NotFoundException("Category not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy danh mục"));
         if (!category.isActive()) {
-            throw new BusinessException("Category is inactive");
+            throw new BusinessException("Danh mục đang bị tắt");
         }
 
         dish.setDishName(dto.getDishName());
@@ -122,12 +122,12 @@ public class DishServiceImpl implements DishService {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
                 || authentication.getAuthorities().stream().noneMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()))) {
-            throw new AccessDeniedException("Admin access is required");
+            throw new AccessDeniedException("Cần quyền Admin");
         }
         Account account = accountRepository.findByUsername(authentication.getName())
-                .orElseThrow(() -> new AccessDeniedException("Admin account not found"));
+                .orElseThrow(() -> new AccessDeniedException("Không tìm thấy tài khoản Admin"));
         if (account.getRole() != Role.ADMIN || account.getStatus() != AccountStatus.ACTIVE) {
-            throw new AccessDeniedException("Admin access is required");
+            throw new AccessDeniedException("Cần quyền Admin");
         }
         return account;
     }

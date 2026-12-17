@@ -1,9 +1,9 @@
 package com.morningleaf.mvc.service.impl.order;
 
-import com.morningleaf.mvc.dto.order.Cart;
-import com.morningleaf.mvc.dto.order.CartLine;
-import com.morningleaf.mvc.dto.order.CheckoutDTO;
-import com.morningleaf.mvc.dto.order.RecurringOrderDTO;
+import com.morningleaf.mvc.dto.order.request.Cart;
+import com.morningleaf.mvc.dto.order.request.CartLine;
+import com.morningleaf.mvc.dto.order.request.CheckoutDTO;
+import com.morningleaf.mvc.dto.order.request.RecurringOrderDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.entity.branch.Branch;
@@ -13,6 +13,7 @@ import com.morningleaf.mvc.entity.menu.Dish;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.RecurringOrder;
 import com.morningleaf.mvc.entity.order.RecurringOrderItem;
+import com.morningleaf.mvc.entity.payment.PaymentMethod;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
 import com.morningleaf.mvc.repository.branch.BranchRepository;
@@ -34,6 +35,7 @@ import org.springframework.transaction.support.TransactionTemplate;
 
 import java.time.DayOfWeek;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
@@ -47,7 +49,9 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
     private static final Logger log = LoggerFactory.getLogger(RecurringOrderServiceImpl.class);
 
     /** Marks the line of the plan note that holds the last skip reason (the rest is the customer's note). */
-    private static final String SKIP_PREFIX = "[Skipped ";
+    private static final String SKIP_PREFIX = "[Bỏ qua ";
+    /** Prefix used by plans skipped before the interface was translated. */
+    private static final String OLD_SKIP_PREFIX = "[Skipped ";
     private static final int NOTE_MAX = 500;
 
     private final RecurringOrderRepository recurringOrderRepository;
@@ -84,12 +88,12 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
     @Override
     public RecurringOrder getForCustomer(Account customer, Integer id) {
         if (id == null || customer == null) {
-            throw new NotFoundException("Recurring order not found");
+            throw new NotFoundException("Không tìm thấy lịch đặt định kỳ");
         }
         RecurringOrder plan = recurringOrderRepository.findById(id)
-                .orElseThrow(() -> new NotFoundException("Recurring order not found"));
+                .orElseThrow(() -> new NotFoundException("Không tìm thấy lịch đặt định kỳ"));
         if (!Objects.equals(plan.getCustomer().getAccountId(), customer.getAccountId())) {
-            throw new NotFoundException("Recurring order not found");
+            throw new NotFoundException("Không tìm thấy lịch đặt định kỳ");
         }
         return plan;
     }
@@ -98,38 +102,38 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
     @Transactional
     public RecurringOrder create(Account customer, Cart cart, RecurringOrderDTO dto) {
         if (customer == null || customer.getRole() != Role.CUSTOMER) {
-            throw new BusinessException("Only customers can create recurring orders");
+            throw new BusinessException("Chỉ khách hàng mới được tạo lịch đặt định kỳ");
         }
         if (cart == null || cart.isEmpty() || cart.getBranchId() == null) {
-            throw new BusinessException("Your cart is empty. Add dishes before creating a recurring order.");
+            throw new BusinessException("Giỏ hàng đang trống. Hãy thêm món trước khi tạo lịch đặt định kỳ.");
         }
-        if (dto == null || dto.getSlotId() == null || dto.getPaymentMethod() == null) {
-            throw new BusinessException("Please choose a pickup slot and a payment method");
+        if (dto == null || dto.getSlotId() == null) {
+            throw new BusinessException("Vui lòng chọn khung giờ nhận");
         }
         if (dto.getDays() == null || dto.getDays().isEmpty()) {
-            throw new BusinessException("Choose at least one weekday");
+            throw new BusinessException("Vui lòng chọn ít nhất một ngày trong tuần");
         }
         LocalDate today = LocalDate.now();
         if (dto.getStartDate() == null || !dto.getStartDate().isAfter(today)) {
-            throw new BusinessException("Start date must be after today");
+            throw new BusinessException("Ngày bắt đầu phải sau hôm nay");
         }
         if (dto.getEndDate() != null && dto.getEndDate().isBefore(dto.getStartDate())) {
-            throw new BusinessException("End date must not be before the start date");
+            throw new BusinessException("Ngày kết thúc không được trước ngày bắt đầu");
         }
 
         // The whole plan belongs to the cart's branch (BR28).
         Branch branch = branchRepository.findById(cart.getBranchId())
-                .orElseThrow(() -> new BusinessException("The branch of your cart no longer exists"));
+                .orElseThrow(() -> new BusinessException("Chi nhánh trong giỏ hàng không còn tồn tại"));
         if (!branch.isOpen()) {
-            throw new BusinessException("Branch " + branch.getBranchName() + " is not taking orders right now");
+            throw new BusinessException("Chi nhánh " + branch.getBranchName() + " hiện không nhận đơn");
         }
         PickupSlot slot = slotRepository.findById(dto.getSlotId())
-                .orElseThrow(() -> new BusinessException("Pickup slot not found"));
+                .orElseThrow(() -> new BusinessException("Không tìm thấy khung giờ nhận"));
         if (!Objects.equals(slot.getBranch().getBranchId(), branch.getBranchId())) {
-            throw new BusinessException("The pickup slot does not belong to branch " + branch.getBranchName());
+            throw new BusinessException("Khung giờ nhận không thuộc chi nhánh " + branch.getBranchName());
         }
         if (!slot.isActive()) {
-            throw new BusinessException("This pickup slot is no longer available");
+            throw new BusinessException("Khung giờ này không còn nhận đơn");
         }
 
         RecurringOrder plan = new RecurringOrder();
@@ -140,7 +144,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
                 .map(DayOfWeek::name).collect(Collectors.joining(",")));
         plan.setStartDate(dto.getStartDate());
         plan.setEndDate(dto.getEndDate());
-        plan.setPaymentMethod(dto.getPaymentMethod());
+        plan.setPaymentMethod(PaymentMethod.BANK_TRANSFER); // checkout takes QR payment only
         plan.setNote(dto.getNote());
         plan.setActive(true);
 
@@ -154,23 +158,23 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
             item.setQuantity(line.getQuantity());
             if (line.getType() == CartLine.Type.DISH) {
                 Dish dish = dishRepository.findById(line.getRefId())
-                        .orElseThrow(() -> new BusinessException("A dish in your cart no longer exists"));
+                        .orElseThrow(() -> new BusinessException("Một món trong giỏ không còn tồn tại"));
                 if (branchDishRepository.findByBranchAndDish(branch, dish).isEmpty()) {
-                    throw new BusinessException(dish.getDishName() + " is not sold at this branch");
+                    throw new BusinessException(dish.getDishName() + " không bán tại chi nhánh này");
                 }
                 item.setDish(dish);
             } else {
                 Combo combo = comboRepository.findById(line.getRefId())
-                        .orElseThrow(() -> new BusinessException("A combo in your cart no longer exists"));
+                        .orElseThrow(() -> new BusinessException("Một combo trong giỏ không còn tồn tại"));
                 if (!Objects.equals(combo.getBranch().getBranchId(), branch.getBranchId())) {
-                    throw new BusinessException("Combo " + combo.getComboName() + " is not sold at this branch");
+                    throw new BusinessException("Combo " + combo.getComboName() + " không bán tại chi nhánh này");
                 }
                 item.setCombo(combo);
             }
             plan.getItems().add(item);
         }
         if (plan.getItems().isEmpty()) {
-            throw new BusinessException("Your cart is empty. Add dishes before creating a recurring order.");
+            throw new BusinessException("Giỏ hàng đang trống. Hãy thêm món trước khi tạo lịch đặt định kỳ.");
         }
         return recurringOrderRepository.save(plan);
     }
@@ -180,7 +184,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
     public void pause(Account customer, Integer id) {
         RecurringOrder plan = getForCustomer(customer, id);
         if (isEnded(plan)) {
-            throw new BusinessException("This recurring order has already ended");
+            throw new BusinessException("Lịch đặt định kỳ này đã kết thúc");
         }
         plan.setActive(false);
     }
@@ -190,7 +194,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
     public void resume(Account customer, Integer id) {
         RecurringOrder plan = getForCustomer(customer, id);
         if (isEnded(plan)) {
-            throw new BusinessException("This recurring order has ended and cannot be resumed");
+            throw new BusinessException("Lịch đặt định kỳ này đã kết thúc nên không thể bật lại");
         }
         plan.setActive(true);
     }
@@ -202,6 +206,9 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         RecurringOrder plan = getForCustomer(customer, id);
         LocalDate yesterday = LocalDate.now().minusDays(1);
         plan.setActive(false);
+        if (plan.getStartDate().isAfter(yesterday)) {
+            plan.setStartDate(yesterday); // a plan that has not started yet: keep start <= end (ck_recurring_orders_dates)
+        }
         if (plan.getEndDate() == null || plan.getEndDate().isAfter(yesterday)) {
             plan.setEndDate(yesterday);
         }
@@ -234,7 +241,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
                 recordSkip(planId, day, ex.getMessage());
             } catch (RuntimeException ex) {
                 log.warn("Recurring order {} could not be generated for {}: {}", planId, day, ex.getMessage());
-                recordSkip(planId, day, "Unexpected error, please contact the store");
+                recordSkip(planId, day, "Lỗi không mong muốn, vui lòng liên hệ quán");
             }
         }
         return created;
@@ -266,11 +273,20 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         CheckoutDTO dto = new CheckoutDTO();
         dto.setPickupDate(day);
         dto.setSlotId(plan.getSlot().getSlotId());
-        dto.setPaymentMethod(plan.getPaymentMethod());
+        // Online orders are paid by QR only; older plans saved with CASH are generated the same way.
+        dto.setPaymentMethod(PaymentMethod.BANK_TRANSFER);
         dto.setNote(customerNote(plan.getNote()));
 
         Order order = orderService.checkout(plan.getCustomer(), cart, dto);
         order.setRecurringOrder(plan);
+        // The order is created the night before, when nobody is awake to pay within the usual hold time:
+        // the customer can pay its QR until the pickup slot starts.
+        if (order.getPaymentDeadline() != null) {
+            LocalDateTime slotStart = day.atTime(plan.getSlot().getStartTime());
+            if (slotStart.isAfter(order.getPaymentDeadline())) {
+                order.setPaymentDeadline(slotStart);
+            }
+        }
         orderRepository.save(order);
 
         plan.setLastGeneratedDate(day);
@@ -283,7 +299,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         try {
             transactionTemplate.executeWithoutResult(status -> recurringOrderRepository.findById(planId).ifPresent(plan -> {
                 String own = customerNote(plan.getNote());
-                String skip = SKIP_PREFIX + day + "] " + (reason == null ? "Could not create the order" : reason);
+                String skip = SKIP_PREFIX + day + "] " + (reason == null ? "Không tạo được đơn" : reason);
                 String note = own == null ? skip : own + "\n" + skip;
                 plan.setNote(note.length() > NOTE_MAX ? note.substring(0, NOTE_MAX) : note);
             }));
@@ -297,7 +313,7 @@ public class RecurringOrderServiceImpl implements RecurringOrderService {
         if (note == null) {
             return null;
         }
-        int idx = note.indexOf(SKIP_PREFIX);
+        int idx = Math.max(note.indexOf(SKIP_PREFIX), note.indexOf(OLD_SKIP_PREFIX));
         String own = (idx < 0 ? note : note.substring(0, idx)).trim();
         return own.isEmpty() ? null : own;
     }

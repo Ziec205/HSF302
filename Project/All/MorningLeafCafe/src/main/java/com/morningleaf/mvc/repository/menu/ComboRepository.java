@@ -10,7 +10,7 @@ import org.springframework.data.repository.query.Param;
 
 public interface ComboRepository extends JpaRepository<Combo, Integer> {
 
-    /** A Manager only sees and edits combos of his own branch. */
+    
     List<Combo> findByBranchOrderByComboNameAsc(Branch branch);
 
     List<Combo> findByBranchAndActiveTrueOrderByComboNameAsc(Branch branch);

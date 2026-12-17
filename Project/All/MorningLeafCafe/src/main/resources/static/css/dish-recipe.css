@@ -1,0 +1,55 @@
+.recipe-page {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+}
+
+.recipe-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 1rem;
+}
+
+.recipe-card {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+}
+
+.recipe-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+}
+
+.recipe-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--color-outline-variant, #d8dfd2);
+    border-radius: 0.75rem;
+}
+
+.recipe-table th {
+    white-space: nowrap;
+    font-weight: 700;
+    font-size: 0.875rem;
+}
+
+.recipe-table .num-col {
+    text-align: right;
+    white-space: nowrap;
+    width: 3.5rem;
+}
+
+.recipe-table .line-qty {
+    max-width: 9rem;
+}
+
+.recipe-table .line-base-preview {
+    white-space: nowrap;
+    color: var(--color-primary, #2c5e3b);
+    font-weight: 600;
+}

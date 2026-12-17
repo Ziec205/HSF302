@@ -1,103 +1,147 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
 <body>
-<header th:fragment="header" class="sticky top-0 z-30 bg-surface border-b border-outline-variant">
-    <div class="max-w-7xl mx-auto px-gutter-md md:px-gutter-xl py-3 flex flex-wrap items-center justify-between gap-gutter-md">
-        <!-- Left: Brand + Homepage & Menu & Branch -->
-        <div class="flex items-center gap-3 md:gap-5 flex-wrap">
-            <a th:href="@{/}" class="flex items-center gap-gutter-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-full pr-2">
-                <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-primary text-on-primary">
-                    <span class="material-symbols-outlined text-title-lg" aria-hidden="true">eco</span>
-                </span>
-                <span class="font-headline text-headline-sm text-primary">Morning Leaf Cafe</span>
+<header th:fragment="header" id="site-navbar"
+        class="sticky top-0 z-40 backdrop-blur-md bg-[#F7F4EF]/85 border-b border-stone-300/60 transition-all duration-300">
+    <div class="max-w-7xl mx-auto px-5 sm:px-8 py-3.5 flex items-center justify-between gap-4">
+        <!-- Left: Refined Logo + Editorial Wordmark -->
+        <a th:href="@{/}" class="cursor-pointer flex items-center gap-2.5 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E4D35] rounded-full pr-2">
+            <span class="inline-flex items-center justify-center w-9 h-9 rounded-full bg-[#1E4D35] text-[#F7F4EF] transition-transform duration-300 group-hover:scale-105">
+                <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/>
+                    <path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>
+                </svg>
+            </span>
+            <span class="font-serif-editorial text-2xl font-semibold tracking-tight text-[#1C1917] leading-none">
+                Morning Leaf
+            </span>
+        </a>
+
+        <!-- Center: Clean Minimal Navigation -->
+        <nav aria-label="Điều hướng chính" class="hidden md:flex items-center gap-7">
+            <a th:href="@{/}"
+               th:classappend="${currentPath == '/'} ? 'text-[#1E4D35] font-semibold' : 'text-[#57534E] hover:text-[#1C1917]'"
+               class="cursor-pointer text-[14px] font-label transition-colors duration-200 relative py-1">
+                Trang chủ
             </a>
+            <a th:href="@{/menu}"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/menu')} ? 'text-[#1E4D35] font-semibold' : 'text-[#57534E] hover:text-[#1C1917]'"
+               class="cursor-pointer text-[14px] font-label transition-colors duration-200 relative py-1">
+                Thực đơn
+            </a>
+            <a th:href="@{/#branches}"
+               class="cursor-pointer text-[14px] font-label text-[#57534E] hover:text-[#1C1917] transition-colors duration-200 relative py-1">
+                Chi nhánh
+            </a>
+            <a th:href="@{/recurring}"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/recurring')} ? 'text-[#1E4D35] font-semibold' : 'text-[#57534E] hover:text-[#1C1917]'"
+               class="cursor-pointer text-[14px] font-label transition-colors duration-200 relative py-1">
+                Đặt lịch định kỳ
+            </a>
+        </nav>
 
-            <nav aria-label="Primary navigation" class="flex items-center gap-1 md:gap-2">
-                <a th:href="@{/}"
-                   th:classappend="${currentPath == '/'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
-                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
-                    <span>Homepage</span>
-                </a>
-                <a th:href="@{/menu}"
-                   th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/menu')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
-                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
-                    <span>Menu &amp; Branch</span>
-                </a>
-            </nav>
-        </div>
-
-        <!-- Right: Cart + Guest Auth / Profile Dropdown -->
-        <div class="flex items-center gap-1.5 md:gap-2">
-            <a th:href="@{/cart}"
-               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/cart')} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
-               class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
-                <span class="material-symbols-outlined text-title-md" aria-hidden="true">shopping_bag</span>
-                <span>Cart</span>
+        <!-- Right: Cart Icon + Auth / Profile + Sleek Pill CTA -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Cart icon with live item counter badge -->
+            <a th:href="@{/cart}" aria-label="Giỏ hàng"
+               th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/cart')} ? 'bg-[#1E4D35]/10 text-[#1E4D35]' : 'text-[#1C1917] hover:bg-stone-200/70'"
+               class="cursor-pointer relative inline-flex items-center justify-center w-10 h-10 rounded-full transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1E4D35]">
+                <svg viewBox="0 0 24 24" class="w-5 h-5 fill-none stroke-current" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/>
+                    <path d="M3 6h18"/>
+                    <path d="M16 10a4 4 0 0 1-8 0"/>
+                </svg>
                 <span th:if="${cartCount != null and cartCount > 0}"
                       th:text="${cartCount}"
-                      class="inline-flex items-center justify-center min-w-5 h-5 px-1.5 rounded-full bg-lime-yellow text-on-secondary-container font-mono text-label-sm">0</span>
+                      class="absolute -top-0.5 -right-0.5 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-[#C46D3B] text-white font-mono text-[10px] font-semibold">0</span>
             </a>
 
             <!-- Guest actions -->
             <th:block th:if="${currentUser == null}">
                 <a th:href="@{/login}"
-                   th:classappend="${currentPath == '/login'} ? 'bg-lime-yellow text-on-secondary-container' : 'text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface'"
-                   class="px-3.5 py-2 rounded-full font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
-                    Sign In
+                   class="cursor-pointer hidden sm:inline-flex items-center px-3.5 py-2 rounded-full text-[14px] font-label text-[#1C1917] hover:text-[#1E4D35] transition-colors duration-200">
+                    Đăng nhập
                 </a>
-                <a th:href="@{/register}"
-                   class="px-4 py-2 rounded-full bg-primary text-on-primary hover:bg-forest-green font-label text-label-lg whitespace-nowrap transition-colors duration-state-change">
-                    Register
+                <a th:href="@{/menu}"
+                   class="cursor-pointer inline-flex items-center gap-1.5 px-5 py-2.5 rounded-full bg-[#1E4D35] text-[#F7F4EF] hover:bg-[#143725] text-[13px] sm:text-[14px] font-label font-medium transition-all duration-200 active:scale-[0.98] shadow-sm">
+                    <span>Đặt món ngay</span>
                 </a>
             </th:block>
 
-            <!-- Logged-in Profile Dropdown (Right) -->
-            <details th:if="${currentUser != null}" class="relative" id="profileMenu">
-                <summary th:classappend="${currentPath != null and #strings.startsWith(currentPath, '/profile')} ? 'bg-lime-yellow text-on-secondary-container border-primary' : 'bg-surface-container-low text-on-surface border-outline-variant hover:border-sage-mint'"
-                         class="list-none cursor-pointer inline-flex items-center gap-1.5 pl-2.5 pr-3 py-1.5 rounded-full border font-label text-label-lg whitespace-nowrap transition-colors duration-state-change select-none">
-                    <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-primary text-on-primary">
-                        <span class="material-symbols-outlined text-body-md" aria-hidden="true">person</span>
-                    </span>
-                    <span>Profile</span>
-                    <span class="material-symbols-outlined text-title-md text-on-surface-variant" aria-hidden="true">expand_more</span>
-                </summary>
+            <!-- Logged-in Profile Dropdown -->
+            <th:block th:if="${currentUser != null}">
+                <details class="relative" id="profileMenu">
+                    <summary class="list-none cursor-pointer inline-flex items-center gap-2 pl-1.5 pr-3 py-1 rounded-full border border-stone-300/80 bg-white/70 hover:border-[#1E4D35] text-[#1C1917] font-label text-[13px] transition-colors duration-200 select-none">
+                        <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#1E4D35] text-[#F7F4EF] font-medium text-xs"
+                              th:text="${#strings.isEmpty(currentUser.fullName) ? 'U' : #strings.toUpperCase(#strings.substring(currentUser.fullName, 0, 1))}">H</span>
+                        <span class="hidden sm:inline max-w-[110px] truncate" th:text="${currentUser.fullName}">Hồ sơ</span>
+                        <svg viewBox="0 0 24 24" class="w-4 h-4 fill-none stroke-current text-[#57534E]" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path d="m6 9 6 6 6-6"/>
+                        </svg>
+                    </summary>
 
-                <div class="absolute right-0 mt-2 w-56 rounded-lg bg-surface border border-outline-variant shadow-lg py-2 z-40">
-                    <div class="px-4 py-2.5 border-b border-outline-variant">
-                        <p class="font-title text-title-md text-on-surface truncate" th:text="${currentUser.fullName}">Customer Name</p>
-                        <div class="mt-0.5 flex items-center gap-2">
-                            <span class="font-mono text-label-sm text-on-surface-variant truncate" th:text="'@' + ${currentUser.username}">@username</span>
-                            <span class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm uppercase"
-                                  th:text="${currentUser.role}">CUSTOMER</span>
+                    <div class="absolute right-0 mt-2.5 w-60 rounded-2xl bg-[#F7F4EF] border border-stone-300/80 shadow-xl py-2 z-50">
+                        <div class="px-4 py-3 border-b border-stone-300/60">
+                            <p class="font-title text-[14px] font-semibold text-[#1C1917] truncate" th:text="${currentUser.fullName}">Tên khách hàng</p>
+                            <div class="mt-1 flex items-center gap-2">
+                                <span class="font-mono text-[11px] text-[#57534E] truncate" th:text="'@' + ${currentUser.username}">@username</span>
+                                <span class="px-2 py-0.5 rounded-full bg-[#1E4D35]/10 text-[#1E4D35] font-mono text-[10px] uppercase font-semibold"
+                                      th:text="${@fmt.label(currentUser.role)}">CUSTOMER</span>
+                            </div>
+                        </div>
+
+                        <div class="py-1">
+                            <a th:href="@{/profile}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1C1917] hover:bg-stone-200/60 hover:text-[#1E4D35] transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">account_circle</span>
+                                <span>Hồ sơ cá nhân</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/orders}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1C1917] hover:bg-stone-200/60 hover:text-[#1E4D35] transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">receipt_long</span>
+                                <span>Đơn hàng của tôi</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/recurring}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1C1917] hover:bg-stone-200/60 hover:text-[#1E4D35] transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">event_repeat</span>
+                                <span>Lịch đặt định kỳ</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/vouchers}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1C1917] hover:bg-stone-200/60 hover:text-[#1E4D35] transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">confirmation_number</span>
+                                <span>Ưu đãi &amp; Voucher</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'ADMIN'}" th:href="@{/admin}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1E4D35] font-medium hover:bg-stone-200/60 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                                <span>Trang quản trị</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'MANAGER'}" th:href="@{/manager}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1E4D35] font-medium hover:bg-stone-200/60 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                                <span>Trang quản lý</span>
+                            </a>
+                            <a th:if="${currentUser.role.name() == 'STAFF'}" th:href="@{/staff}"
+                               class="flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#1E4D35] font-medium hover:bg-stone-200/60 transition-colors">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">dashboard</span>
+                                <span>Hàng đợi nhân viên</span>
+                            </a>
+                            <div class="my-1 border-t border-stone-300/60"></div>
+                            <form th:action="@{/logout}" method="post">
+                                <button type="submit"
+                                        class="cursor-pointer w-full flex items-center gap-2.5 px-4 py-2 text-[14px] font-label text-[#BA1A1A] hover:bg-red-50 transition-colors text-left">
+                                    <span class="material-symbols-outlined text-[18px]" aria-hidden="true">logout</span>
+                                    <span>Đăng xuất</span>
+                                </button>
+                            </form>
                         </div>
                     </div>
-
-                    <div class="py-1">
-                        <a th:href="@{/profile}"
-                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">account_circle</span>
-                            <span>Profile</span>
-                        </a>
-                        <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/orders}"
-                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">receipt_long</span>
-                            <span>My Orders</span>
-                        </a>
-                        <a th:if="${currentUser.role.name() == 'CUSTOMER'}" th:href="@{/vouchers}"
-                           class="flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-on-surface hover:bg-surface-container-low hover:text-primary transition-colors duration-state-change">
-                            <span class="material-symbols-outlined text-title-md" aria-hidden="true">confirmation_number</span>
-                            <span>My Vouchers</span>
-                        </a>
-                        <form th:action="@{/logout}" method="post">
-                            <button type="submit"
-                                    class="w-full flex items-center gap-2.5 px-4 py-2 font-label text-label-lg text-error hover:bg-error-container/60 transition-colors duration-state-change text-left">
-                                <span class="material-symbols-outlined text-title-md" aria-hidden="true">logout</span>
-                                <span>Sign Out</span>
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </details>
+                </details>
+                <a th:href="@{/menu}"
+                   class="cursor-pointer hidden sm:inline-flex items-center gap-1.5 px-5 py-2 rounded-full bg-[#1E4D35] text-[#F7F4EF] hover:bg-[#143725] text-[13px] font-label font-medium transition-all duration-200 active:scale-[0.98]">
+                    <span>Đặt món ngay</span>
+                </a>
+            </th:block>
         </div>
     </div>
 
@@ -108,6 +152,17 @@
                 menu.open = false;
             }
         });
+        window.addEventListener('scroll', function () {
+            var nav = document.getElementById('site-navbar');
+            if (!nav) return;
+            if (window.scrollY > 12) {
+                nav.classList.add('shadow-sm', 'bg-[#F7F4EF]/95');
+                nav.classList.remove('bg-[#F7F4EF]/85');
+            } else {
+                nav.classList.remove('shadow-sm', 'bg-[#F7F4EF]/95');
+                nav.classList.add('bg-[#F7F4EF]/85');
+            }
+        }, { passive: true });
     </script>
 </header>
 </body>

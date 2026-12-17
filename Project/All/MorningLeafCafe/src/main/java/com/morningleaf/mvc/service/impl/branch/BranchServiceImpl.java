@@ -1,13 +1,16 @@
 package com.morningleaf.mvc.service.impl.branch;
 
-import com.morningleaf.mvc.dto.branch.BranchCloseDTO;
-import com.morningleaf.mvc.dto.branch.BranchDTO;
+import com.morningleaf.mvc.dto.branch.response.BranchCancelOrdersResult;
+import com.morningleaf.mvc.dto.branch.request.BranchCloseDTO;
+import com.morningleaf.mvc.dto.branch.request.BranchDTO;
 import com.morningleaf.mvc.entity.account.Account;
 import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.branch.BranchStatus;
 import com.morningleaf.mvc.entity.account.AccountStatus;
-import com.morningleaf.mvc.entity.order.OrderStatus;
 import com.morningleaf.mvc.entity.order.Order;
+import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.RecurringOrder;
+import com.morningleaf.mvc.entity.voucher.VoucherPurpose;
 import com.morningleaf.mvc.entity.account.Role;
 import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.exception.NotFoundException;
@@ -17,14 +20,29 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.repository.order.RecurringOrderRepository;
 import com.morningleaf.mvc.repository.branch.PickupSlotRepository;
 import com.morningleaf.mvc.repository.menu.ComboRepository;
+import com.morningleaf.mvc.repository.voucher.CustomerVoucherRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.shared.EmailService;
 import com.morningleaf.mvc.service.voucher.VoucherService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
+import org.springframework.transaction.support.TransactionTemplate;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -36,6 +54,8 @@ import java.time.LocalDateTime;
 @Transactional(readOnly = true)
 public class BranchServiceImpl implements BranchService {
 
+    private static final Logger log = LoggerFactory.getLogger(BranchServiceImpl.class);
+
     private final BranchRepository branchRepository;
     private final AccountRepository accountRepository;
     private final OrderRepository orderRepository;
@@ -45,12 +65,18 @@ public class BranchServiceImpl implements BranchService {
     private final AccountService accountService;
     private final ObjectProvider<OrderService> orderServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final CustomerVoucherRepository customerVoucherRepository;
+    private final EmailService emailService;
+    private final PlatformTransactionManager transactionManager;
 
     public BranchServiceImpl(BranchRepository branchRepository, AccountRepository accountRepository,
                              OrderRepository orderRepository, RecurringOrderRepository recurringOrderRepository,
                              PickupSlotRepository pickupSlotRepository, ComboRepository comboRepository,
                              AccountService accountService, ObjectProvider<OrderService> orderServiceProvider,
-                             ObjectProvider<VoucherService> voucherServiceProvider) {
+                             ObjectProvider<VoucherService> voucherServiceProvider,
+                             CustomerVoucherRepository customerVoucherRepository,
+                             EmailService emailService,
+                             PlatformTransactionManager transactionManager) {
         this.branchRepository = branchRepository;
         this.accountRepository = accountRepository;
         this.orderRepository = orderRepository;
@@ -60,6 +86,9 @@ public class BranchServiceImpl implements BranchService {
         this.accountService = accountService;
         this.orderServiceProvider = orderServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
+        this.customerVoucherRepository = customerVoucherRepository;
+        this.emailService = emailService;
+        this.transactionManager = transactionManager;
     }
     @Override
     public List<Branch> findAll() {
@@ -74,46 +103,46 @@ public class BranchServiceImpl implements BranchService {
     @Override
     public Branch getById(Integer id) {
         if (id == null) {
-            throw new NotFoundException("Branch not found");
+            throw new NotFoundException("Không tìm thấy chi nhánh");
         }
-        return branchRepository.findById(id).orElseThrow(() -> new NotFoundException("Branch not found"));
+        return branchRepository.findById(id).orElseThrow(() -> new NotFoundException("Không tìm thấy chi nhánh"));
     }
 
     @Override
     @Transactional
     public Branch save(Account admin, BranchDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can manage branches");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được quản lý chi nhánh");
         }
         if (dto == null || dto.getBranchName() == null || dto.getBranchName().isBlank()
                 || dto.getAddress() == null || dto.getAddress().isBlank()
                 || dto.getOpenTime() == null || dto.getCloseTime() == null
                 || !dto.getCloseTime().isAfter(dto.getOpenTime())) {
-            throw new BusinessException("Branch name, address and valid opening hours are required");
+            throw new BusinessException("Vui lòng nhập tên, địa chỉ và giờ mở cửa hợp lệ của chi nhánh");
         }
 
         Integer id = dto.getBranchId();
         Branch branch = id == null ? new Branch() : getById(id);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("A permanently closed branch cannot be edited");
+            throw new BusinessException("Không thể sửa chi nhánh đã đóng vĩnh viễn");
         }
         boolean duplicate = id == null ? branchRepository.existsByBranchName(dto.getBranchName())
                 : branchRepository.existsByBranchNameAndBranchIdNot(dto.getBranchName(), id);
         if (duplicate) {
-            throw new BusinessException("Branch name already exists");
+            throw new BusinessException("Tên chi nhánh đã tồn tại");
         }
 
         Account manager = null;
         if (dto.getManagerId() != null) {
             manager = accountRepository.findById(dto.getManagerId())
-                    .orElseThrow(() -> new NotFoundException("Manager not found"));
+                    .orElseThrow(() -> new NotFoundException("Không tìm thấy quản lý"));
             if (manager.getRole() != Role.MANAGER || manager.getStatus() != AccountStatus.ACTIVE) {
-                throw new BusinessException("The selected account must be an active manager");
+                throw new BusinessException("Tài khoản được chọn phải là quản lý đang hoạt động");
             }
             Branch assigned = branchRepository.findByManager(manager).orElse(null);
             if ((assigned != null && !Objects.equals(assigned.getBranchId(), id))
                     || (manager.getBranch() != null && !Objects.equals(manager.getBranch().getBranchId(), id))) {
-                throw new BusinessException("Manager is already assigned to another branch");
+                throw new BusinessException("Quản lý này đang phụ trách chi nhánh khác");
             }
         }
 
@@ -124,6 +153,11 @@ public class BranchServiceImpl implements BranchService {
         branch.setBranchName(dto.getBranchName());
         branch.setAddress(dto.getAddress());
         branch.setPhone(dto.getPhone());
+        branch.setLatitude(dto.getLatitude());
+        branch.setLongitude(dto.getLongitude());
+        branch.setDeliveryEnabled(dto.isDeliveryEnabled());
+        branch.setDeliveryRadiusKm(dto.getDeliveryRadiusKm());
+        branch.setDeliveryFee(dto.getDeliveryFee());
         branch.setOpenTime(dto.getOpenTime());
         branch.setCloseTime(dto.getCloseTime());
         branch.setImageUrl(dto.getImageUrl());
@@ -143,72 +177,315 @@ public class BranchServiceImpl implements BranchService {
     public void setTemporarilyClosed(Integer branchId, boolean closed) {
         Branch branch = getById(branchId);
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("A permanently closed branch cannot be reopened");
+            throw new BusinessException("Không thể mở lại chi nhánh đã đóng vĩnh viễn");
         }
         branch.setStatus(closed ? BranchStatus.TEMPORARILY_CLOSED : BranchStatus.OPEN);
     }
 
     @Override
     @Transactional
+    public BranchCancelOrdersResult cancelOpenOrdersForClose(Account admin, Integer branchId, String reason) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được hủy đơn để đóng chi nhánh");
+        }
+        if (reason == null || reason.isBlank() || reason.trim().length() > 500) {
+            throw new BusinessException("Vui lòng nhập lý do hủy (tối đa 500 ký tự)");
+        }
+        Branch branch = getById(branchId);
+        if (branch.getStatus() == BranchStatus.CLOSED) {
+            throw new BusinessException("Chi nhánh đã đóng vĩnh viễn");
+        }
+        if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
+            throw new BusinessException("Hãy tạm đóng chi nhánh để ngừng nhận đơn mới trước khi hủy đơn đang mở");
+        }
+
+        List<Order> activeOrders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        if (activeOrders.isEmpty()) {
+            return new BranchCancelOrdersResult(0, 0);
+        }
+
+        OrderService orderService = orderServiceProvider.getIfAvailable();
+        if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
+            throw new BusinessException("Chưa thể hủy đơn vì dịch vụ đơn hàng và voucher chưa sẵn sàng");
+        }
+
+        int cancelled = 0;
+        String trimmedReason = reason.trim();
+        String branchName = branch.getBranchName();
+        List<Runnable> emailTasks = new ArrayList<>();
+        for (Order order : activeOrders) {
+            BigDecimal paidAmount = order.getPaidAmount();
+            boolean registeredCustomer = !order.isWalkIn() && order.getCustomer() != null
+                    && order.getCustomer().getEmail() != null && !order.getCustomer().getEmail().isBlank();
+            String customerEmail = registeredCustomer ? order.getCustomer().getEmail() : null;
+            String customerName = registeredCustomer ? order.getCustomer().getFullName() : null;
+            String orderCode = order.getCode();
+
+            orderService.cancelForBranchClose(admin, order.getOrderId(), trimmedReason);
+            cancelled++;
+
+            if (registeredCustomer) {
+                boolean hasCompensationVoucher = customerVoucherRepository
+                        .existsBySourceOrderAndVoucherPurpose(order, VoucherPurpose.CANCEL_COMPENSATION);
+                emailTasks.add(() -> emailService.sendOrderCancelledByBranchCloseEmail(
+                        customerEmail, customerName, orderCode, branchName, trimmedReason, paidAmount, hasCompensationVoucher));
+            }
+        }
+        runAfterCommit(emailTasks);
+        return new BranchCancelOrdersResult(cancelled, 0);
+    }
+
+    @Override
+    @Transactional
     public void closeBranch(Account admin, BranchCloseDTO dto) {
         if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
-            throw new BusinessException("Only an active admin can close a branch");
+            throw new BusinessException("Chỉ Admin đang hoạt động mới được đóng chi nhánh");
         }
         if (dto == null || dto.getBranchId() == null || dto.getReason() == null
                 || dto.getReason().isBlank() || dto.getReason().length() > 500) {
-            throw new BusinessException("Branch and a reason of up to 500 characters are required");
+            throw new BusinessException("Vui lòng chọn chi nhánh và nhập lý do (tối đa 500 ký tự)");
         }
         Branch branch = getById(dto.getBranchId());
         if (branch.getStatus() == BranchStatus.CLOSED) {
-            throw new BusinessException("Branch is already permanently closed");
+            throw new BusinessException("Chi nhánh đã đóng vĩnh viễn");
+        }
+        if (branch.getStatus() != BranchStatus.TEMPORARILY_CLOSED) {
+            throw new BusinessException("Hãy tạm đóng chi nhánh trước khi đóng vĩnh viễn");
+        }
+
+        long activeOrders = orderRepository.countByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
+        if (activeOrders > 0) {
+            throw new BusinessException("Chưa thể đóng chi nhánh vì còn " + activeOrders
+                    + " đơn đang mở. Hãy chờ nhân viên hoàn tất hoặc hủy các đơn này trước.");
         }
 
         List<Account> staff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
         Map<Integer, Integer> transfers = dto.getStaffTargetBranch();
         if (transfers == null) {
-            throw new BusinessException("Staff transfer choices are required");
+            throw new BusinessException("Vui lòng chọn cách điều chuyển nhân viên");
         }
         Set<Integer> staffIds = staff.stream().map(Account::getAccountId).collect(Collectors.toSet());
         if (!staffIds.containsAll(transfers.keySet()) || transfers.containsValue(null)) {
-            throw new BusinessException("Staff transfer choices must refer to staff of this branch");
+            throw new BusinessException("Chỉ được chọn nhân viên của chi nhánh này để điều chuyển");
         }
+        Map<Integer, Branch> targetBranchesById = new HashMap<>();
         for (Integer targetId : transfers.values()) {
             Branch target = getById(targetId);
             if (Objects.equals(target.getBranchId(), branch.getBranchId()) || target.getStatus() == BranchStatus.CLOSED) {
-                throw new BusinessException("Staff must be transferred to another available branch");
+                throw new BusinessException("Nhân viên phải được chuyển đến chi nhánh khác còn hoạt động");
             }
+            targetBranchesById.put(targetId, target);
         }
 
-        List<Order> orders = orderRepository.findByBranchAndStatusIn(branch, OrderStatus.ACTIVE);
-        OrderService orderService = null;
-        if (!orders.isEmpty()) {
-            orderService = orderServiceProvider.getIfAvailable();
-            if (orderService == null || voucherServiceProvider.getIfAvailable() == null) {
-                throw new BusinessException("Active orders cannot be cancelled until order and voucher services are available");
+        List<RecurringOrder> activePlans = recurringOrderRepository.findByBranchAndActiveTrue(branch);
+        Map<Integer, Account> recurringCustomers = new LinkedHashMap<>();
+        Map<Integer, Integer> recurringCounts = new HashMap<>();
+        for (RecurringOrder plan : activePlans) {
+            plan.setActive(false);
+            Account customer = plan.getCustomer();
+            if (customer != null && !customer.isWalkInGuest()
+                    && customer.getEmail() != null && !customer.getEmail().isBlank()) {
+                recurringCustomers.putIfAbsent(customer.getAccountId(), customer);
+                recurringCounts.merge(customer.getAccountId(), 1, Integer::sum);
             }
         }
-        for (Order order : orders) {
-            orderService.cancelByStore(admin, order.getOrderId(), dto.getReason());
-        }
-        recurringOrderRepository.findByBranchAndActiveTrue(branch).forEach(plan -> plan.setActive(false));
         comboRepository.findByBranchAndActiveTrueOrderByComboNameAsc(branch).forEach(combo -> combo.setActive(false));
         pickupSlotRepository.findByBranchAndActiveTrueOrderByStartTimeAsc(branch).forEach(slot -> slot.setActive(false));
 
+        String closedBranchName = branch.getBranchName();
+        String closeReason = dto.getReason();
+        List<Runnable> emailTasks = new ArrayList<>();
+
         for (Account member : staff) {
             Integer targetId = transfers.get(member.getAccountId());
+            String email = member.getEmail();
+            String fullName = member.getFullName();
             if (targetId == null) {
-                accountService.setLocked(admin, member.getAccountId(), true);
+                // Lock immediately if not already locked; permanently purged after 7 days if branch is not restored.
+                if (!member.isLocked()) {
+                    accountService.setLocked(admin, member.getAccountId(), true);
+                    if (email != null && !email.isBlank()) {
+                        emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                                email, fullName, "Nhân viên", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                    }
+                }
             } else {
                 accountService.transferStaff(admin, member.getAccountId(), targetId);
+                Branch target = targetBranchesById.get(targetId);
+                if (email != null && !email.isBlank() && target != null) {
+                    String targetName = target.getBranchName();
+                    String targetAddress = target.getAddress();
+                    String targetHours = target.getHoursLabel();
+                    emailTasks.add(() -> emailService.sendStaffBranchTransferEmail(
+                            email, fullName, closedBranchName, closeReason, targetName, targetAddress, targetHours));
+                }
             }
         }
         if (branch.getManager() != null) {
-            branch.getManager().setBranch(null);
-            branch.setManager(null);
+            // Keep manager linked and locked during the 7-day grace window so restore recovers them;
+            // after 7 days, the purge job removes or detaches remaining closed-branch accounts.
+            Account manager = branch.getManager();
+            if (!manager.isLocked()) {
+                accountService.setLocked(admin, manager.getAccountId(), true);
+                String managerEmail = manager.getEmail();
+                String managerName = manager.getFullName();
+                if (managerEmail != null && !managerEmail.isBlank()) {
+                    emailTasks.add(() -> emailService.sendStaffAccountLockedOnBranchCloseEmail(
+                            managerEmail, managerName, "Quản lý chi nhánh", closedBranchName, closeReason, Branch.RESTORE_WINDOW_DAYS));
+                }
+            }
         }
+        for (Map.Entry<Integer, Account> entry : recurringCustomers.entrySet()) {
+            Account customer = entry.getValue();
+            String customerEmail = customer.getEmail();
+            String customerName = customer.getFullName();
+            int stoppedCount = recurringCounts.getOrDefault(entry.getKey(), 1);
+            emailTasks.add(() -> emailService.sendRecurringOrderStoppedByBranchCloseEmail(
+                    customerEmail, customerName, closedBranchName, closeReason, stoppedCount));
+        }
+
         branch.setStatus(BranchStatus.CLOSED);
         branch.setClosedAt(LocalDateTime.now());
-        branch.setClosedReason(dto.getReason());
+        branch.setClosedReason(closeReason);
+
+        runAfterCommit(emailTasks);
+    }
+
+    @Override
+    @Transactional
+    public void restoreBranch(Account admin, Integer branchId) {
+        if (admin == null || admin.getRole() != Role.ADMIN || admin.getStatus() != AccountStatus.ACTIVE) {
+            throw new BusinessException("Chỉ Quản trị viên đang hoạt động mới có thể khôi phục chi nhánh");
+        }
+        Branch branch = getById(branchId);
+        if (branch.getStatus() != BranchStatus.CLOSED) {
+            throw new BusinessException("Chi nhánh này không ở trạng thái đã đóng cửa");
+        }
+        if (!branch.isRestorable()) {
+            throw new BusinessException("Đã quá thời hạn " + Branch.RESTORE_WINDOW_DAYS
+                    + " ngày kể từ khi đóng cửa, không thể khôi phục chi nhánh này.");
+        }
+
+        // Restore branch to TEMPORARILY_CLOSED (safe inspection mode; Admin can reopen manually when ready)
+        branch.setStatus(BranchStatus.TEMPORARILY_CLOSED);
+        branch.setClosedAt(null);
+        branch.setClosedReason(null);
+        branchRepository.save(branch);
+
+        String branchName = branch.getBranchName();
+        List<Runnable> emailTasks = new ArrayList<>();
+
+        // Unlock staff and manager that were locked during the 7-day grace window
+        for (Account member : accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF)) {
+            if (member.isLocked()) {
+                member.setStatus(AccountStatus.ACTIVE);
+                accountRepository.save(member);
+                String email = member.getEmail();
+                String fullName = member.getFullName();
+                if (email != null && !email.isBlank()) {
+                    emailTasks.add(() -> emailService.sendBranchRestoredAccountUnlockedEmail(
+                            email, fullName, "Nhân viên", branchName));
+                }
+            }
+        }
+        if (branch.getManager() != null && branch.getManager().isLocked()) {
+            Account manager = branch.getManager();
+            manager.setStatus(AccountStatus.ACTIVE);
+            accountRepository.save(manager);
+            String managerEmail = manager.getEmail();
+            String managerName = manager.getFullName();
+            if (managerEmail != null && !managerEmail.isBlank()) {
+                emailTasks.add(() -> emailService.sendBranchRestoredAccountUnlockedEmail(
+                        managerEmail, managerName, "Quản lý chi nhánh", branchName));
+            }
+        }
+        runAfterCommit(emailTasks);
+    }
+
+    /** Executes best-effort async email dispatches only after the database transaction commits. */
+    private void runAfterCommit(List<Runnable> tasks) {
+        if (tasks == null || tasks.isEmpty()) {
+            return;
+        }
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.registerSynchronization(new TransactionSynchronization() {
+                @Override
+                public void afterCommit() {
+                    for (Runnable task : tasks) {
+                        task.run();
+                    }
+                }
+            });
+        } else {
+            for (Runnable task : tasks) {
+                task.run();
+            }
+        }
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public int purgeClosedBranchStaffAccounts() {
+        LocalDateTime cutoff = LocalDateTime.now().minusDays(Branch.RESTORE_WINDOW_DAYS);
+        List<Branch> closedBranches = branchRepository.findByStatusOrderByBranchNameAsc(BranchStatus.CLOSED);
+        int processed = 0;
+
+        TransactionTemplate txNew = new TransactionTemplate(transactionManager);
+        txNew.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+
+        for (Branch branch : closedBranches) {
+            if (branch.getClosedAt() == null || !branch.getClosedAt().isBefore(cutoff)) {
+                continue;
+            }
+            List<Account> branchStaff = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.STAFF);
+            List<Account> branchManagers = accountRepository.findByBranchAndRoleOrderByFullNameAsc(branch, Role.MANAGER);
+            if (branchStaff.isEmpty() && branchManagers.isEmpty() && branch.getManager() == null) {
+                continue;
+            }
+
+            // First detach branch.manager link if still set
+            if (branch.getManager() != null) {
+                Integer bId = branch.getBranchId();
+                txNew.executeWithoutResult(status -> {
+                    Branch b = branchRepository.findById(bId).orElse(null);
+                    if (b != null && b.getManager() != null) {
+                        b.setManager(null);
+                        branchRepository.save(b);
+                    }
+                });
+            }
+
+            List<Integer> targetIds = new java.util.ArrayList<>();
+            branchStaff.forEach(a -> targetIds.add(a.getAccountId()));
+            branchManagers.forEach(a -> targetIds.add(a.getAccountId()));
+
+            for (Integer accountId : targetIds) {
+                try {
+                    txNew.executeWithoutResult(status -> {
+                        accountRepository.clearManagerReference(accountId);
+                        accountRepository.clearCreatedByReference(accountId);
+                        accountRepository.deleteById(accountId);
+                        accountRepository.flush();
+                    });
+                    processed++;
+                    log.info("[purge] Permanently deleted account #{} of closed branch #{}", accountId, branch.getBranchId());
+                } catch (DataIntegrityViolationException ex) {
+                    // Account has historical order/transaction references: keep locked and unlink from branch
+                    txNew.executeWithoutResult(status -> {
+                        accountRepository.findById(accountId).ifPresent(acc -> {
+                            acc.setStatus(AccountStatus.LOCKED);
+                            acc.setBranch(null);
+                            acc.setManager(null);
+                            accountRepository.save(acc);
+                        });
+                    });
+                    processed++;
+                    log.info("[purge] Detached & kept locked account #{} (has historical records) of closed branch #{}",
+                            accountId, branch.getBranchId());
+                }
+            }
+        }
+        return processed;
     }
 
     @Override
@@ -218,6 +495,11 @@ public class BranchServiceImpl implements BranchService {
         dto.setBranchName(branch.getBranchName());
         dto.setAddress(branch.getAddress());
         dto.setPhone(branch.getPhone());
+        dto.setLatitude(branch.getLatitude());
+        dto.setLongitude(branch.getLongitude());
+        dto.setDeliveryEnabled(branch.isDeliveryEnabled());
+        dto.setDeliveryRadiusKm(branch.getDeliveryRadiusKm());
+        dto.setDeliveryFee(branch.getDeliveryFee());
         dto.setOpenTime(branch.getOpenTime());
         dto.setCloseTime(branch.getCloseTime());
         dto.setImageUrl(branch.getImageUrl());

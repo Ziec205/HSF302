@@ -1,0 +1,521 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout"
+      layout:decorate="~{layouts/backoffice}">
+<head>
+    <title>Nguyên liệu &amp; Đơn vị</title>
+    <link rel="stylesheet" th:href="@{/css/ingredients.css}">
+</head>
+<body>
+<section layout:fragment="content" class="ingredients-page">
+    <header class="ingredients-header">
+        <div>
+            <h1 class="page-title">Nguyên liệu &amp; Đơn vị</h1>
+            <p class="page-subtitle">Quản lý nguyên liệu, đơn vị đo lường và quy đổi giữa các đơn vị.</p>
+        </div>
+        <div class="ingredients-header-actions">
+            <a th:if="${activeTab == 'ingredients'}" th:href="@{/admin/ingredients(tab='ingredients', create=true)}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> Thêm nguyên liệu
+            </a>
+            <a th:if="${activeTab == 'units'}" th:href="@{/admin/ingredients(tab='units', create=true)}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">add</span> Thêm đơn vị
+            </a>
+        </div>
+    </header>
+
+    <!-- Separate views for Ingredients and Units -->
+    <nav class="ingredients-tabs" aria-label="Nguyên liệu và đơn vị">
+        <a th:href="@{/admin/ingredients(tab='ingredients')}" class="ingredients-tab"
+           th:classappend="${activeTab == 'ingredients' ? 'is-active' : ''}"
+           th:attr="aria-current=${activeTab == 'ingredients' ? 'page' : null}">
+            Nguyên liệu (<span th:text="${#lists.size(ingredients)}">0</span>)
+        </a>
+        <a th:href="@{/admin/ingredients(tab='units')}" class="ingredients-tab"
+           th:classappend="${activeTab == 'units' ? 'is-active' : ''}"
+           th:attr="aria-current=${activeTab == 'units' ? 'page' : null}">
+            Đơn vị (<span th:text="${#lists.size(units)}">0</span>)
+        </a>
+    </nav>
+
+    <!-- ================= TAB 1: INGREDIENTS ================= -->
+    <section th:if="${activeTab == 'ingredients'}" class="card ingredients-card" aria-labelledby="ingredients-list-title">
+        <div class="card-header ingredients-card-header">
+            <div>
+                <h2 id="ingredients-list-title" class="card-title">Tất cả nguyên liệu</h2>
+                <p class="page-subtitle">Mỗi nguyên liệu có một đơn vị mặc định và các đơn vị đóng gói tùy chọn (như túi, thùng hoặc khay).</p>
+            </div>
+            <span class="ingredients-count" th:text="${#lists.size(ingredients)} + ' nguyên liệu'">0 nguyên liệu</span>
+        </div>
+        <div class="ingredients-table-wrap" role="region" aria-label="Nguyên liệu" tabindex="0">
+            <table class="data-table ingredients-table">
+                <thead>
+                <tr>
+                    <th scope="col" class="num-col">STT</th>
+                    <th scope="col">Tên nguyên liệu</th>
+                    <th scope="col">Đơn vị mặc định</th>
+                    <th scope="col">Đơn vị đóng gói</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="cell-actions">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(ingredients)}">
+                    <td colspan="6" class="table-empty">Chưa có nguyên liệu nào. Chọn Thêm nguyên liệu để tạo mới.</td>
+                </tr>
+                <tr th:each="ing, row : ${ingredients}">
+                    <td class="num-col" th:text="${row.count}">1</td>
+                    <td class="cell-strong" th:text="${ing.ingredientName}">Hạt cà phê</td>
+                    <td>
+                        <span class="badge badge-neutral"
+                              th:text="${ing.baseUnit.symbol + ' (' + ing.baseUnit.unitName + ')'}">g (Gram)</span>
+                    </td>
+                    <td>
+                        <span th:if="${#lists.isEmpty(ing.conversions)}" class="cell-muted">—</span>
+                        <div th:if="${!#lists.isEmpty(ing.conversions)}" class="conversion-chips">
+                            <span th:each="c : ${ing.conversions}" class="badge"
+                                  th:classappend="${c.active ? 'badge-primary' : 'badge-outline'}"
+                                  th:text="${'1 ' + c.unitName + ' = ' + c.toBaseFactor.stripTrailingZeros().toPlainString() + ' ' + ing.baseUnit.symbol}">
+                                1 Túi = 500 g
+                            </span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${ing.active ? 'badge-success' : 'badge-outline'}"
+                              th:text="${ing.active ? 'Đang hoạt động' : 'Đã ẩn'}">Đang hoạt động</span>
+                    </td>
+                    <td class="cell-actions">
+                        <div class="ingredients-actions">
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='ingredients', edit=${ing.ingredientId})}"
+                               th:attr="aria-label=${'Chỉnh sửa ' + ing.ingredientName}">Chỉnh sửa</a>
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='ingredients', conversions=${ing.ingredientId})}"
+                               th:attr="aria-label=${'Đơn vị đóng gói cho ' + ing.ingredientName}">Đóng gói</a>
+                            <form method="post" class="confirm-change"
+                                  th:action="@{/admin/ingredients/{id}/toggle(id=${ing.ingredientId})}"
+                                  th:attr="data-confirm-message=${(ing.active ? 'Ẩn ' : 'Hiện ') + ing.ingredientName + '?'},data-confirm-action=${ing.active ? 'Ẩn nguyên liệu' : 'Hiện nguyên liệu'}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${ing.active ? 'Ẩn' : 'Hiện'}"
+                                        th:attr="aria-label=${(ing.active ? 'Ẩn ' : 'Hiện ') + ing.ingredientName}">Ẩn</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= TAB 2: UNITS ================= -->
+    <section th:if="${activeTab == 'units'}" class="card ingredients-card" aria-labelledby="units-list-title">
+        <div class="card-header ingredients-card-header">
+            <div>
+                <h2 id="units-list-title" class="card-title">Đơn vị đo lường</h2>
+                <p class="page-subtitle">Mỗi đơn vị có thể quy đổi sang một hoặc nhiều đơn vị khác cùng loại (ví dụ: 1 kg = 1000 g, 1 g = 1000 mg).</p>
+            </div>
+            <span class="ingredients-count" th:text="${#lists.size(units)} + ' đơn vị'">0 đơn vị</span>
+        </div>
+        <div class="ingredients-table-wrap" role="region" aria-label="Đơn vị đo lường" tabindex="0">
+            <table class="data-table ingredients-table">
+                <thead>
+                <tr>
+                    <th scope="col" class="num-col">STT</th>
+                    <th scope="col">Tên đơn vị</th>
+                    <th scope="col">Ký hiệu</th>
+                    <th scope="col">Loại</th>
+                    <th scope="col">Quy đổi</th>
+                    <th scope="col">Trạng thái</th>
+                    <th scope="col" class="cell-actions">Thao tác</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:if="${#lists.isEmpty(units)}">
+                    <td colspan="7" class="table-empty">Chưa có đơn vị nào. Chọn Thêm đơn vị để tạo mới.</td>
+                </tr>
+                <tr th:each="u, row : ${units}">
+                    <td class="num-col" th:text="${row.count}">1</td>
+                    <td class="cell-strong" th:text="${u.unitName}">Kilogram</td>
+                    <td class="font-mono" th:text="${u.symbol}">kg</td>
+                    <td>
+                        <span class="badge badge-neutral" th:text="${u.unitType.label}">Khối lượng</span>
+                    </td>
+                    <td>
+                        <span th:if="${unitConversionLabels[u.unitId] == null or #lists.isEmpty(unitConversionLabels[u.unitId])}"
+                              class="cell-muted">Chưa có quy đổi</span>
+                        <div th:if="${unitConversionLabels[u.unitId] != null and !#lists.isEmpty(unitConversionLabels[u.unitId])}"
+                             class="conversion-chips">
+                            <span th:each="lbl : ${unitConversionLabels[u.unitId]}"
+                                  class="badge badge-primary font-mono" th:text="${lbl}">1 kg = 1000 g</span>
+                        </div>
+                    </td>
+                    <td>
+                        <span class="badge" th:classappend="${u.active ? 'badge-success' : 'badge-outline'}"
+                              th:text="${u.active ? 'Đang hoạt động' : 'Đã ẩn'}">Đang hoạt động</span>
+                    </td>
+                    <td class="cell-actions">
+                        <div class="ingredients-actions">
+                            <a class="btn btn-secondary btn-sm"
+                               th:href="@{/admin/ingredients(tab='units', edit=${u.unitId})}"
+                               th:attr="aria-label=${'Chỉnh sửa ' + u.unitName}">Chỉnh sửa</a>
+                            <form method="post" class="confirm-change"
+                                  th:action="@{/admin/ingredients/units/{id}/toggle(id=${u.unitId})}"
+                                  th:attr="data-confirm-message=${(u.active ? 'Ẩn đơn vị ' : 'Hiện đơn vị ') + u.unitName + '?'},data-confirm-action=${u.active ? 'Ẩn đơn vị' : 'Hiện đơn vị'}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${u.active ? 'Ẩn' : 'Hiện'}"
+                                        th:attr="aria-label=${(u.active ? 'Ẩn ' : 'Hiện ') + u.unitName}">Ẩn</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+
+    <!-- ================= DIALOG: INGREDIENT FORM ================= -->
+    <dialog id="ingredient-form-dialog" class="inv-dialog" th:attr="data-open=${ingredientDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='ingredients')}"
+            aria-labelledby="ingredient-form-title">
+        <div class="inv-dialog-body">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="ingredient-form-title" class="card-title"
+                        th:text="${ingredientForm.ingredientId == null ? 'Thêm nguyên liệu' : 'Chỉnh sửa nguyên liệu'}">Thêm nguyên liệu</h2>
+                    <p class="page-subtitle">Nhập tên nguyên liệu và chọn đơn vị mặc định.</p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='ingredients')}" class="icon-button" aria-label="Đóng biểu mẫu nguyên liệu">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+            <p class="alert alert-error" role="alert" th:if="${ingredientError}" th:text="${ingredientError}"></p>
+            <form th:action="${ingredientForm.ingredientId == null} ? @{/admin/ingredients/new} : @{/admin/ingredients/{id}/edit(id=${ingredientForm.ingredientId})}"
+                  th:object="${ingredientForm}" method="post" class="flex flex-col gap-gutter-lg confirm-change"
+                  th:attr="data-confirm-message=${ingredientForm.ingredientId == null ? 'Tạo nguyên liệu này?' : 'Lưu thay đổi cho nguyên liệu này?'},data-confirm-action=${ingredientForm.ingredientId == null ? 'Tạo nguyên liệu' : 'Lưu thay đổi'}"
+                  novalidate>
+                <div>
+                    <label for="ingredientName" class="form-label">Tên nguyên liệu</label>
+                    <input id="ingredientName" class="form-input" th:field="*{ingredientName}" maxlength="100" required
+                           th:errorclass="is-invalid">
+                    <span class="field-error" th:if="${#fields.hasErrors('ingredientName')}" th:errors="*{ingredientName}"></span>
+                </div>
+                <div>
+                    <label for="baseUnitId" class="form-label">Đơn vị mặc định</label>
+                    <select id="baseUnitId" class="form-select" th:field="*{baseUnitId}" required th:errorclass="is-invalid">
+                        <option value="">-- Chọn đơn vị --</option>
+                        <option th:each="au : ${activeUnits}" th:value="${au.unitId}"
+                                th:text="${au.unitName + ' (' + au.symbol + ' · ' + au.unitType.label + ')'}"></option>
+                    </select>
+                    <span class="field-error" th:if="${#fields.hasErrors('baseUnitId')}" th:errors="*{baseUnitId}"></span>
+                </div>
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='ingredients')}" class="btn btn-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${ingredientForm.ingredientId == null ? 'Tạo nguyên liệu' : 'Lưu thay đổi'}">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- ================= DIALOG: ITEM-SPECIFIC PACKAGING CONVERSIONS ================= -->
+    <dialog id="conversion-dialog" class="inv-dialog inv-dialog-wide" th:attr="data-open=${conversionDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='ingredients')}"
+            aria-labelledby="conversion-dialog-title">
+        <div class="inv-dialog-body" th:if="${conversionTarget != null}">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="conversion-dialog-title" class="card-title"
+                        th:text="${'Đơn vị đóng gói — ' + conversionTarget.ingredientName}">Đơn vị đóng gói</h2>
+                    <p class="page-subtitle">
+                        Đơn vị mặc định: <strong th:text="${conversionTarget.baseUnit.unitName + ' (' + conversionTarget.baseUnit.symbol + ')'}">g</strong>.
+                        Thêm các loại túi, chai, thùng hoặc khay riêng cho nguyên liệu này.
+                    </p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='ingredients')}" class="icon-button" aria-label="Đóng đơn vị đóng gói">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+
+            <p class="alert alert-error" role="alert" th:if="${conversionError}" th:text="${conversionError}"></p>
+
+            <div class="ingredients-table-wrap">
+                <table class="data-table ingredients-table">
+                    <thead>
+                    <tr>
+                        <th scope="col">Đơn vị đóng gói</th>
+                        <th scope="col">Quy đổi</th>
+                        <th scope="col">Trạng thái</th>
+                        <th scope="col" class="cell-actions">Thao tác</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:if="${#lists.isEmpty(conversionsList)}">
+                        <td colspan="4" class="table-empty">Chưa có đơn vị đóng gói nào được thêm.</td>
+                    </tr>
+                    <tr th:each="c : ${conversionsList}">
+                        <td class="cell-strong" th:text="${c.unitName}">Túi 500g</td>
+                        <td class="font-mono"
+                            th:text="${'1 ' + c.unitName + ' = ' + c.toBaseFactor.stripTrailingZeros().toPlainString() + ' ' + conversionTarget.baseUnit.symbol}">1 Túi = 500 g</td>
+                        <td>
+                            <span class="badge" th:classappend="${c.active ? 'badge-success' : 'badge-outline'}"
+                                  th:text="${c.active ? 'Đang hoạt động' : 'Đã ẩn'}">Đang hoạt động</span>
+                        </td>
+                        <td class="cell-actions">
+                            <form method="post"
+                                  th:action="@{/admin/ingredients/{id}/conversions/{cid}/toggle(id=${conversionTarget.ingredientId}, cid=${c.conversionId})}">
+                                <button type="submit" class="btn btn-secondary btn-sm"
+                                        th:text="${c.active ? 'Ẩn' : 'Hiện'}">Ẩn</button>
+                            </form>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <form th:action="@{/admin/ingredients/{id}/conversions/new(id=${conversionTarget.ingredientId})}"
+                  th:object="${conversionForm}" method="post" class="conversion-add-form" novalidate>
+                <div class="conversion-add-grid">
+                    <div>
+                        <label for="convUnitName" class="form-label">Tên đơn vị đóng gói mới</label>
+                        <input id="convUnitName" class="form-input" th:field="*{unitName}" maxlength="50"
+                               placeholder="VD: Chai 750ml, Khay 10 cái" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('unitName')}" th:errors="*{unitName}"></span>
+                    </div>
+                    <div>
+                        <label for="convFactor" class="form-label">
+                            Bằng bao nhiêu <span th:text="${conversionTarget.baseUnit.symbol}">g</span>?
+                        </label>
+                        <input id="convFactor" type="number" step="any" min="0.000001" class="form-input"
+                               name="toBaseFactor"
+                               th:value="${conversionForm.toBaseFactor != null ? conversionForm.toBaseFactor.stripTrailingZeros().toPlainString() : ''}"
+                               placeholder="VD: 750" required>
+                        <span class="field-error" th:if="${#fields.hasErrors('toBaseFactor')}" th:errors="*{toBaseFactor}"></span>
+                    </div>
+                </div>
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='ingredients')}" class="btn btn-secondary">Xong</a>
+                    <button type="submit" class="btn btn-primary">Thêm đơn vị đóng gói</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- ================= DIALOG: UNIT FORM WITH INLINE CONVERSIONS ================= -->
+    <dialog id="unit-form-dialog" class="inv-dialog inv-dialog-wide" th:attr="data-open=${unitDialogOpen}"
+            th:attrappend="data-close-url=@{/admin/ingredients(tab='units')}"
+            aria-labelledby="unit-form-title">
+        <div class="inv-dialog-body">
+            <div class="inv-dialog-heading">
+                <div>
+                    <h2 id="unit-form-title" class="card-title"
+                        th:text="${unitForm.unitId == null ? 'Thêm đơn vị' : 'Chỉnh sửa đơn vị'}">Thêm đơn vị</h2>
+                    <p class="page-subtitle">Thiết lập thông tin đơn vị và cách quy đổi sang các đơn vị khác. Quy đổi ngược sẽ được tính tự động.</p>
+                </div>
+                <a th:href="@{/admin/ingredients(tab='units')}" class="icon-button" aria-label="Đóng biểu mẫu đơn vị">
+                    <span class="material-symbols-outlined" aria-hidden="true">close</span>
+                </a>
+            </div>
+            <p class="alert alert-error" role="alert" th:if="${unitError}" th:text="${unitError}"></p>
+            <form th:action="${unitForm.unitId == null} ? @{/admin/ingredients/units/new} : @{/admin/ingredients/units/{id}/edit(id=${unitForm.unitId})}"
+                  th:object="${unitForm}" method="post" class="flex flex-col gap-gutter-lg confirm-change"
+                  th:attr="data-confirm-message=${unitForm.unitId == null ? 'Tạo đơn vị này?' : 'Lưu thay đổi cho đơn vị này?'},data-confirm-action=${unitForm.unitId == null ? 'Tạo đơn vị' : 'Lưu thay đổi'}"
+                  novalidate>
+                <div class="unit-meta-grid">
+                    <div>
+                        <label for="unitName" class="form-label">Tên đơn vị</label>
+                        <input id="unitName" class="form-input" th:field="*{unitName}" maxlength="50"
+                               placeholder="VD: Kilogram, Tấn, Cốc" required th:errorclass="is-invalid">
+                        <span class="field-error" th:if="${#fields.hasErrors('unitName')}" th:errors="*{unitName}"></span>
+                    </div>
+                    <div>
+                        <label for="symbol" class="form-label">Ký hiệu</label>
+                        <input id="symbol" class="form-input" th:field="*{symbol}" maxlength="20"
+                               placeholder="VD: kg, tấn, cốc" required th:errorclass="is-invalid">
+                        <span class="field-error" th:if="${#fields.hasErrors('symbol')}" th:errors="*{symbol}"></span>
+                    </div>
+                    <div>
+                        <label for="unitType" class="form-label">Loại</label>
+                        <select id="unitType" class="form-select" th:field="*{unitType}" required th:errorclass="is-invalid">
+                            <option th:each="ut : ${unitTypes}" th:value="${ut}" th:text="${ut.label}"></option>
+                        </select>
+                        <span class="field-error" th:if="${#fields.hasErrors('unitType')}" th:errors="*{unitType}"></span>
+                    </div>
+                </div>
+
+                <!-- Inline Conversions -->
+                <div class="unit-conv-box">
+                    <div class="unit-conv-box-head">
+                        <div>
+                            <h3 class="form-label">Quy đổi đơn vị</h3>
+                            <p class="page-subtitle">Thêm giá trị quy đổi của 1 đơn vị này sang các đơn vị khác (ví dụ: 1 kg = 1000 g).</p>
+                        </div>
+                        <button type="button" id="add-unit-conv-line" class="btn btn-secondary btn-sm">
+                            <span class="material-symbols-outlined" aria-hidden="true">add</span> Thêm quy đổi
+                        </button>
+                    </div>
+
+                    <div id="unit-conv-lines" class="unit-conv-lines">
+                        <div th:each="line, row : *{conversions}" class="unit-conv-row">
+                            <span class="unit-conv-prefix">1 <strong class="unit-symbol-preview" th:text="${!#strings.isEmpty(unitForm.symbol) ? unitForm.symbol : 'đơn vị'}">đơn vị</strong> =</span>
+                            <input type="number" step="any" min="0.000001" class="form-input unit-conv-factor"
+                                   th:name="${'conversions[' + row.index + '].factor'}"
+                                   th:value="${line.factor != null ? line.factor.stripTrailingZeros().toPlainString() : ''}"
+                                   placeholder="VD: 1000" required>
+                            <select class="form-select unit-conv-target"
+                                    th:name="${'conversions[' + row.index + '].targetUnitId'}" required>
+                                <option value="">-- Chọn đơn vị đích --</option>
+                                <option th:each="au : ${activeUnits}"
+                                        th:if="${unitForm.unitId == null or au.unitId != unitForm.unitId}"
+                                        th:value="${au.unitId}"
+                                        th:text="${au.symbol + ' — ' + au.unitName + ' (' + au.unitType.label + ')'}"
+                                        th:selected="${line.targetUnitId != null and line.targetUnitId == au.unitId}"></option>
+                            </select>
+                            <button type="button" class="btn btn-secondary btn-sm remove-unit-conv" aria-label="Xóa quy đổi">Xóa</button>
+                        </div>
+                    </div>
+                    <p id="unit-conv-empty" class="page-subtitle" th:if="${#lists.isEmpty(unitForm.conversions)}">
+                        Chưa có quy đổi nào. Nhấn "Thêm quy đổi" để liên kết đơn vị này với các đơn vị khác.
+                    </p>
+                </div>
+
+                <div class="form-actions">
+                    <a th:href="@{/admin/ingredients(tab='units')}" class="btn btn-secondary">Hủy</a>
+                    <button type="submit" class="btn btn-primary"
+                            th:text="${unitForm.unitId == null ? 'Tạo đơn vị' : 'Lưu thay đổi'}">Lưu</button>
+                </div>
+            </form>
+        </div>
+    </dialog>
+
+    <!-- Template for dynamically adding conversion rows inside Unit Form -->
+    <template id="unit-conv-row-template">
+        <div class="unit-conv-row">
+            <span class="unit-conv-prefix">1 <strong class="unit-symbol-preview">đơn vị</strong> =</span>
+            <input type="number" step="any" min="0.000001" class="form-input unit-conv-factor" placeholder="VD: 1000" required>
+            <select class="form-select unit-conv-target" required>
+                <option value="">-- Chọn đơn vị đích --</option>
+                <option th:each="au : ${activeUnits}"
+                        th:if="${unitForm.unitId == null or au.unitId != unitForm.unitId}"
+                        th:value="${au.unitId}"
+                        th:text="${au.symbol + ' — ' + au.unitName + ' (' + au.unitType.label + ')'}"></option>
+            </select>
+            <button type="button" class="btn btn-secondary btn-sm remove-unit-conv" aria-label="Xóa quy đổi">Xóa</button>
+        </div>
+    </template>
+
+    <!-- ================= DIALOG: CONFIRM ================= -->
+    <dialog id="inv-confirm" class="inv-dialog" aria-labelledby="inv-confirm-title" aria-describedby="inv-confirm-message">
+        <div class="inv-dialog-body">
+            <h2 id="inv-confirm-title" class="card-title">Xác nhận thay đổi</h2>
+            <p id="inv-confirm-message"></p>
+            <div class="form-actions">
+                <button id="inv-confirm-cancel" type="button" class="btn btn-secondary">Hủy</button>
+                <button id="inv-confirm-accept" type="button" class="btn btn-primary">Xác nhận</button>
+            </div>
+        </div>
+    </dialog>
+
+    <script>
+        (() => {
+            ['ingredient-form-dialog', 'conversion-dialog', 'unit-form-dialog'].forEach(id => {
+                const dlg = document.getElementById(id);
+                if (!dlg) return;
+                if (dlg.dataset.open === 'true') {
+                    dlg.showModal();
+                }
+                dlg.addEventListener('cancel', event => {
+                    event.preventDefault();
+                    if (dlg.dataset.closeUrl) window.location.assign(dlg.dataset.closeUrl);
+                });
+            });
+
+            const convContainer = document.getElementById('unit-conv-lines');
+            const convTemplate = document.getElementById('unit-conv-row-template');
+            const addConvBtn = document.getElementById('add-unit-conv-line');
+            const emptyConvNote = document.getElementById('unit-conv-empty');
+            const symbolInput = document.getElementById('symbol');
+
+            function syncSymbolPreviews() {
+                const sym = (symbolInput && symbolInput.value.trim()) ? symbolInput.value.trim() : 'đơn vị';
+                document.querySelectorAll('#unit-conv-lines .unit-symbol-preview').forEach(el => {
+                    el.textContent = sym;
+                });
+            }
+
+            function reindexUnitConvs() {
+                if (!convContainer) return;
+                const rows = [...convContainer.querySelectorAll('.unit-conv-row')];
+                rows.forEach((row, idx) => {
+                    row.querySelector('.unit-conv-factor').name = `conversions[${idx}].factor`;
+                    row.querySelector('.unit-conv-target').name = `conversions[${idx}].targetUnitId`;
+                });
+                if (emptyConvNote) {
+                    emptyConvNote.hidden = rows.length > 0;
+                }
+                syncSymbolPreviews();
+            }
+
+            if (convContainer) {
+                convContainer.addEventListener('click', event => {
+                    const rm = event.target.closest('.remove-unit-conv');
+                    if (!rm) return;
+                    rm.closest('.unit-conv-row').remove();
+                    reindexUnitConvs();
+                });
+                reindexUnitConvs();
+            }
+
+            if (addConvBtn && convTemplate && convContainer) {
+                addConvBtn.addEventListener('click', () => {
+                    const frag = convTemplate.content.cloneNode(true);
+                    const row = frag.querySelector('.unit-conv-row');
+                    convContainer.appendChild(row);
+                    reindexUnitConvs();
+                    row.querySelector('.unit-conv-factor').focus();
+                });
+            }
+
+            if (symbolInput) {
+                symbolInput.addEventListener('input', syncSymbolPreviews);
+            }
+
+            const modal = document.getElementById('inv-confirm');
+            const msgEl = document.getElementById('inv-confirm-message');
+            const cancelBtn = document.getElementById('inv-confirm-cancel');
+            const acceptBtn = document.getElementById('inv-confirm-accept');
+            let pendingForm = null;
+            let previousFocus = null;
+
+            function closeConfirm() {
+                modal.close();
+                pendingForm = null;
+                if (previousFocus) previousFocus.focus();
+            }
+
+            document.querySelectorAll('form.confirm-change').forEach(form => {
+                form.addEventListener('submit', event => {
+                    if (form.dataset.confirmed === 'true') return;
+                    event.preventDefault();
+                    pendingForm = form;
+                    previousFocus = document.activeElement;
+                    msgEl.textContent = form.dataset.confirmMessage || 'Tiếp tục thực hiện thay đổi này?';
+                    acceptBtn.textContent = form.dataset.confirmAction || 'Xác nhận';
+                    modal.showModal();
+                    cancelBtn.focus();
+                });
+            });
+            cancelBtn.addEventListener('click', closeConfirm);
+            modal.addEventListener('cancel', event => {
+                event.preventDefault();
+                closeConfirm();
+            });
+            acceptBtn.addEventListener('click', () => {
+                if (!pendingForm) return;
+                const form = pendingForm;
+                form.dataset.confirmed = 'true';
+                acceptBtn.disabled = true;
+                form.requestSubmit();
+            });
+        })();
+    </script>
+</section>
+</body>
+</html>

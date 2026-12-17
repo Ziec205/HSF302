@@ -1,8 +1,8 @@
 <!DOCTYPE html>
-<html lang="en" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/customer}">
+<html lang="vi" xmlns:th="http://www.thymeleaf.org" xmlns:layout="http://www.ultraq.net.nz/thymeleaf/layout" layout:decorate="~{layouts/customer}">
 <head>
     <meta charset="UTF-8">
-    <title>Cart</title>
+    <title>Giỏ hàng</title>
 </head>
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
@@ -10,13 +10,13 @@
     <!-- Title -->
     <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
         <div>
-            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Your Morning Cart</h1>
-            <p class="font-body text-body-md text-on-surface-variant">Check your items and pickup day before you checkout.</p>
+            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Giỏ hàng buổi sáng của bạn</h1>
+            <p class="font-body text-body-md text-on-surface-variant">Kiểm tra các món và ngày nhận hàng trước khi thanh toán.</p>
         </div>
         <a th:href="${cart.branchId != null} ? @{/menu(branchId=${cart.branchId}, day=${day})} : @{/menu}"
            class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change self-start md:self-auto">
             <span class="material-symbols-outlined" aria-hidden="true">add</span>
-            Add More Items
+            Thêm món
         </a>
     </div>
 
@@ -26,26 +26,26 @@
         <div class="flex items-start gap-3">
             <span class="material-symbols-outlined text-warning" aria-hidden="true">storefront</span>
             <div>
-                <h2 id="switch-title" class="font-title text-title-lg text-on-surface">One cart, one branch</h2>
+                <h2 id="switch-title" class="font-title text-title-lg text-on-surface">Một giỏ hàng, một chi nhánh</h2>
                 <p class="font-body text-body-md text-on-surface-variant">
-                    Your cart has items from <strong th:text="${cart.branchName}">District 1</strong>.
-                    To order from <strong th:text="${switchBranchName}">Thu Duc</strong>, checkout this cart first or start a new cart.
+                    Giỏ hàng của bạn đang có món từ <strong th:text="${cart.branchName}">Quận 1</strong>.
+                    Để đặt từ <strong th:text="${switchBranchName}">Thủ Đức</strong>, hãy thanh toán giỏ hàng hiện tại trước hoặc tạo giỏ hàng mới.
                 </p>
             </div>
         </div>
         <div class="flex flex-wrap gap-gutter-sm">
             <a th:href="@{/checkout(pickupDate=${day})}"
                class="inline-flex items-center px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
-                Checkout current cart
+                Thanh toán giỏ hàng hiện tại
             </a>
             <form th:action="@{/cart/switch-branch}" method="post">
                 <input type="hidden" name="branchId" th:value="${switchBranchId}">
                 <input type="hidden" name="type" th:value="${pendingType}">
                 <input type="hidden" name="refId" th:value="${pendingRefId}">
                 <input type="hidden" name="quantity" th:value="${pendingQuantity}">
-                <button type="submit" th:text="'Clear cart and switch to ' + ${switchBranchName}"
+                <button type="submit" th:text="'Xóa giỏ hàng và chuyển sang ' + ${switchBranchName}"
                         class="inline-flex items-center px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-on-surface font-label text-label-lg hover:bg-error-container hover:text-on-error-container transition-colors duration-state-change">
-                    Clear cart and switch
+                    Xóa giỏ hàng và chuyển chi nhánh
                 </button>
             </form>
         </div>
@@ -54,9 +54,9 @@
     <!-- Empty cart -->
     <div th:if="${cart.isEmpty()}" class="bg-surface-container-low rounded-xl border border-outline-variant p-8 text-center">
         <span class="material-symbols-outlined text-headline-lg text-on-surface-variant" aria-hidden="true">shopping_bag</span>
-        <p class="font-title text-title-lg text-on-surface mt-2">Your cart is empty</p>
+        <p class="font-title text-title-lg text-on-surface mt-2">Giỏ hàng của bạn đang trống</p>
         <a th:href="@{/menu}" class="inline-flex mt-gutter-md px-5 py-2.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green">
-            Browse the menu
+            Xem thực đơn
         </a>
     </div>
 
@@ -66,17 +66,17 @@
         <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
             <div class="bg-surface-container-low rounded-xl border border-outline-variant p-5 grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                 <div class="flex flex-col gap-1">
-                    <span class="font-label text-label-md text-on-surface-variant">Branch</span>
-                    <span class="font-title text-title-md text-on-surface" th:text="${cart.branchName}">District 1</span>
+                    <span class="font-label text-label-md text-on-surface-variant">Chi nhánh</span>
+                    <span class="font-title text-title-md text-on-surface" th:text="${cart.branchName}">Quận 1</span>
                 </div>
                 <form th:action="@{/cart}" method="get" class="flex flex-col gap-1">
-                    <label for="pickup-day" class="font-label text-label-md text-on-surface-variant">Pickup day</label>
+                    <label for="pickup-day" class="font-label text-label-md text-on-surface-variant">Ngày nhận</label>
                     <select id="pickup-day" name="day" onchange="this.form.submit()"
                             class="rounded-full bg-surface border border-outline-variant px-4 py-2.5 font-label text-label-lg text-on-surface focus:border-primary focus:ring-primary">
                         <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
-                                th:text="${d == today} ? 'Today' : ${#temporals.format(d, 'EEE dd/MM')}">Today</option>
+                                th:text="${d == today} ? 'Hôm nay' : ${#temporals.format(d, 'EEE dd/MM')}">Hôm nay</option>
                     </select>
-                    <noscript><button type="submit" class="font-label text-label-md text-primary">View</button></noscript>
+                    <noscript><button type="submit" class="font-label text-label-md text-primary">Xem</button></noscript>
                 </form>
             </div>
 
@@ -96,9 +96,12 @@
                            th:classappend="${line.available} ? 'text-on-surface-variant' : 'text-error'"
                            th:text="${line.detail}">Avocado toast, latte</p>
                         <p class="font-mono text-mono-md tabular-nums">
-                            <span class="text-primary" th:text="${@fmt.vnd(line.unitPrice)} + ' each'">95.000 ₫ each</span>
+                            <span class="text-primary" th:text="${@fmt.vnd(line.unitPrice)} + ' / phần'">95.000 ₫ / phần</span>
                             <span th:if="${line.type.name() == 'COMBO'}" class="text-label-sm text-on-surface-variant line-through"
                                   th:text="${@fmt.vnd(line.originalUnitPrice)}">110.000 ₫</span>
+                        </p>
+                        <p class="font-body text-label-md text-on-surface-variant">
+                            Thành tiền: <strong class="font-mono text-on-surface tabular-nums" th:text="${@fmt.vnd(line.lineTotal)}">95.000 ₫</strong>
                         </p>
                     </div>
                 </div>
@@ -110,7 +113,7 @@
                             <input type="hidden" name="refId" th:value="${line.id}">
                             <input type="hidden" name="quantity" th:value="${line.quantity - 1}">
                             <input type="hidden" name="day" th:value="${day}">
-                            <button type="submit" th:attr="aria-label='Decrease ' + ${line.name}"
+                            <button type="submit" th:attr="aria-label='Giảm ' + ${line.name}"
                                     class="w-8 h-8 rounded-full bg-surface text-on-surface hover:bg-lime-yellow flex items-center justify-center">
                                 <span class="material-symbols-outlined" aria-hidden="true">remove</span>
                             </button>
@@ -121,7 +124,7 @@
                             <input type="hidden" name="refId" th:value="${line.id}">
                             <input type="hidden" name="quantity" th:value="${line.quantity + 1}">
                             <input type="hidden" name="day" th:value="${day}">
-                            <button type="submit" th:attr="aria-label='Increase ' + ${line.name}"
+                            <button type="submit" th:attr="aria-label='Tăng ' + ${line.name}"
                                     class="w-8 h-8 rounded-full bg-surface text-on-surface hover:bg-lime-yellow flex items-center justify-center">
                                 <span class="material-symbols-outlined" aria-hidden="true">add</span>
                             </button>
@@ -131,7 +134,7 @@
                         <input type="hidden" name="type" th:value="${line.type}">
                         <input type="hidden" name="refId" th:value="${line.id}">
                         <input type="hidden" name="day" th:value="${day}">
-                        <button type="submit" th:attr="aria-label='Remove ' + ${line.name}"
+                        <button type="submit" th:attr="aria-label='Xóa ' + ${line.name}"
                                 class="inline-flex items-center justify-center w-9 h-9 rounded-full text-on-surface-variant hover:bg-error-container hover:text-on-error-container">
                             <span class="material-symbols-outlined" aria-hidden="true">delete</span>
                         </button>
@@ -144,53 +147,64 @@
         <section class="lg:col-span-5">
             <article class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col gap-gutter-md">
                 <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
-                    <h2 class="font-headline text-headline-sm text-on-surface">Order Summary</h2>
+                    <h2 class="font-headline text-headline-sm text-on-surface">Tóm tắt đơn hàng</h2>
                     <!-- Business Plan 9.2: NORMAL or BULK -->
-                    <span th:if="${bulk}" class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">BULK</span>
-                    <span th:unless="${bulk}" class="px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">NORMAL</span>
+                    <span th:if="${bulk}" class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">ĐƠN LỚN</span>
+                    <span th:unless="${bulk}" class="px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">THƯỜNG</span>
                 </div>
 
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface-variant"
-                          th:text="'Items (' + ${cart.totalQuantity} + ')'">Items (2)</span>
-                    <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                <div class="flex flex-col gap-gutter-sm">
+                    <div th:each="line : ${cart.lines}" class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-body text-body-md font-medium text-on-surface" th:text="${line.name}">Banh Mi Op La</p>
+                            <p class="font-mono text-label-sm text-on-surface-variant tabular-nums"
+                               th:text="${@fmt.vnd(line.unitPrice)} + ' × ' + ${line.quantity}">4.000 ₫ × 2</p>
+                        </div>
+                        <span class="font-mono text-mono-md text-on-surface tabular-nums shrink-0" th:text="${@fmt.vnd(line.lineTotal)}">8.000 ₫</span>
+                    </div>
                 </div>
-                <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface-variant">Combo savings</span>
-                    <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
+                <div class="flex flex-col gap-gutter-sm pt-3 border-t border-outline-variant">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Tạm tính</span>
+                        <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                    </div>
+                    <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Tiết kiệm combo</span>
+                        <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                    <span class="font-title text-title-lg text-on-surface">Total</span>
+                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                     <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(cart.total)}">95.000 ₫</span>
                 </div>
 
                 <p th:if="${bulk}" role="note" class="rounded-md bg-surface p-3 font-body text-label-sm text-on-surface border border-outline-variant">
-                    Large order: more than <span th:text="${normalMaxItems}">20</span> items, or more than
-                    <span th:text="${normalMaxPerItem}">10</span> of one item. A manager must approve it and you pay a
-                    <span th:text="${bulkDepositPercent}">30</span>% deposit.
+                    Đơn hàng lớn: nhiều hơn <span th:text="${normalMaxItems}">20</span> món, hoặc nhiều hơn
+                    <span th:text="${normalMaxPerItem}">10</span> phần cho một món. Quản lý cần duyệt đơn và bạn sẽ đặt cọc
+                    <span th:text="${bulkDepositPercent}">30</span>%.
                 </p>
                 <p th:if="${cart.hasUnavailable}" role="alert" class="rounded-md bg-error-container p-3 font-body text-label-sm text-on-error-container">
-                    Some items cannot be ordered for this day. Change the pickup day or remove them.
+                    Một số món không thể đặt vào ngày này. Vui lòng đổi ngày nhận hoặc xóa các món đó.
                 </p>
 
                 <a th:unless="${cart.hasUnavailable}" th:href="@{/checkout(pickupDate=${day})}"
                    class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change">
                     <span class="material-symbols-outlined" aria-hidden="true">shopping_cart_checkout</span>
-                    Proceed to Checkout
+                    Tiến hành thanh toán
                 </a>
                 <button th:if="${cart.hasUnavailable}" type="button" disabled
                         class="w-full px-6 py-3.5 rounded-full bg-surface-container text-on-surface-variant font-label text-label-lg cursor-not-allowed">
-                    Proceed to Checkout
+                    Tiến hành thanh toán
                 </button>
 
                 <a th:if="${currentUser != null}" th:href="@{/recurring/new}"
                    class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
                     <span class="material-symbols-outlined" aria-hidden="true">event_repeat</span>
-                    Save as weekly order
+                    Lưu thành đơn hàng hằng tuần
                 </a>
 
                 <form th:action="@{/cart/clear}" method="post" class="text-center">
-                    <button type="submit" class="font-label text-label-md text-on-surface-variant hover:text-error underline">Clear cart</button>
+                    <button type="submit" class="font-label text-label-md text-on-surface-variant hover:text-error underline">Xóa giỏ hàng</button>
                 </form>
             </article>
         </section>
