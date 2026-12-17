@@ -46,6 +46,7 @@ public class ManagerBulkController {
                 .map(o -> StaffOrderViewDTO.toDto(o, orderService.isLate(o)))
                 .toList();
         model.addAttribute("orders", orders);
+        model.addAttribute("rejectReasons", RejectReason.values());
         return "manager/bulk";
     }
 

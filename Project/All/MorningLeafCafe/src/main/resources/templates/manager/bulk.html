@@ -79,11 +79,20 @@
                     </button>
                 </form>
 
-                <form th:action="@{/manager/bulk/{id}/reject(id=${o.orderId})}" method="post"
+                <!--/* Same reasons as the staff reject form; "Nghi đơn ảo" refunds the deposit without a voucher. */-->
+                <form th:action="@{/manager/bulk/{id}/reject(id=${o.orderId})}" method="post" data-reject-form
                       class="flex flex-wrap items-center gap-2 flex-1 justify-end">
-                    <input type="text" name="reason" required placeholder="Lý do từ chối (hoàn tiền cọc + voucher)..."
-                           class="flex-1 min-w-[240px] max-w-md rounded border border-outline-variant px-3 py-2 text-body-md"/>
-                    <button type="submit" class="btn btn-secondary text-error">
+                    <label th:for="'rejectReasonCode-' + ${o.orderId}" class="sr-only">Lý do từ chối</label>
+                    <select th:id="'rejectReasonCode-' + ${o.orderId}" name="rejectReasonCode" required data-reject-select
+                            class="min-w-[200px] rounded border border-outline-variant bg-surface px-3 py-2 text-body-md">
+                        <option value="">-- Chọn lý do từ chối --</option>
+                        <option th:each="r : ${rejectReasons}" th:value="${r}"
+                                th:text="${r.label} + (${r.eligibleForCompensationVoucher} ? '' : ' (không tặng voucher)')">Hết nguyên liệu</option>
+                    </select>
+                    <input type="text" name="reason" data-reject-note placeholder="Ghi chú thêm (bắt buộc nếu chọn Khác)..."
+                           class="flex-1 min-w-[200px] max-w-md rounded border border-outline-variant px-3 py-2 text-body-md"/>
+                    <button type="submit" disabled data-reject-submit
+                            class="btn btn-secondary text-error disabled:opacity-40 disabled:cursor-not-allowed">
                         <span class="material-symbols-outlined" aria-hidden="true">cancel</span> Từ chối
                     </button>
                 </form>
@@ -92,5 +101,38 @@
     </section>
 
 </section>
+
+<th:block layout:fragment="scripts">
+    <script>
+        (function () {
+            // "Từ chối" stays off until a reason is chosen; "Khác" also needs a note.
+            document.querySelectorAll('form[data-reject-form]').forEach(function (form) {
+                var select = form.querySelector('[data-reject-select]');
+                var note = form.querySelector('[data-reject-note]');
+                var submitBtn = form.querySelector('[data-reject-submit]');
+                if (!select || !note || !submitBtn) {
+                    return;
+                }
+
+                function sync() {
+                    var isOther = select.value === 'OTHER';
+                    note.required = isOther;
+                    submitBtn.disabled = !(select.value.length > 0 && (!isOther || note.value.trim().length > 0));
+                }
+
+                sync();
+                select.addEventListener('change', sync);
+                note.addEventListener('input', sync);
+                form.addEventListener('submit', function (e) {
+                    sync();
+                    if (submitBtn.disabled) {
+                        e.preventDefault();
+                        (select.value === 'OTHER' ? note : select).focus();
+                    }
+                });
+            });
+        })();
+    </script>
+</th:block>
 </body>
 </html>
