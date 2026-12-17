@@ -23,7 +23,6 @@
     <form id="checkout-form" th:action="@{/checkout}" method="post"
           class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start pb-10">
         <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
-        <input type="hidden" name="pickupDate" th:value="${day}">
 
         <!-- ================= Left: guest info, day, slot, payment, note ================= -->
         <section class="lg:col-span-7 min-w-0 flex flex-col">
@@ -58,8 +57,8 @@
 
             <!-- 0. Pickup or delivery -->
             <article class="step">
-                <h2>Cách nhận hàng</h2>
-                <div class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Nhận tại quán hoặc giao hàng">
+                <h2>Thông tin nhận hàng</h2>
+                <div class="grid grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Nhận tại quán hoặc giao hàng">
                     <label class="choice flex items-center min-h-[72px] px-5 py-3">
                         <input type="radio" name="fulfillmentType" value="PICKUP" class="sr-only js-fulfillment" th:checked="${!delivery or !branchDelivers}">
                         <span class="font-title text-title-md">Nhận tại quán</span>
@@ -74,6 +73,52 @@
                             <span th:unless="${branchDelivers}" class="font-body text-label-sm">Chi nhánh này không hỗ trợ giao hàng</span>
                         </span>
                     </label>
+                </div>
+
+                <!-- Day (next 14 days) and slot: one row, for both pickup and delivery; only bookable slots are listed -->
+                <div>
+                    <div class="grid grid-cols-2 gap-gutter-md">
+                        <div class="min-w-0">
+                            <label for="pickupDate" class="block font-label text-label-md text-on-surface mb-1">
+                                <span class="js-mode-day">Ngày nhận</span> <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <select id="pickupDate" name="pickupDate" required autocomplete="off" class="form-input rounded-lg w-full">
+                                <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
+                                        th:text="(${d == today} ? 'Hôm nay' : ${#temporals.format(d, 'EEEE')}) + ', ' + ${#temporals.format(d, 'dd/MM')}">Thứ Sáu, 18/12</option>
+                            </select>
+                        </div>
+                        <div class="min-w-0">
+                            <label for="slotId" class="block font-label text-label-md text-on-surface mb-1">
+                                <span class="js-mode-slot">Khung giờ nhận</span> <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <select id="slotId" name="slotId" required autocomplete="off" class="form-input rounded-lg w-full tabular-nums">
+                                <option value="" th:text="${#lists.isEmpty(slots.?[bookable])} ? 'Hết khung giờ' : 'Chọn giờ'">Chọn giờ</option>
+                                <optgroup label="Buổi sáng" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour lt 12])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour lt 12]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                                <optgroup label="Buổi chiều" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour ge 12 and slot.startTime.hour lt 18])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour ge 12 and slot.startTime.hour lt 18]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                                <optgroup label="Buổi tối" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour ge 18])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour ge 18]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+                    <p th:if="${#lists.isEmpty(slots.?[bookable])}" role="alert" class="font-body text-label-sm text-error mt-1">
+                        Ngày này không còn khung giờ nào nhận đơn<th:block th:if="${!slots.isEmpty()}" th:text="' (' + ${slots[0].reason} + ')'"></th:block>. Vui lòng chọn ngày khác.
+                    </p>
+                    <p class="font-body text-label-sm text-on-surface-variant mt-1"
+                       th:text="'Đặt trước từ ' + ${preOrderHours} + ' giờ được giảm ' + ${preOrderPercent} + '%.'">Đặt trước từ 24 giờ được giảm 5%.</p>
                 </div>
 
                 <!-- Delivery details: the recipient (may be someone else) and the point on the map -->
@@ -120,39 +165,6 @@
                         Chọn vị trí giao hàng trên bản đồ.
                     </div>
                     <div id="delivery-alternatives" class="hidden flex-col gap-2"></div>
-                </div>
-            </article>
-
-            <!-- 1. Pickup day (next 14 days) -->
-            <article class="step">
-                <div class="step-head">
-                    <h2 class="js-mode-day">Ngày nhận</h2>
-                    <span class="text-[14px] text-[#57534E]"
-                          th:text="'Đặt trước từ ' + ${preOrderHours} + ' giờ được giảm ' + ${preOrderPercent} + '%'">Đặt trước từ 24 giờ được giảm 5%</span>
-                </div>
-                <div class="grid grid-cols-4 sm:grid-cols-5 gap-2">
-                    <button th:each="d : ${days}" type="button" th:attr="data-day=${d}, aria-pressed=${d == day}"
-                            class="js-day choice min-h-[64px] px-2 py-2 flex flex-col items-center justify-center gap-0.5">
-                        <span class="text-[13px] text-[#57534E]" th:text="${d == today} ? 'Hôm nay' : ${#temporals.format(d, 'EEE')}">Th 2</span>
-                        <span class="text-[15px] font-semibold tabular-nums" th:text="${#temporals.format(d, 'dd/MM')}">08/12</span>
-                    </button>
-                </div>
-            </article>
-
-            <!-- 2. Pickup Slot pills: grey with the reason when not bookable -->
-            <article class="step">
-                <h2 class="js-mode-slot">Khung giờ nhận</h2>
-                <p th:if="${#lists.isEmpty(slots.?[bookable])}" role="alert" class="rounded-2xl bg-[#FFDAD6] p-4 text-[14px] text-[#410002]">
-                    Ngày này không còn khung giờ nào nhận đơn<th:block th:if="${!slots.isEmpty()}" th:text="' (' + ${slots[0].reason} + ')'"></th:block>. Vui lòng chọn ngày khác.
-                </p>
-                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2" role="radiogroup" aria-label="Khung giờ nhận">
-                    <label th:each="s : ${slots.?[bookable]}" class="choice min-h-[48px] px-2 flex items-center justify-center text-center">
-                        <input type="radio" name="slotId" class="sr-only js-slot" th:value="${s.slot.slotId}"
-                               th:checked="${s.slot.slotId == selectedSlot}"
-                               th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}" required>
-                        <span class="text-[14px] font-medium tabular-nums"
-                              th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</span>
-                    </label>
                 </div>
             </article>
 
@@ -348,6 +360,8 @@
     <script th:inline="javascript">
         (function () {
             var form = document.getElementById('checkout-form');
+            var daySelect = document.getElementById('pickupDate');
+            var slotSelect = document.getElementById('slotId');
             var keptScroll = sessionStorage.getItem('checkout-scroll');
             if (keptScroll !== null) {
                 sessionStorage.removeItem('checkout-scroll');
@@ -399,7 +413,7 @@
 
             function refresh() {
                 refreshBuyer();
-                var slot = selected('slotId');
+                var slot = slotSelect.selectedOptions[0];
                 var isPre = slot && slot.getAttribute('data-preorder') === 'true';
                 document.getElementById('preorder-row').classList.toggle('hidden', !isPre);
                 document.getElementById('preorder-row').classList.toggle('flex', !!isPre);
@@ -418,7 +432,7 @@
                 }
                 document.querySelectorAll('.js-pickup-pay').forEach(function (p) { p.classList.toggle('hidden', delivery); });
                 document.querySelectorAll('.js-delivery-pay').forEach(function (p) { p.classList.toggle('hidden', !delivery); });
-                document.querySelector('.js-mode-day').textContent = delivery ? 'Ngày giao hàng' : 'Ngày nhận';
+                document.querySelector('.js-mode-day').textContent = delivery ? 'Ngày giao' : 'Ngày nhận';
                 document.querySelector('.js-mode-slot').textContent = delivery ? 'Khung giờ giao' : 'Khung giờ nhận';
                 document.getElementById('delivery-box').classList.toggle('hidden', !delivery);
                 document.querySelectorAll('.js-delivery-required').forEach(function (el) { el.required = delivery; });
@@ -435,9 +449,8 @@
             // Reload the page (GET) with the current choices, without the CSRF / checkout token.
             function reload(day) {
                 var params = new URLSearchParams();
-                params.set('pickupDate', day || form.querySelector('input[name="pickupDate"]').value);
-                var slot = selected('slotId');
-                if (slot && !day) params.set('slotId', slot.value);
+                params.set('pickupDate', day || daySelect.value);
+                if (slotSelect.value && !day) params.set('slotId', slotSelect.value);
                 var method = selected('paymentMethod');
                 if (method) params.set('paymentMethod', method.value);
                 var voucherInput = document.getElementById('voucherCode');
@@ -460,9 +473,8 @@
                 window.location.replace(form.getAttribute('action') + '?' + params.toString());
             }
 
-            document.querySelectorAll('.js-day').forEach(function (btn) {
-                btn.addEventListener('click', function () { reload(btn.getAttribute('data-day')); });
-            });
+            daySelect.addEventListener('change', function () { reload(daySelect.value); });
+            slotSelect.addEventListener('change', refresh);
             var applyVoucherBtn = document.getElementById('apply-voucher');
             if (applyVoucherBtn) {
                 applyVoucherBtn.addEventListener('click', function () { reload(null); });
@@ -487,7 +499,7 @@
                     reload(null);
                 });
             });
-            form.querySelectorAll('.js-slot, .js-method, .js-fulfillment').forEach(function (el) {
+            form.querySelectorAll('.js-method, .js-fulfillment').forEach(function (el) {
                 el.addEventListener('change', refresh);
             });
 
