@@ -90,7 +90,7 @@
                 <!-- Availability at the branch being viewed -->
                 <p th:if="${entry.available}" role="status"
                     class="inline-flex w-fit items-center px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md"
-                    th:text="'Còn ' + ${entry.remaining} + ' phần hôm nay tại ' + ${branch.branchName}">Còn 12 phần hôm nay</p>
+                    th:text="'Đang phục vụ hôm nay tại ' + ${branch.branchName}">Đang phục vụ hôm nay</p>
                 <p th:unless="${entry.available}" role="status"
                     class="inline-flex w-fit items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md"
                     th:text="'Hôm nay không có tại ' + ${branch.branchName}">Hôm nay không có</p>

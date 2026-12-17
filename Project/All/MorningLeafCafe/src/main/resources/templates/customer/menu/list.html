@@ -140,8 +140,7 @@
 
                         <footer class="flex items-center justify-between gap-3 pt-3 border-t border-outline-variant">
                             <span th:if="${e.available}" role="status"
-                                class="inline-flex items-center px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md"
-                                th:text="'Còn ' + ${e.remaining}">Còn 12</span>
+                                class="inline-flex items-center px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">Còn hàng</span>
                             <span th:unless="${e.available}" role="status"
                                 class="inline-flex items-center px-3 py-1 rounded-full bg-error-container text-on-error-container font-label text-label-md">Hết hàng</span>
 
