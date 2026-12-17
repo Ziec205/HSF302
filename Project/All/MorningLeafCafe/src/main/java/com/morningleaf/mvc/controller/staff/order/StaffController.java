@@ -234,6 +234,9 @@ public class StaffController {
             }
             return "redirect:/staff";
         }
+        if ("packing".equalsIgnoreCase(back)) {
+            return "redirect:/staff/packing";
+        }
         return "redirect:/staff/orders/" + id;
     }
 
