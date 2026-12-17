@@ -10,13 +10,25 @@
     <script defer th:src="@{/js/cart.js}"></script>
 </head>
 <body>
-<div layout:fragment="shell" class="min-h-screen flex flex-col">
+<div layout:fragment="shell" class="customer-page min-h-screen flex flex-col">
     <div th:replace="~{fragments/header :: header}"></div>
     <main class="flex-1 max-w-7xl w-full mx-auto px-gutter-md md:px-gutter-xl py-gutter-lg flex flex-col gap-gutter-lg">
         <div th:replace="~{fragments/backoffice :: flash}"></div>
         <section layout:fragment="content" class="flex flex-col gap-gutter-lg"></section>
     </main>
     <div th:replace="~{fragments/footer :: footer}"></div>
+    <!-- js/cart.js: the cart has items of another branch -->
+    <dialog id="branch-dialog" aria-labelledby="branch-dialog-title">
+        <form method="dialog" class="flex flex-col gap-4">
+            <h2 id="branch-dialog-title" class="text-[22px] font-medium tracking-[-0.01em]">Đổi chi nhánh?</h2>
+            <p data-text class="text-[15px] leading-relaxed text-[#57534E]"></p>
+            <p data-lost class="hidden text-[14px] leading-relaxed text-[#A9532A]"></p>
+            <div class="flex flex-wrap gap-3 pt-2">
+                <button value="move" class="btn btn-primary min-h-[44px]">Chuyển giỏ hàng</button>
+                <button value="stay" class="btn btn-secondary min-h-[44px]">Giữ nguyên</button>
+            </div>
+        </form>
+    </dialog>
 </div>
 </body>
 </html>

@@ -113,9 +113,8 @@ public class CheckoutController {
         for (int i = 0; i <= settings.getMaxDaysAhead(); i++) {
             days.add(today.plusDays(i));
         }
-        LocalDate day = pickupDate != null && days.contains(pickupDate) ? pickupDate : today;
-
         Branch branch = branchService.getById(cart.getBranchId());
+        LocalDate day = pickupDate != null && days.contains(pickupDate) ? pickupDate : firstDayWithSlot(cart, branch, days);
         CartView view = cartService.price(cart, day);
         OrderType type = cartService.classify(view);
         boolean bulk = type == OrderType.BULK;
@@ -329,6 +328,19 @@ public class CheckoutController {
     }
 
     // ------------------------------------------------------------------ helpers
+
+    /** Today when a slot can still be booked, else the next day that has one (e.g. in the evening). */
+    private LocalDate firstDayWithSlot(Cart cart, Branch branch, List<LocalDate> days) {
+        for (LocalDate d : days) {
+            CartView view = cartService.price(cart, d);
+            boolean free = slotService.slotsFor(branch, d, view.getTotalQuantity(), cartService.classify(view)).stream()
+                    .anyMatch(SlotView::isBookable);
+            if (free) {
+                return d;
+            }
+        }
+        return days.get(0);
+    }
 
     private String repeatedSubmit(String token, HttpSession session, RedirectAttributes redirect) {
         Object last = session.getAttribute(LAST_KEY);
