@@ -7,6 +7,8 @@ public class PackingLineDTO {
     private final int quantity;
     /** Name of the combo this dish belongs to, or null for a dish ordered on its own. */
     private final String comboName;
+    /** True when the kitchen has made enough of this dish for this line (portions go to the oldest orders first). */
+    private boolean ready;
 
     public PackingLineDTO(Integer dishId, String dishName, int quantity, String comboName) {
         this.dishId = dishId;
@@ -29,5 +31,13 @@ public class PackingLineDTO {
 
     public String getComboName() {
         return comboName;
+    }
+
+    public boolean isReady() {
+        return ready;
+    }
+
+    public void setReady(boolean ready) {
+        this.ready = ready;
     }
 }

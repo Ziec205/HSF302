@@ -56,15 +56,18 @@
 
                     <ul class="flex flex-col divide-y divide-outline-variant border-y border-outline-variant">
                         <li th:each="line, i : ${o.lines}">
-                            <!-- Ticks only help staff keep track; they are kept in this browser, not on the server -->
-                            <label class="flex items-center gap-3 py-2 cursor-pointer">
-                                <input type="checkbox" class="w-5 h-5 accent-primary" data-pick
-                                       th:attr="data-key=${o.orderId + '-' + i.index}">
+                            <!-- Ticks only help staff keep track; they are kept in this browser, not on the server.
+                                 A dish the kitchen has not made enough of cannot be ticked. -->
+                            <label class="flex items-center gap-3 py-2"
+                                   th:classappend="${line.ready} ? 'cursor-pointer' : 'cursor-not-allowed'">
+                                <input type="checkbox" class="w-5 h-5 accent-primary disabled:opacity-40" data-pick
+                                       th:attr="data-key=${o.orderId + '-' + i.index}" th:disabled="${!line.ready}">
                                 <span class="font-mono text-primary" th:text="${line.quantity} + 'x'">2x</span>
                                 <span class="flex-1" data-pick-text>
                                     <span class="text-on-surface" th:text="${line.dishName}">Bánh mì</span>
                                     <span th:if="${line.comboName != null}" class="block text-label-sm text-on-surface-variant"
                                           th:text="'Trong ' + ${line.comboName}">Trong Combo Nắng sớm</span>
+                                    <span th:unless="${line.ready}" class="block text-label-sm text-error">Bếp chưa làm đủ</span>
                                 </span>
                             </label>
                         </li>
@@ -81,7 +84,8 @@
                         <button type="submit" class="btn btn-primary w-full disabled:opacity-40" data-ready disabled>
                             <span class="material-symbols-outlined" aria-hidden="true">check_circle</span> Đã sẵn sàng
                         </button>
-                        <p class="text-label-sm text-on-surface-variant mt-1" data-ready-hint>Tick đủ các món để bật nút.</p>
+                        <p class="text-label-sm text-on-surface-variant mt-1" data-ready-hint
+                           th:text="${o.ready} ? 'Tick đủ các món để bật nút.' : 'Chờ bếp làm đủ món rồi mới chia được đơn này.'">Tick đủ các món để bật nút.</p>
                     </form>
                 </article>
             </div>
@@ -93,6 +97,7 @@
 <th:block layout:fragment="scripts">
 <script>
     // "Đã sẵn sàng" turns on only when every dish of the order is ticked.
+    // A dish the kitchen has not made enough of is disabled, so the button stays off until it is made.
     // Ticks are kept in this browser, so refreshing the page does not lose them.
     (function () {
         const STORE = 'packing-ticks';
@@ -113,7 +118,7 @@
                 hint.classList.toggle('hidden', all);
             }
             boxes.forEach(box => {
-                box.checked = saved[box.dataset.key] === true;
+                box.checked = !box.disabled && saved[box.dataset.key] === true;
                 box.addEventListener('change', () => {
                     if (box.checked) saved[box.dataset.key] = true; else delete saved[box.dataset.key];
                     localStorage.setItem(STORE, JSON.stringify(saved));

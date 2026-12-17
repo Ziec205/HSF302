@@ -18,6 +18,7 @@ import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.menu.BranchMenuService;
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.order.PackingService;
 import com.morningleaf.mvc.service.payment.PaymentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -52,17 +53,20 @@ public class StaffController {
     private final PaymentService paymentService;
     private final BranchMenuService branchMenuService;
     private final SlotService slotService;
+    private final PackingService packingService;
 
     public StaffController(AccountService accountService,
                            OrderService orderService,
                            PaymentService paymentService,
                            BranchMenuService branchMenuService,
-                           SlotService slotService) {
+                           SlotService slotService,
+                           PackingService packingService) {
         this.accountService = accountService;
         this.orderService = orderService;
         this.paymentService = paymentService;
         this.branchMenuService = branchMenuService;
         this.slotService = slotService;
+        this.packingService = packingService;
     }
 
     @GetMapping
@@ -222,6 +226,11 @@ public class StaffController {
                 throw new BusinessException("Please enter a note when choosing 'Khác'");
             }
             effectiveReason = rejectReasonCode.format(reason);
+        }
+        // From the packing page an order can be ready only when the kitchen has made all its dishes.
+        if (target == OrderStatus.READY && "packing".equalsIgnoreCase(back)
+                && user.getBranch() != null && !packingService.isReadyToPack(user.getBranch(), id)) {
+            throw new BusinessException("Bếp chưa làm đủ món cho đơn #" + id + ", chưa thể chuyển sang \"Đã sẵn sàng\".");
         }
         orderService.changeStatus(user, id, target, effectiveReason);
         ra.addFlashAttribute("success", "Đơn #" + id + " đã chuyển sang \"" + target.getLabel() + "\".");

@@ -28,6 +28,16 @@ public class PackingOrderDTO {
         return total;
     }
 
+    /** True when the kitchen has made every dish of this order, so it can be packed. */
+    public boolean isReady() {
+        for (PackingLineDTO line : lines) {
+            if (!line.isReady()) {
+                return false;
+            }
+        }
+        return true;
+    }
+
     public Integer getOrderId() {
         return orderId;
     }

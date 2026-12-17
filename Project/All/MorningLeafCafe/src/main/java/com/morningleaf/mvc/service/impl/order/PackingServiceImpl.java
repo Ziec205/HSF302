@@ -21,6 +21,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.EnumSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,6 +61,18 @@ public class PackingServiceImpl implements PackingService {
             result.addAll(findSlotsOfDay(branch, day));
         }
         return result;
+    }
+
+    @Override
+    public boolean isReadyToPack(Branch branch, Integer orderId) {
+        for (PackingSlotDTO slot : findSlots(branch)) {
+            for (PackingOrderDTO card : slot.getOrders()) {
+                if (card.getOrderId().equals(orderId)) {
+                    return card.isReady();
+                }
+            }
+        }
+        return true;
     }
 
     private List<PackingSlotDTO> findSlotsOfDay(Branch branch, LocalDate day) {
@@ -113,6 +126,23 @@ public class PackingServiceImpl implements PackingService {
             Integer slotId = Integer.valueOf(entry.getKey().substring(0, entry.getKey().indexOf('-')));
             int done = kitchenService.findDoneQuantity(branch, day, slotEntities.get(slotId), dishEntities.get(entry.getKey()));
             entry.getValue().setDone(done);
+        }
+
+        // Hand the made portions to the orders in turn (oldest order first): a dish can be ticked only once it is made.
+        for (PackingSlotDTO slotRow : slots.values()) {
+            Map<Integer, Integer> left = new HashMap<>();
+            for (PackingDishDTO dish : slotRow.getDishes()) {
+                left.put(dish.getDishId(), dish.getAvailable());
+            }
+            for (PackingOrderDTO card : slotRow.getOrders()) {
+                for (PackingLineDTO line : card.getLines()) {
+                    int portions = left.getOrDefault(line.getDishId(), 0);
+                    if (portions >= line.getQuantity()) {
+                        line.setReady(true);
+                        left.put(line.getDishId(), portions - line.getQuantity());
+                    }
+                }
+            }
         }
 
         // A slot whose orders are all packed has nothing left to show.
