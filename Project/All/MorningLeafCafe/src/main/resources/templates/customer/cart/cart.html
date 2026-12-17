@@ -100,6 +100,9 @@
                             <span th:if="${line.type.name() == 'COMBO'}" class="text-label-sm text-on-surface-variant line-through"
                                   th:text="${@fmt.vnd(line.originalUnitPrice)}">110.000 ₫</span>
                         </p>
+                        <p class="font-body text-label-md text-on-surface-variant">
+                            Thành tiền: <strong class="font-mono text-on-surface tabular-nums" th:text="${@fmt.vnd(line.lineTotal)}">95.000 ₫</strong>
+                        </p>
                     </div>
                 </div>
 
@@ -150,17 +153,28 @@
                     <span th:unless="${bulk}" class="px-3 py-1 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-md">THƯỜNG</span>
                 </div>
 
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface-variant"
-                          th:text="'Số món (' + ${cart.totalQuantity} + ')'">Số món (2)</span>
-                    <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                <div class="flex flex-col gap-gutter-sm">
+                    <div th:each="line : ${cart.lines}" class="flex items-start justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="font-body text-body-md font-medium text-on-surface" th:text="${line.name}">Banh Mi Op La</p>
+                            <p class="font-mono text-label-sm text-on-surface-variant tabular-nums"
+                               th:text="${@fmt.vnd(line.unitPrice)} + ' × ' + ${line.quantity}">4.000 ₫ × 2</p>
+                        </div>
+                        <span class="font-mono text-mono-md text-on-surface tabular-nums shrink-0" th:text="${@fmt.vnd(line.lineTotal)}">8.000 ₫</span>
+                    </div>
                 </div>
-                <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface-variant">Tiết kiệm combo</span>
-                    <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
+                <div class="flex flex-col gap-gutter-sm pt-3 border-t border-outline-variant">
+                    <div class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Tạm tính</span>
+                        <span class="font-mono text-mono-md text-on-surface tabular-nums" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
+                    </div>
+                    <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
+                        <span class="font-body text-body-md text-on-surface-variant">Tiết kiệm combo</span>
+                        <span class="font-mono text-mono-md text-primary tabular-nums" th:text="'-' + ${@fmt.vnd(cart.discount)}">-15.000 ₫</span>
+                    </div>
                 </div>
                 <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                    <span class="font-title text-title-lg text-on-surface">Tổng cộng</span>
+                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                     <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(cart.total)}">95.000 ₫</span>
                 </div>
 

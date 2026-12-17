@@ -19,7 +19,7 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
 
     boolean existsByCodeIgnoreCaseAndVoucherIdNot(String code, Integer voucherId);
 
-    /** Admin-defined template the system uses for automatic vouchers (pre-order, late, cancel). */
+    
     Optional<Voucher> findFirstByPurposeAndActiveTrueOrderByCreatedAtDesc(VoucherPurpose purpose);
 
     @Query("select count(o) from Order o where o.voucher = :voucher and o.customer = :customer "
@@ -27,7 +27,7 @@ public interface VoucherRepository extends JpaRepository<Voucher, Integer> {
             + "com.morningleaf.mvc.entity.order.OrderStatus.EXPIRED)")
     long countUsesByCustomer(@Param("voucher") Voucher voucher, @Param("customer") Account customer);
 
-    /** Active vouchers with a usage limit that are at least 90% used. */
+    
     @Query("select count(v) from Voucher v where v.active = true and v.usageLimit is not null and v.usedCount * 10 >= v.usageLimit * 9")
     long countAlmostUsedUp();
 }

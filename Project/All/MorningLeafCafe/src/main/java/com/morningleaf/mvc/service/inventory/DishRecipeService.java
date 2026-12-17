@@ -8,7 +8,6 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 
-/** Manages per-dish ingredient recipes (how much of each ingredient one portion of a dish consumes). */
 public interface DishRecipeService {
 
     List<DishIngredient> findByDish(Integer dishId);

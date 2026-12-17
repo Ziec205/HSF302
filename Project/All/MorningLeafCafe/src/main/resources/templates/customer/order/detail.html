@@ -34,7 +34,7 @@
                 </div>
             </div>
             <div class="flex flex-col md:items-end gap-1">
-                <span class="stat-label">Tổng tiền</span>
+                <span class="stat-label">Thành tiền</span>
                 <span class="font-mono text-headline-md text-primary tabular-nums" th:text="${@fmt.vnd(order.totalAmount)}">95.000 ₫</span>
             </div>
         </div>
@@ -194,7 +194,7 @@
                         <span class="money" th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span>
                     </div>
                     <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                        <span class="font-title text-title-lg text-on-surface">Tổng thanh toán</span>
+                        <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
                         <span class="font-mono text-mono-lg text-primary tabular-nums" th:text="${@fmt.vnd(order.totalAmount)}">123.000 ₫</span>
                     </div>
                 </div>

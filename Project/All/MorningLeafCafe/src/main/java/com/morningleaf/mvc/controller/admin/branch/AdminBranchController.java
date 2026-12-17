@@ -11,9 +11,7 @@ import com.morningleaf.mvc.exception.BusinessException;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.BranchService;
 import com.morningleaf.mvc.service.order.OrderService;
-import com.morningleaf.mvc.service.voucher.VoucherService;
 import jakarta.validation.Valid;
-import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -36,16 +34,13 @@ import java.util.Map;
 public class AdminBranchController {
     private final BranchService branchService;
     private final AccountService accountService;
-    private final ObjectProvider<OrderService> orderServiceProvider;
-    private final ObjectProvider<VoucherService> voucherServiceProvider;
+    private final OrderService orderService;
 
     public AdminBranchController(BranchService branchService, AccountService accountService,
-                                 ObjectProvider<OrderService> orderServiceProvider,
-                                 ObjectProvider<VoucherService> voucherServiceProvider) {
+                                 OrderService orderService) {
         this.branchService = branchService;
         this.accountService = accountService;
-        this.orderServiceProvider = orderServiceProvider;
-        this.voucherServiceProvider = voucherServiceProvider;
+        this.orderService = orderService;
     }
 
     @GetMapping
@@ -217,15 +212,12 @@ public class AdminBranchController {
 
     private void populateClosePage(Model model, Branch branch, Integer requestedStep) {
         long activeCount = branchService.countActiveOrders(branch);
-        OrderService orderService = orderServiceProvider.getIfAvailable();
-        boolean ordersAvailable = activeCount == 0 || orderService != null;
-        List<Order> orders = orderService == null ? List.of() : orderService.findByBranch(branch).stream()
+        List<Order> orders = orderService.findByBranch(branch).stream()
                 .filter(order -> order.getStatus().isActive()).toList();
         long outForDeliveryCount = 0;
         long cancellableCount = orders.size();
         boolean isPaused = branch.getStatus() == BranchStatus.TEMPORARILY_CLOSED;
         boolean isClosed = branch.getStatus() == BranchStatus.CLOSED;
-        boolean servicesReady = orderService != null && voucherServiceProvider.getIfAvailable() != null;
         boolean canClose = isPaused && activeCount == 0;
 
         int currentStep;
@@ -247,10 +239,10 @@ public class AdminBranchController {
         model.addAttribute("activeCount", activeCount);
         model.addAttribute("cancellableCount", cancellableCount);
         model.addAttribute("outForDeliveryCount", outForDeliveryCount);
-        model.addAttribute("ordersAvailable", ordersAvailable);
+        model.addAttribute("ordersAvailable", true);
         model.addAttribute("isPaused", isPaused);
         model.addAttribute("isClosed", isClosed);
-        model.addAttribute("canCancelOrders", isPaused && cancellableCount > 0 && servicesReady);
+        model.addAttribute("canCancelOrders", isPaused && cancellableCount > 0);
         model.addAttribute("canClose", canClose);
         model.addAttribute("currentStep", currentStep);
     }
