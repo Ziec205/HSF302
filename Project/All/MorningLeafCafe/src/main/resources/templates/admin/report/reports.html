@@ -549,8 +549,33 @@
             if (slotCtx && slotLabels.length > 0) {
                 var slotPalette = ['#006D3C', '#118B50', '#2E9E6B', '#5DB996', '#84CC16', '#C0D725', '#EAB308', '#F59E0B', '#D97706', '#0D9488', '#0284C7', '#4F46E5'];
                 var slotColors = slotLabels.map(function (_, i) { return slotPalette[i % slotPalette.length]; });
+                var barValueLabelPlugin = {
+                    id: 'barValueLabel',
+                    afterDatasetsDraw: function (chart) {
+                        var c = chart.ctx;
+                        c.save();
+                        c.font = '700 12px monospace';
+                        c.textAlign = 'center';
+                        chart.getDatasetMeta(0).data.forEach(function (bar, idx) {
+                            var val = chart.data.datasets[0].data[idx];
+                            if (val == null) return;
+                            var barHeight = Math.abs(bar.base - bar.y);
+                            if (barHeight >= 22) {
+                                c.fillStyle = '#FFFFFF';
+                                c.textBaseline = 'middle';
+                                c.fillText(String(val), bar.x, (bar.y + bar.base) / 2);
+                            } else {
+                                c.fillStyle = '#1D1C14';
+                                c.textBaseline = 'bottom';
+                                c.fillText(String(val), bar.x, bar.y - 4);
+                            }
+                        });
+                        c.restore();
+                    }
+                };
                 new Chart(slotCtx, {
                     type: 'bar',
+                    plugins: [barValueLabelPlugin],
                     data: {
                         labels: slotLabels,
                         datasets: [{
@@ -567,6 +592,7 @@
                     options: {
                         responsive: true,
                         maintainAspectRatio: false,
+                        layout: { padding: { top: 22 } },
                         plugins: { legend: { display: false } },
                         scales: {
                             x: { grid: { display: false } },
