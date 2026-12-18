@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="vi" xmlns:th="http://www.thymeleaf.org">
+<!--/* Printable invoice of one order, shared by the customer (/orders/{id}/invoice) and staff (/staff/orders/{id}/invoice).
+       Stand-alone page with no site header, so the printed sheet holds only the invoice.
+       Model: order (lines loaded), backUrl. Every amount is the one saved on the order: nothing is re-calculated here. */-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="'Hóa đơn ' + ${order.code}">Hóa đơn</title>
+    <style>
+        :root { --ink: #1f1712; --soft: #6b5a4e; --line: #ddd3ca; --leaf: #2e7d4f; }
+        * { box-sizing: border-box; }
+        body { margin: 0; background: #f4f1ee; color: var(--ink); font: 15px/1.5 "Segoe UI", system-ui, -apple-system, sans-serif; }
+        .actions { max-width: 760px; margin: 24px auto 0; padding: 0 16px; display: flex; gap: 8px; justify-content: flex-end; flex-wrap: wrap; }
+        .btn { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid var(--line);
+               background: #fff; color: var(--ink); font: inherit; font-weight: 600; text-decoration: none; cursor: pointer; }
+        .btn-primary { background: var(--leaf); border-color: var(--leaf); color: #fff; }
+        .sheet { max-width: 760px; margin: 12px auto 32px; background: #fff; padding: 32px; border: 1px solid var(--line); border-radius: 8px; }
+        .top { display: flex; justify-content: space-between; gap: 16px; flex-wrap: wrap; border-bottom: 2px solid var(--ink); padding-bottom: 16px; }
+        .shop { font-size: 22px; font-weight: 800; margin: 0; }
+        .muted { color: var(--soft); margin: 0; }
+        h1 { font-size: 20px; margin: 0; text-align: right; }
+        .code { font-family: ui-monospace, Consolas, monospace; font-size: 16px; font-weight: 700; text-align: right; margin: 4px 0 0; }
+        .info { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px 24px; margin: 20px 0; }
+        .info h2 { font-size: 12px; font-weight: 700; color: var(--soft); text-transform: uppercase; letter-spacing: .04em; margin: 0 0 2px; }
+        .info p { margin: 0; }
+        table { width: 100%; border-collapse: collapse; margin-top: 8px; }
+        th, td { padding: 8px 6px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+        th { font-size: 13px; color: var(--soft); font-weight: 700; }
+        .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
+        .gift { display: inline-block; margin-left: 6px; padding: 0 6px; border-radius: 4px; background: #e3f3e8; color: var(--leaf); font-size: 12px; font-weight: 700; }
+        .totals { margin: 16px 0 0 auto; width: min(100%, 340px); }
+        .totals div { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+        .totals dt { color: var(--soft); }
+        .totals dd { margin: 0; font-variant-numeric: tabular-nums; }
+        .totals .total { border-top: 2px solid var(--ink); margin-top: 6px; padding-top: 8px; font-size: 18px; font-weight: 800; }
+        .totals .total dt { color: var(--ink); }
+        .totals .due dd { font-weight: 700; }
+        .note { margin-top: 20px; padding: 10px 12px; background: #f7f4f1; border-radius: 6px; }
+        .thanks { margin-top: 28px; text-align: center; color: var(--soft); }
+        @media (max-width: 560px) { .sheet { padding: 20px 16px; } .info { grid-template-columns: minmax(0, 1fr); } h1, .code { text-align: left; } }
+        @media print {
+            body { background: #fff; }
+            .actions { display: none; }
+            .sheet { margin: 0; max-width: none; border: 0; border-radius: 0; padding: 0; }
+            .note { background: none; border: 1px solid var(--line); }
+            @page { margin: 14mm; }
+        }
+    </style>
+</head>
+<body>
+<div class="actions">
+    <a class="btn" th:href="${backUrl}" href="#">Quay lại</a>
+    <button type="button" class="btn btn-primary" onclick="window.print()">In hóa đơn</button>
+</div>
+
+<main class="sheet">
+    <header class="top">
+        <div>
+            <p class="shop">Morning Leaf Cafe</p>
+            <p class="muted" th:text="${order.branch.branchName}">Morning Leaf - Quận 1</p>
+            <p class="muted" th:text="${order.branch.address}">142 Lê Lợi, Quận 1</p>
+            <p class="muted" th:if="${order.branch.phone != null}" th:text="'ĐT: ' + ${order.branch.phone}">ĐT: 0281234567</p>
+        </div>
+        <div>
+            <h1>HÓA ĐƠN</h1>
+            <p class="code" th:text="${order.code}">#ML-0001</p>
+            <p class="muted" style="text-align: inherit" th:text="'Ngày đặt: ' + ${@fmt.dateTime(order.orderDate)}">Ngày đặt: 17/12/2026 07:32</p>
+        </div>
+    </header>
+
+    <section class="info">
+        <div>
+            <h2>Khách hàng</h2>
+            <p th:text="${order.displayCustomerName}">Nguyễn Văn A</p>
+            <p class="muted" th:text="${order.displayCustomerPhone}">0901234567</p>
+        </div>
+        <div>
+            <h2 th:text="${order.delivery} ? 'Giao hàng' : 'Nhận tại quầy'">Nhận tại quầy</h2>
+            <p th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')} + ' • ' + ${order.slot.label}">18/12/2026 • 07:00 – 07:30</p>
+            <th:block th:if="${order.delivery}">
+                <p class="muted" th:text="'Người nhận: ' + ${order.recipientName} + ' • ' + ${order.recipientPhone}">Người nhận</p>
+                <p class="muted" th:text="${order.deliveryAddress}">Địa chỉ giao</p>
+            </th:block>
+        </div>
+    </section>
+
+    <table>
+        <thead>
+        <tr><th>Tên món</th><th class="num">Số lượng</th><th class="num">Đơn giá</th><th class="num">Thành tiền</th></tr>
+        </thead>
+        <tbody>
+        <tr th:each="c : ${order.combos}">
+            <td th:text="${c.combo.comboName}">Combo Nắng sớm</td>
+            <td class="num" th:text="${c.quantity}">1</td>
+            <td class="num" th:text="${@fmt.vnd(c.unitPrice)}">95.000 ₫</td>
+            <td class="num" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</td>
+        </tr>
+        <tr th:each="d : ${order.dishes}">
+            <td><span th:text="${d.dish.dishName}">Latte</span><span th:if="${d.unitPrice.signum() == 0}" class="gift">Tặng kèm</span></td>
+            <td class="num" th:text="${d.quantity}">1</td>
+            <td class="num" th:text="${@fmt.vnd(d.unitPrice)}">45.000 ₫</td>
+            <td class="num" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <dl class="totals">
+        <div><dt>Tạm tính</dt><dd th:text="${@fmt.vnd(order.subTotal)}">140.000 ₫</dd></div>
+        <div th:if="${order.preOrderDiscount.signum() > 0}">
+            <dt>Ưu đãi đặt trước</dt><dd th:text="'−' + ${@fmt.vnd(order.preOrderDiscount)}">−7.000 ₫</dd>
+        </div>
+        <div th:if="${order.voucher != null and (order.voucherDiscount.signum() > 0 or order.voucher.buyXGetY)}">
+            <dt th:text="'Voucher ' + ${order.voucher.code}">Voucher</dt>
+            <dd th:text="${order.voucher.buyXGetY} ? 'Tặng kèm món' : '−' + ${@fmt.vnd(order.voucherDiscount)}">−10.000 ₫</dd>
+        </div>
+        <div th:if="${order.delivery}">
+            <dt>Phí giao hàng</dt><dd th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</dd>
+        </div>
+        <div class="total"><dt>Tổng tiền</dt><dd th:text="${@fmt.vnd(order.totalAmount)}">138.000 ₫</dd></div>
+        <div><dt>Đã trả</dt><dd th:text="${@fmt.vnd(order.paidAmount)}">138.000 ₫</dd></div>
+        <div class="due"><dt>Còn lại</dt><dd th:text="${@fmt.vnd(order.remainingAmount)}">0 ₫</dd></div>
+        <div><dt>Thanh toán</dt><dd th:text="${@fmt.label(order.paymentStatus)}">Đã thanh toán</dd></div>
+    </dl>
+
+    <p class="note" th:if="${order.note != null and !#strings.isEmpty(order.note)}" th:text="'Ghi chú: ' + ${order.note}">Ghi chú</p>
+
+    <p class="thanks">Cảm ơn bạn đã chọn Morning Leaf Cafe!</p>
+</main>
+</body>
+</html>

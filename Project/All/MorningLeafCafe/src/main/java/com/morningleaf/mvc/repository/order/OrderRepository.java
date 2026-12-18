@@ -25,6 +25,12 @@ public interface OrderRepository extends JpaRepository<Order, Integer> {
 
     List<Order> findByBranchAndPickupDateOrderBySlotStartTimeAscOrderIdAsc(Branch branch, LocalDate pickupDate);
 
+    /** Pickup days that have an order in this status from this day on, soonest first (kitchen board). */
+    @Query("select distinct o.pickupDate from Order o where o.branch = :branch and o.pickupDate >= :from "
+            + "and o.status = :status order by o.pickupDate")
+    List<LocalDate> findPickupDatesFrom(@Param("branch") Branch branch, @Param("from") LocalDate from,
+                                        @Param("status") OrderStatus status);
+
     List<Order> findByBranchAndOrderTypeAndStatusOrderByPickupDateAsc(Branch branch, OrderType type, OrderStatus status);
 
     List<Order> findByOrderTypeAndStatusOrderByPickupDateAsc(OrderType type, OrderStatus status);

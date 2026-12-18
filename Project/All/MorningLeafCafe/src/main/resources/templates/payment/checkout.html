@@ -8,7 +8,7 @@
 <section layout:fragment="content" class="max-w-5xl w-full mx-auto flex flex-col gap-gutter-lg">
 
     <header class="flex flex-col gap-1">
-        <h1 class="page-title">Thanh toán QR</h1>
+        <h1 class="customer-title">Quét mã <em>thanh toán</em></h1>
         <p class="page-subtitle">Quét mã bằng ứng dụng ngân hàng hoặc ví điện tử để xác nhận đơn nhận buổi sáng của bạn.</p>
     </header>
 
@@ -16,70 +16,13 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
 
         <!-- Left: order summary -->
-        <article class="card-cream p-6 flex flex-col gap-gutter-md h-full">
-            <header class="flex items-start justify-between gap-2 pb-4 border-b border-outline-variant">
-                <div class="flex flex-col gap-1">
-                    <span class="stat-label">Mã đơn hàng</span>
-                    <h2 class="stat-value text-on-surface" th:text="${order.code}">#ML-0001</h2>
-                </div>
-                <span id="payment-status-badge" role="status" class="badge"
-                      th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
-                      th:text="${paid} ? 'Đã thanh toán' : 'Chờ thanh toán'">Chờ thanh toán</span>
-            </header>
-
-            <div class="flex flex-col gap-1">
-                <span class="stat-label">Thông tin nhận hàng</span>
-                <p class="font-title text-title-md text-on-surface" th:text="${order.branch.branchName}">Morning Leaf - District 1</p>
-                <p class="page-subtitle tabular-nums"
-                   th:text="${#temporals.format(order.pickupDate, 'dd/MM/yyyy')} + ' • ' + ${order.slot.label}">03/12/2026 • 07:00 AM – 07:30 AM</p>
-            </div>
-
-            <div class="flex flex-col gap-gutter-sm pt-4 border-t border-outline-variant">
-                <span class="stat-label">Món đã chọn</span>
-                <div th:each="d : ${order.dishes}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface" th:text="${d.quantity} + ' × ' + ${d.dish.dishName}">1 × Latte</span>
-                    <span class="money" th:text="${@fmt.vnd(d.lineTotal)}">45.000 ₫</span>
-                </div>
-                <div th:each="c : ${order.combos}" class="flex items-center justify-between gap-2">
-                    <span class="font-body text-body-md text-on-surface" th:text="${c.quantity} + ' × ' + ${c.combo.comboName}">1 × Sunrise Combo</span>
-                    <span class="money" th:text="${@fmt.vnd(c.lineTotal)}">95.000 ₫</span>
-                </div>
-                <div class="flex items-center justify-between gap-2 pt-2 border-t border-outline-variant/60">
-                    <span class="page-subtitle">Tạm tính</span>
-                    <span class="money" th:text="${@fmt.vnd(order.subTotal)}">140.000 ₫</span>
-                </div>
-                <div th:if="${order.preOrderDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Giảm giá đặt trước</span>
-                    <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.preOrderDiscount)}">−5.000 ₫</span>
-                </div>
-                <div th:if="${order.voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Mã giảm giá</span>
-                    <span class="money text-primary" th:text="'−' + ${@fmt.vnd(order.voucherDiscount)}">−10.000 ₫</span>
-                </div>
-                <div th:if="${order.delivery}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Phí giao hàng</span>
-                    <span class="money" th:text="${@fmt.vnd(order.deliveryFee)}">15.000 ₫</span>
-                </div>
-            </div>
-
-            <!-- Pinned to the bottom so both columns end on the same line -->
-            <div class="mt-auto flex flex-col gap-1 pt-4 border-t border-outline-variant">
-                <div class="flex items-center justify-between gap-2">
-                    <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
-                    <span class="stat-value text-primary" th:text="${@fmt.vnd(order.totalAmount)}">140.000 ₫</span>
-                </div>
-                <div th:if="${payment != null and payment.paymentType.name() == 'DEPOSIT'}" class="flex items-center justify-between gap-2">
-                    <span class="page-subtitle">Tiền cọc thanh toán ngay (phần còn lại trả khi nhận)</span>
-                    <span class="money text-on-surface" th:text="${@fmt.vnd(payment.amount)}">70.000 ₫</span>
-                </div>
-            </div>
-        </article>
+        <article th:replace="~{fragments/bill :: bill('order')}"></article>
 
         <!-- Right: QR code / paid state -->
         <div class="h-full">
 
             <!-- Waiting for payment -->
-            <article id="qr-active-panel" th:if="${!paid}" class="card p-6 flex flex-col gap-gutter-md h-full">
+            <article id="qr-active-panel" th:if="${!paid}" class="customer-panel p-7 sm:p-8 flex flex-col gap-gutter-md h-full">
 
                 <!-- Cash: nothing to scan -->
                 <th:block th:if="${payment.paymentMethod.name() == 'CASH'}">

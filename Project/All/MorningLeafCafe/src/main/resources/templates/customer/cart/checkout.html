@@ -8,41 +8,31 @@
 <body>
 <section layout:fragment="content" class="flex flex-col gap-gutter-lg">
 
-    <!-- Title -->
-    <div class="flex flex-col md:flex-row md:items-end justify-between gap-gutter-md">
-        <div>
-            <h1 class="font-headline text-headline-md md:text-headline-lg text-on-surface">Thanh toán</h1>
-            <p class="font-body text-body-md text-on-surface-variant">
-                Chọn nhận tại quán hoặc giao hàng, ngày, khung giờ và phương thức thanh toán tại
-                <strong th:text="${branch.branchName}">Botanical Park</strong>.
+    <header class="pt-4 md:pt-8 flex flex-col sm:flex-row sm:items-end justify-between gap-5">
+        <div class="flex flex-col gap-3">
+            <h1 class="customer-title">Đặt hàng <em>và thanh toán</em></h1>
+            <p class="text-[15px] text-[#57534E]">
+                Chuẩn bị tại <strong class="font-semibold text-[#1C1917]" th:text="${branch.branchName}">Morning Leaf - Quận 1</strong>.
+                <a th:href="@{/menu}" class="underline underline-offset-4 decoration-stone-300 hover:text-[#1E4D35]">Đổi chi nhánh ở thực đơn</a>
             </p>
         </div>
         <a th:href="@{/cart(day=${day})}"
-           class="inline-flex items-center justify-center gap-gutter-sm px-5 py-2.5 rounded-full bg-surface-container-low border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change self-start md:self-auto">
-            <span class="material-symbols-outlined" aria-hidden="true">arrow_back</span>
-            Quay lại giỏ hàng
-        </a>
-    </div>
+           class="inline-flex items-center min-h-[44px] px-6 rounded-full border border-[#1C1917]/20 text-[#1C1917] text-[14px] font-medium hover:border-[#1E4D35] hover:bg-[#1E4D35] hover:text-[#F7F4EF] transition-colors self-start sm:self-auto">Sửa giỏ hàng</a>
+    </header>
 
     <form id="checkout-form" th:action="@{/checkout}" method="post"
-          class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-xl items-start">
+          class="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-start pb-10">
         <input type="hidden" name="checkoutToken" th:value="${checkoutToken}">
-        <input type="hidden" name="pickupDate" th:value="${day}">
 
         <!-- ================= Left: guest info, day, slot, payment, note ================= -->
-        <section class="lg:col-span-7 flex flex-col gap-gutter-lg">
+        <section class="lg:col-span-7 min-w-0 flex flex-col">
 
             <!-- Guest Contact Details (only when ordering without an account) -->
-            <article th:if="${guest}" class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <h2 class="font-title text-title-lg text-on-surface">Thông tin liên hệ (Khách vãng lai)</h2>
-                    <a th:href="@{/login}" class="font-label text-label-md text-primary hover:underline">
-                        Đã có tài khoản? Đăng nhập &rarr;
-                    </a>
+            <article th:if="${guest}" class="step">
+                <div class="step-head">
+                    <h2>Người đặt</h2>
+                    <a th:href="@{/login}" class="text-[14px] text-[#57534E] underline underline-offset-4 decoration-stone-300 hover:text-[#1E4D35]">Đăng nhập để dùng voucher</a>
                 </div>
-                <p class="font-body text-body-sm text-on-surface-variant">
-                    Đặt hàng không cần tài khoản sử dụng thanh toán <strong>Chuyển khoản QR</strong>. Nhập họ tên và số điện thoại để chi nhánh giao đơn cho bạn.
-                </p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-md">
                     <div>
                         <label for="guestName" class="block font-label text-label-md text-on-surface mb-1">
@@ -66,19 +56,16 @@
             </article>
 
             <!-- 0. Pickup or delivery -->
-            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <h2 class="font-title text-title-lg text-on-surface">Bạn muốn nhận hàng bằng cách nào?</h2>
-                <div class="grid grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Nhận tại quán hoặc giao hàng">
-                    <label class="flex items-center gap-2 rounded-xl border px-4 py-3 cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary">
+            <article class="step">
+                <h2>Thông tin nhận hàng</h2>
+                <div class="grid grid-cols-2 gap-gutter-md" role="radiogroup" aria-label="Nhận tại quán hoặc giao hàng">
+                    <label class="choice flex items-center min-h-[72px] px-5 py-3">
                         <input type="radio" name="fulfillmentType" value="PICKUP" class="sr-only js-fulfillment" th:checked="${!delivery or !branchDelivers}">
-                        <span class="material-symbols-outlined" aria-hidden="true">storefront</span>
                         <span class="font-title text-title-md">Nhận tại quán</span>
                     </label>
-                    <label class="flex items-center gap-2 rounded-xl border px-4 py-3"
-                           th:classappend="${branchDelivers} ? 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary' : 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70'">
+                    <label class="choice flex items-center min-h-[72px] px-5 py-3">
                         <input type="radio" name="fulfillmentType" value="DELIVERY" class="sr-only js-fulfillment"
                                th:checked="${delivery and branchDelivers}" th:disabled="${!branchDelivers}">
-                        <span class="material-symbols-outlined" aria-hidden="true">local_shipping</span>
                         <span class="flex flex-col">
                             <span class="font-title text-title-md">Giao hàng</span>
                             <span th:if="${branchDelivers}" class="font-body text-label-sm text-on-surface-variant"
@@ -86,6 +73,52 @@
                             <span th:unless="${branchDelivers}" class="font-body text-label-sm">Chi nhánh này không hỗ trợ giao hàng</span>
                         </span>
                     </label>
+                </div>
+
+                <!-- Day (next 14 days) and slot: one row, for both pickup and delivery; only bookable slots are listed -->
+                <div>
+                    <div class="grid grid-cols-2 gap-gutter-md">
+                        <div class="min-w-0">
+                            <label for="pickupDate" class="block font-label text-label-md text-on-surface mb-1">
+                                <span class="js-mode-day">Ngày nhận</span> <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <select id="pickupDate" name="pickupDate" required autocomplete="off" class="form-input rounded-lg w-full">
+                                <option th:each="d : ${days}" th:value="${d}" th:selected="${d == day}"
+                                        th:text="(${d == today} ? 'Hôm nay' : ${#temporals.format(d, 'EEEE')}) + ', ' + ${#temporals.format(d, 'dd/MM')}">Thứ Sáu, 18/12</option>
+                            </select>
+                        </div>
+                        <div class="min-w-0">
+                            <label for="slotId" class="block font-label text-label-md text-on-surface mb-1">
+                                <span class="js-mode-slot">Khung giờ nhận</span> <span class="text-error" aria-hidden="true">*</span>
+                            </label>
+                            <select id="slotId" name="slotId" required autocomplete="off" class="form-input rounded-lg w-full tabular-nums">
+                                <option value="" th:text="${#lists.isEmpty(slots.?[bookable])} ? 'Hết khung giờ' : 'Chọn giờ'">Chọn giờ</option>
+                                <optgroup label="Buổi sáng" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour lt 12])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour lt 12]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                                <optgroup label="Buổi chiều" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour ge 12 and slot.startTime.hour lt 18])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour ge 12 and slot.startTime.hour lt 18]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                                <optgroup label="Buổi tối" th:if="${!#lists.isEmpty(slots.?[bookable and slot.startTime.hour ge 18])}">
+                                    <option th:each="s : ${slots.?[bookable and slot.startTime.hour ge 18]}" th:value="${s.slot.slotId}"
+                                            th:selected="${s.slot.slotId == selectedSlot}"
+                                            th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}"
+                                            th:text="${#temporals.format(s.slot.startTime, 'HH:mm')} + ' – ' + ${#temporals.format(s.slot.endTime, 'HH:mm')}">08:00 – 08:30</option>
+                                </optgroup>
+                            </select>
+                        </div>
+                    </div>
+                    <p th:if="${#lists.isEmpty(slots.?[bookable])}" role="alert" class="font-body text-label-sm text-error mt-1">
+                        Ngày này không còn khung giờ nào nhận đơn<th:block th:if="${!slots.isEmpty()}" th:text="' (' + ${slots[0].reason} + ')'"></th:block>. Vui lòng chọn ngày khác.
+                    </p>
+                    <p class="font-body text-label-sm text-on-surface-variant mt-1"
+                       th:text="'Đặt trước từ ' + ${preOrderHours} + ' giờ được giảm ' + ${preOrderPercent} + '%.'">Đặt trước từ 24 giờ được giảm 5%.</p>
                 </div>
 
                 <!-- Delivery details: the recipient (may be someone else) and the point on the map -->
@@ -135,76 +168,89 @@
                 </div>
             </article>
 
-            <!-- 1. Pickup day (next 14 days) -->
-            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-title text-title-lg text-on-surface js-mode-day">1. Ngày nhận</h2>
-                    <span class="font-body text-label-sm text-on-surface-variant"
-                          th:text="'Đặt trước từ ' + ${preOrderHours} + ' giờ: −' + ${preOrderPercent} + '%'">Đặt trước từ 24 giờ: −5%</span>
-                </div>
-                <div class="flex gap-2 overflow-x-auto pb-1" role="list">
-                    <button th:each="d : ${days}" type="button" role="listitem"
-                            th:attr="data-day=${d}, aria-pressed=${d == day}"
-                            class="js-day shrink-0 flex flex-col items-center gap-0.5 px-4 py-2.5 rounded-xl border font-label transition-colors duration-state-change"
-                            th:classappend="${d == day} ? 'bg-primary text-on-primary border-primary' : 'bg-surface-container-low text-on-surface border-outline-variant hover:bg-lime-yellow'">
-                        <span class="text-label-md" th:text="${d == today} ? 'Hôm nay' : ${#temporals.format(d, 'EEE')}">T2</span>
-                        <span class="font-mono text-mono-md tabular-nums" th:text="${#temporals.format(d, 'dd/MM')}">08/12</span>
-                        <span th:if="${preOrderDays.get(d)}" class="text-label-sm px-2 rounded-full"
-                              th:classappend="${d == day} ? 'bg-on-primary/20' : 'bg-lime-yellow text-on-secondary-container'"
-                              th:text="'Đặt trước −' + ${preOrderPercent} + '%'">Đặt trước −5%</span>
-                    </button>
-                </div>
-            </article>
-
-            <!-- 2. Pickup Slot pills: grey with the reason when not bookable -->
-            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <div class="flex items-center justify-between gap-2">
-                    <h2 class="font-title text-title-lg text-on-surface js-mode-slot">2. Khung giờ nhận</h2>
-                    <span th:if="${bulk}" class="badge badge-danger">ĐƠN LỚN</span>
-                </div>
-                <p th:if="${slots.isEmpty()}" class="font-body text-body-md text-on-surface-variant">
-                    Chi nhánh này không có khung giờ nhận trong ngày này. Vui lòng chọn ngày khác.
-                </p>
-                <div class="grid grid-cols-1 sm:grid-cols-2 gap-gutter-sm" role="radiogroup" aria-label="Khung giờ nhận">
-                    <label th:each="s : ${slots}"
-                           class="relative flex flex-col gap-1 rounded-xl border px-4 py-3 transition-colors duration-state-change"
-                           th:classappend="${s.bookable} ? 'cursor-pointer bg-surface-container-low border-outline-variant hover:border-primary has-[:checked]:bg-primary-container has-[:checked]:border-primary' : 'cursor-not-allowed bg-surface-container text-on-surface-variant border-outline-variant opacity-70'">
-                        <input type="radio" name="slotId" class="sr-only js-slot"
-                               th:value="${s.slot.slotId}" th:disabled="${!s.bookable}"
-                               th:checked="${s.slot.slotId == selectedSlot}"
-                               th:attr="data-preorder=${preOrderSlots.get(s.slot.slotId)}" required>
-                        <span class="flex items-center justify-between gap-2">
-                            <span class="font-mono text-mono-md tabular-nums" th:text="${s.slot.label}">08:15 AM – 08:30 AM</span>
-                            <span th:if="${s.bookable and preOrderSlots.get(s.slot.slotId)}"
-                                  class="px-2 py-0.5 rounded-full bg-lime-yellow text-on-secondary-container font-label text-label-sm"
-                                  th:text="'−' + ${preOrderPercent} + '%'">−5%</span>
-                        </span>
-                        <span th:unless="${s.bookable}" class="font-body text-label-sm text-error" th:text="${s.reason}">Khung giờ đã đầy</span>
-                    </label>
-                </div>
-            </article>
-
             <!-- 3. Payment: always QR; full amount for small orders, a deposit for larger ones -->
-            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-md">
-                <h2 class="font-title text-title-lg text-on-surface">3. Thanh toán</h2>
+            <article class="step">
+                <h2>Thanh toán bằng mã QR</h2>
                 <input type="hidden" name="paymentMethod" class="js-method" value="BANK_TRANSFER">
-                <div class="flex flex-col gap-1 rounded-xl border border-primary bg-primary-container px-4 py-3">
-                    <span class="flex items-center gap-2 font-title text-title-md">
-                        <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
-                        <span>Chuyển khoản QR</span>
-                    </span>
-                    <span class="font-body text-label-sm text-on-surface-variant">QR cho ngân hàng &amp; ví điện tử ngay sau khi đặt hàng</span>
-                </div>
-                <p class="js-delivery-pay hidden font-body text-label-sm text-on-surface-variant">Đơn giao hàng được thanh toán toàn bộ ngay lúc đặt (không thu tiền phần còn lại tại quầy).</p>
-                <p th:unless="${depositOrder}" class="js-pickup-pay font-body text-label-sm text-on-surface-variant"
+                <p class="js-delivery-pay hidden text-[15px] leading-relaxed text-[#57534E]">Đơn giao hàng được thanh toán toàn bộ ngay lúc đặt (không thu tiền phần còn lại tại quầy).</p>
+                <p th:unless="${depositOrder}" class="js-pickup-pay text-[15px] leading-relaxed text-[#57534E]"
                    th:text="'Đơn hàng tối đa ' + ${fullPrepayMaxItems} + ' món thanh toán toàn bộ ngay lúc đặt.'">Đơn hàng tối đa 5 món thanh toán toàn bộ ngay lúc đặt.</p>
-                <p th:if="${depositOrder}" class="js-pickup-pay font-body text-label-sm text-on-surface-variant"
+                <p th:if="${depositOrder}" class="js-pickup-pay text-[15px] leading-relaxed text-[#57534E]"
                    th:text="'Đơn hàng nhiều hơn ' + ${fullPrepayMaxItems} + ' món đặt cọc trước ' + ${bulkDepositPercent} + '% và thanh toán phần còn lại khi nhận hàng.'">Đơn hàng nhiều hơn 5 món đặt cọc trước 50% và thanh toán phần còn lại khi nhận hàng.</p>
             </article>
 
+            <!-- Voucher (BR33, registered customers only) -->
+            <article th:if="${!guest}" class="step">
+                <label for="voucherCode" class="text-[22px] font-medium tracking-[-0.01em]">Voucher</label>
+                <div class="flex gap-2">
+                    <input id="voucherCode" name="voucherCode" type="text" maxlength="50" th:value="${voucherCode}"
+                           placeholder="MORNING10" autocomplete="off"
+                           class="form-input flex-1 rounded-full uppercase">
+                    <button type="button" id="apply-voucher"
+                            class="px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
+                        Áp dụng
+                    </button>
+                </div>
+                <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher đã hết hạn</p>
+                <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary flex items-center justify-between gap-2">
+                    <span th:if="${giftDishName != null}"
+                          th:text="'Đã áp dụng voucher tặng ' + ${giftQuantity} + ' × ' + ${giftDishName} + ' (0 ₫)'">Đã áp dụng voucher tặng kèm</span>
+                    <span th:unless="${giftDishName != null}"
+                          th:text="'Đã áp dụng voucher: −' + ${@fmt.vnd(voucherDiscount)}">Đã áp dụng voucher</span>
+                    <button type="button" id="remove-voucher" class="text-label-sm underline text-on-surface-variant hover:text-error">Gỡ bỏ</button>
+                </p>
+
+                <!-- Available Vouchers Picker -->
+                <div th:if="${!#lists.isEmpty(availableVouchers)}" class="mt-1 flex flex-col gap-2">
+                    <p class="font-label text-label-sm text-on-surface-variant flex items-center justify-between">
+                        <span>Voucher khả dụng (<span th:text="${#lists.size(availableVouchers)}">0</span>)</span>
+                        <a th:href="@{/vouchers}" class="text-primary hover:underline">Ví của tôi</a>
+                    </p>
+                    <div class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
+                        <div th:each="v : ${availableVouchers}"
+                             th:with="applied=${voucherCode != null and voucherError == null and #strings.equalsIgnoreCase(voucherCode, v.code)}"
+                             th:classappend="${applied} ? ' border-primary bg-lime-yellow/25' : (${v.eligible} ? ' border-outline-variant bg-surface hover:border-primary' : ' border-outline-variant/60 bg-surface/60 opacity-70')"
+                             class="rounded-lg border p-3 flex items-center justify-between gap-3 transition-colors">
+                            <div class="min-w-0 flex-1">
+                                <div class="flex flex-wrap items-center gap-1.5">
+                                    <span class="font-mono text-label-md font-semibold text-on-surface" th:text="${v.code}">MORNING10</span>
+                                </div>
+                                <p class="font-body text-label-md text-on-surface truncate" th:text="${v.voucherName}">Morning 10% Off</p>
+                                <p class="font-body text-label-sm text-on-surface-variant">
+                                    <span th:if="${v.buyXGetY}"
+                                          th:text="'Mua ' + ${v.buyQuantity} + ' ' + ${v.buyDishName} + ' → Tặng ' + ${v.giftQuantity} + ' ' + ${v.giftDishName}">Mua 2 Latte → Tặng 1 Croissant</span>
+                                    <span th:if="${!v.buyXGetY and v.percent}" th:text="'Giảm ' + ${v.discountValue.stripTrailingZeros().toPlainString()} + '%'">Giảm 10%</span>
+                                    <span th:if="${!v.buyXGetY and v.percent and v.maxDiscount != null}" th:text="' (tối đa ' + ${@fmt.vnd(v.maxDiscount)} + ')'"></span>
+                                    <span th:if="${!v.buyXGetY and !v.percent}" th:text="'Giảm ' + ${@fmt.vnd(v.discountValue)}">Giảm 15.000 ₫</span>
+                                    <span th:if="${v.minOrderAmount.signum() > 0}" th:text="' · Đơn tối thiểu ' + ${@fmt.vnd(v.minOrderAmount)}"></span>
+                                    <span th:if="${v.expiresAt != null}" th:text="' · HSD ' + ${#temporals.format(v.expiresAt, 'dd/MM')}"></span>
+                                </p>
+                            </div>
+                            <div class="shrink-0 text-right">
+                                <button th:if="${applied}" type="button" data-code=""
+                                        class="js-pick-voucher px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
+                                    Đã áp dụng ×
+                                </button>
+                                <button th:if="${!applied and v.eligible}" type="button" th:attr="data-code=${v.code}"
+                                        class="js-pick-voucher px-3 py-1.5 rounded-full border border-primary text-primary font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors">
+                                    Dùng
+                                </button>
+                                <button th:if="${!v.eligible}" type="button" disabled
+                                        class="px-3 py-1.5 rounded-full border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-not-allowed opacity-60">
+                                    Chưa đủ ĐK
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <p th:if="${#lists.isEmpty(availableVouchers)}" class="font-body text-label-sm text-on-surface-variant">
+                    Hiện không có voucher khả dụng cho chi nhánh này.
+                </p>
+            </article>
+
             <!-- 4. Note -->
-            <article class="bg-surface rounded-xl border border-outline-variant p-5 flex flex-col gap-gutter-sm">
-                <label for="note" class="font-title text-title-lg text-on-surface">4. Ghi chú <span class="font-body text-label-md text-on-surface-variant">(không bắt buộc)</span></label>
+            <article class="step">
+                <label for="note" class="text-[22px] font-medium tracking-[-0.01em]">Ghi chú cho quán</label>
                 <textarea id="note" name="note" rows="3" maxlength="500" th:text="${note}"
                           placeholder="Ít đá, thêm khăn giấy..."
                           class="form-input rounded-lg"></textarea>
@@ -213,142 +259,9 @@
 
         <!-- ================= Right: summary, voucher, place order ================= -->
         <section class="lg:col-span-5 lg:sticky lg:top-24">
-            <article class="bg-surface-container-low rounded-lg border border-outline-variant p-6 flex flex-col gap-gutter-md">
-                <div class="flex items-center justify-between pb-3 border-b border-outline-variant">
-                    <h2 class="font-headline text-headline-sm text-on-surface">Tóm tắt đơn hàng</h2>
-                    <span th:if="${bulk}" class="badge badge-danger">ĐƠN LỚN</span>
-                    <span th:unless="${bulk}" class="badge badge-lime">THƯỜNG</span>
-                </div>
-
-                <!-- Items -->
-                <div class="flex flex-col gap-gutter-sm">
-                    <div th:each="line : ${cart.lines}" class="flex items-start justify-between gap-2">
-                        <div class="min-w-0">
-                            <p class="font-body text-body-md font-medium text-on-surface" th:text="${line.name}">Banh Mi Op La</p>
-                            <p class="font-mono text-label-sm text-on-surface-variant tabular-nums"
-                               th:text="${@fmt.vnd(line.unitPrice)} + ' × ' + ${line.quantity}">4.000 ₫ × 2</p>
-                            <span th:unless="${line.available}" class="block text-label-sm text-error">Không phục vụ vào ngày này</span>
-                        </div>
-                        <span class="money shrink-0" th:text="${@fmt.vnd(line.lineTotal)}">8.000 ₫</span>
-                    </div>
-                    <div th:if="${giftDishName != null}"
-                         class="flex items-start justify-between gap-2 rounded-lg bg-lime-yellow/25 border border-primary/30 px-3 py-2">
-                        <div class="min-w-0">
-                            <p class="font-body text-body-md font-medium text-on-surface flex flex-wrap items-center gap-1.5">
-                                <span th:text="${giftDishName}">Butter Croissant</span>
-                                <span class="badge badge-lime text-[10px]">Tặng kèm</span>
-                            </p>
-                            <p class="font-mono text-label-sm text-on-surface-variant tabular-nums"
-                               th:text="'0 ₫ × ' + ${giftQuantity}">0 ₫ × 1</p>
-                        </div>
-                        <span class="money text-primary font-semibold shrink-0">0 ₫</span>
-                    </div>
-                </div>
-
-                <!-- Voucher (BR33, registered customers only) -->
-                <div th:if="${!guest}" class="flex flex-col gap-2 pt-3 border-t border-outline-variant">
-                    <label for="voucherCode" class="font-label text-label-md text-on-surface-variant">Mã voucher</label>
-                    <div class="flex gap-2">
-                        <input id="voucherCode" name="voucherCode" type="text" maxlength="50" th:value="${voucherCode}"
-                               placeholder="MORNING10" autocomplete="off"
-                               class="form-input flex-1 rounded-full uppercase">
-                        <button type="button" id="apply-voucher"
-                                class="px-5 py-2.5 rounded-full bg-surface border border-outline-variant text-primary font-label text-label-lg hover:bg-lime-yellow transition-colors duration-state-change">
-                            Áp dụng
-                        </button>
-                    </div>
-                    <p th:if="${voucherError != null}" role="alert" class="font-body text-label-sm text-error" th:text="${voucherError}">Voucher đã hết hạn</p>
-                    <p th:if="${voucherCode != null and voucherError == null}" role="status" class="font-body text-label-sm text-primary flex items-center justify-between gap-2">
-                        <span th:if="${giftDishName != null}"
-                              th:text="'Đã áp dụng voucher tặng ' + ${giftQuantity} + ' × ' + ${giftDishName} + ' (0 ₫)'">Đã áp dụng voucher tặng kèm</span>
-                        <span th:unless="${giftDishName != null}"
-                              th:text="'Đã áp dụng voucher: −' + ${@fmt.vnd(voucherDiscount)}">Đã áp dụng voucher</span>
-                        <button type="button" id="remove-voucher" class="text-label-sm underline text-on-surface-variant hover:text-error">Gỡ bỏ</button>
-                    </p>
-
-                    <!-- Available Vouchers Picker -->
-                    <div th:if="${!#lists.isEmpty(availableVouchers)}" class="mt-1 flex flex-col gap-2">
-                        <p class="font-label text-label-sm text-on-surface-variant flex items-center justify-between">
-                            <span>Voucher khả dụng (<span th:text="${#lists.size(availableVouchers)}">0</span>)</span>
-                            <a th:href="@{/vouchers}" class="text-primary hover:underline">Ví của tôi</a>
-                        </p>
-                        <div class="flex flex-col gap-2 max-h-56 overflow-y-auto pr-1">
-                            <div th:each="v : ${availableVouchers}"
-                                 th:with="applied=${voucherCode != null and voucherError == null and #strings.equalsIgnoreCase(voucherCode, v.code)}"
-                                 th:classappend="${applied} ? ' border-primary bg-lime-yellow/25' : (${v.eligible} ? ' border-outline-variant bg-surface hover:border-primary' : ' border-outline-variant/60 bg-surface/60 opacity-70')"
-                                 class="rounded-lg border p-3 flex items-center justify-between gap-3 transition-colors">
-                                <div class="min-w-0 flex-1">
-                                    <div class="flex flex-wrap items-center gap-1.5">
-                                        <span class="font-mono text-label-md font-semibold text-on-surface" th:text="${v.code}">MORNING10</span>
-                                    </div>
-                                    <p class="font-body text-label-md text-on-surface truncate" th:text="${v.voucherName}">Morning 10% Off</p>
-                                    <p class="font-body text-label-sm text-on-surface-variant">
-                                        <span th:if="${v.buyXGetY}"
-                                              th:text="'Mua ' + ${v.buyQuantity} + ' ' + ${v.buyDishName} + ' → Tặng ' + ${v.giftQuantity} + ' ' + ${v.giftDishName}">Mua 2 Latte → Tặng 1 Croissant</span>
-                                        <span th:if="${!v.buyXGetY and v.percent}" th:text="'Giảm ' + ${v.discountValue.stripTrailingZeros().toPlainString()} + '%'">Giảm 10%</span>
-                                        <span th:if="${!v.buyXGetY and v.percent and v.maxDiscount != null}" th:text="' (tối đa ' + ${@fmt.vnd(v.maxDiscount)} + ')'"></span>
-                                        <span th:if="${!v.buyXGetY and !v.percent}" th:text="'Giảm ' + ${@fmt.vnd(v.discountValue)}">Giảm 15.000 ₫</span>
-                                        <span th:if="${v.minOrderAmount.signum() > 0}" th:text="' · Đơn tối thiểu ' + ${@fmt.vnd(v.minOrderAmount)}"></span>
-                                        <span th:if="${v.expiresAt != null}" th:text="' · HSD ' + ${#temporals.format(v.expiresAt, 'dd/MM')}"></span>
-                                    </p>
-                                </div>
-                                <div class="shrink-0 text-right">
-                                    <button th:if="${applied}" type="button" data-code=""
-                                            class="js-pick-voucher px-3 py-1.5 rounded-full bg-primary text-on-primary font-label text-label-sm">
-                                        Đã áp dụng ×
-                                    </button>
-                                    <button th:if="${!applied and v.eligible}" type="button" th:attr="data-code=${v.code}"
-                                            class="js-pick-voucher px-3 py-1.5 rounded-full border border-primary text-primary font-label text-label-sm hover:bg-primary hover:text-on-primary transition-colors">
-                                        Dùng
-                                    </button>
-                                    <button th:if="${!v.eligible}" type="button" disabled
-                                            class="px-3 py-1.5 rounded-full border border-outline-variant text-on-surface-variant font-label text-label-sm cursor-not-allowed opacity-60">
-                                        Chưa đủ ĐK
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
-                    <p th:if="${#lists.isEmpty(availableVouchers)}" class="font-body text-label-sm text-on-surface-variant">
-                        Hiện không có voucher khả dụng cho chi nhánh này.
-                    </p>
-                </div>
-                <div th:if="${guest}" class="pt-3 border-t border-outline-variant font-body text-label-sm text-on-surface-variant">
-                    <a th:href="@{/login}" class="text-primary font-label hover:underline">Đăng nhập</a> để áp dụng voucher.
-                </div>
-
-                <!-- Totals (recalculated on the server when the order is placed, BR13) -->
-                <div class="flex flex-col gap-gutter-sm pt-3 border-t border-outline-variant">
-                    <div class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant">Tạm tính</span>
-                        <span class="money" th:text="${@fmt.vnd(cart.subTotal)}">110.000 ₫</span>
-                    </div>
-                    <div th:if="${cart.discount.signum() > 0}" class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant">Tiết kiệm combo</span>
-                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(cart.discount)}">−15.000 ₫</span>
-                    </div>
-                    <div id="preorder-row" class="hidden items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Ưu đãi đặt trước (' + ${preOrderPercent} + '%)'">Ưu đãi đặt trước (5%)</span>
-                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(preOrderAmount)}">−4.750 ₫</span>
-                    </div>
-                    <div th:if="${giftDishName == null and voucherDiscount.signum() > 0}" class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant">Voucher</span>
-                        <span class="money text-primary" th:text="'−' + ${@fmt.vnd(voucherDiscount)}">−10.000 ₫</span>
-                    </div>
-                    <div id="fee-row" class="hidden items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant">Phí giao hàng</span>
-                        <span id="fee" class="money">—</span>
-                    </div>
-                    <div class="flex items-center justify-between gap-2 pt-3 border-t border-outline-variant">
-                        <span class="font-title text-title-lg text-on-surface">Thành tiền</span>
-                        <span id="total" class="font-mono text-mono-lg text-primary tabular-nums">—</span>
-                    </div>
-                    <div th:if="${depositOrder}" id="deposit-row" class="flex items-center justify-between gap-2">
-                        <span class="font-body text-body-md text-on-surface-variant" th:text="'Đặt cọc ngay (' + ${bulkDepositPercent} + '%)'">Đặt cọc ngay (50%)</span>
-                        <span id="deposit" class="money text-on-surface">—</span>
-                    </div>
-                </div>
-
+            <article th:replace="~{fragments/bill :: bill('checkout')}"></article>
+            <div class="flex flex-col gap-4 pt-5">
+                <p th:if="${cart.discount.signum() > 0}" class="text-[14px] text-[#1E4D35]" th:text="'Bạn tiết kiệm ' + ${@fmt.vnd(cart.discount)} + ' nhờ mua combo.'">Bạn tiết kiệm 15.000 ₫ nhờ mua combo.</p>
                 <p th:if="${bulk}" role="note" class="rounded-md bg-surface p-3 font-body text-label-sm text-on-surface border border-outline-variant">
                     Đơn hàng lớn: quản lý sẽ duyệt đơn sau khi bạn thanh toán tiền đặt cọc. Đơn lớn cần đặt trước ít nhất 24 giờ.
                 </p>
@@ -357,14 +270,13 @@
                 </p>
 
                 <button type="submit" id="place-order" th:disabled="${cart.hasUnavailable}"
-                        class="w-full inline-flex items-center justify-center gap-gutter-sm px-6 py-3.5 rounded-full bg-primary text-on-primary font-label text-label-lg hover:bg-forest-green transition-colors duration-state-change disabled:bg-surface-container disabled:text-on-surface-variant disabled:cursor-not-allowed">
-                    <span class="material-symbols-outlined" aria-hidden="true">qr_code_2</span>
+                        class="w-full inline-flex items-center justify-center gap-gutter-sm min-h-[54px] px-6 rounded-full bg-primary text-on-primary text-[16px] font-medium hover:bg-forest-green transition-colors duration-state-change disabled:bg-surface-container disabled:text-on-surface-variant disabled:cursor-not-allowed">
                     <span id="place-label">Tiến hành thanh toán</span>
                 </button>
                 <p class="font-body text-label-sm text-on-surface-variant text-center">
                     Đơn hàng trực tuyến chưa thanh toán sẽ tự động bị hủy sau vài phút.
                 </p>
-            </article>
+            </div>
         </section>
     </form>
 </section>
@@ -374,6 +286,13 @@
     <script th:inline="javascript">
         (function () {
             var form = document.getElementById('checkout-form');
+            var daySelect = document.getElementById('pickupDate');
+            var slotSelect = document.getElementById('slotId');
+            var keptScroll = sessionStorage.getItem('checkout-scroll');
+            if (keptScroll !== null) {
+                sessionStorage.removeItem('checkout-scroll');
+                window.scrollTo({top: Number(keptScroll), behavior: 'instant'});
+            }
             var branchLat = /*[[${branch.latitude}]]*/ 10.7743;
             var branchLng = /*[[${branch.longitude}]]*/ 106.701;
             var branchName = /*[[${branch.branchName}]]*/ '';
@@ -397,28 +316,50 @@
                 return el ? el : null;
             }
 
+            // Keep the buyer block of the summary equal to what is typed in the form
+            function refreshBuyer() {
+                function val(id) {
+                    var el = document.getElementById(id);
+                    return el ? el.value.trim() : '';
+                }
+                if (document.getElementById('guestName')) {
+                    document.getElementById('buyer-name').textContent = val('guestName') || 'Chưa nhập họ tên';
+                    document.getElementById('buyer-phone').textContent = val('guestPhone') || 'Chưa nhập số điện thoại';
+                }
+                var recipient = [val('recipientName'), val('recipientPhone')].filter(Boolean).join(' • ');
+                var rows = {'buyer-recipient': recipient && 'Người nhận: ' + recipient,
+                            'buyer-address': val('deliveryAddress') && 'Giao đến: ' + val('deliveryAddress')};
+                Object.keys(rows).forEach(function (id) {
+                    var el = document.getElementById(id);
+                    el.textContent = rows[id] || '';
+                    el.classList.toggle('hidden', !isDelivery() || !rows[id]);
+                });
+            }
+            form.addEventListener('input', refreshBuyer);
+
             function refresh() {
-                var slot = selected('slotId');
+                refreshBuyer();
+                var slot = slotSelect.selectedOptions[0];
                 var isPre = slot && slot.getAttribute('data-preorder') === 'true';
-                document.getElementById('preorder-row').classList.toggle('hidden', !isPre);
-                document.getElementById('preorder-row').classList.toggle('flex', !!isPre);
+                document.getElementById('bill-preorder').textContent = isPre && preOrder > 0 ? '−' + vnd(preOrder) : '—';
+                document.getElementById('bill-time').textContent = daySelect.value.split('-').reverse().join('/') + ' • '
+                    + (slotSelect.value ? slot.textContent.trim() : 'Chưa chọn giờ');
                 var delivery = isDelivery();
                 var fee = delivery && inRange ? deliveryFee : 0;
                 var food = Math.max(0, subTotal - (isPre ? preOrder : 0) - voucher);
                 document.getElementById('total').textContent = vnd(food + fee);
-                var feeRow = document.getElementById('fee-row');
-                feeRow.classList.toggle('hidden', !delivery);
-                feeRow.classList.toggle('flex', delivery);
-                document.getElementById('fee').textContent = inRange ? vnd(deliveryFee) : '—';
+                document.getElementById('fee').textContent = delivery && inRange ? vnd(deliveryFee) : '—';
                 var deposit = document.getElementById('deposit');
                 if (deposit) {
-                    deposit.textContent = vnd(Math.round(food * depositPercent / 100));
-                    document.getElementById('deposit-row').classList.toggle('hidden', delivery);
+                    var now = Math.round(food * depositPercent / 100);
+                    deposit.textContent = vnd(now);
+                    document.getElementById('deposit-rest').textContent = vnd(food - now);
+                    document.querySelectorAll('.js-deposit').forEach(function (row) { row.classList.toggle('hidden', delivery); });
                 }
                 document.querySelectorAll('.js-pickup-pay').forEach(function (p) { p.classList.toggle('hidden', delivery); });
                 document.querySelectorAll('.js-delivery-pay').forEach(function (p) { p.classList.toggle('hidden', !delivery); });
-                document.querySelector('.js-mode-day').textContent = delivery ? '1. Ngày giao hàng' : '1. Ngày nhận';
-                document.querySelector('.js-mode-slot').textContent = delivery ? '2. Khung giờ giao' : '2. Khung giờ nhận';
+                document.querySelector('.js-mode-day').textContent = delivery ? 'Ngày giao' : 'Ngày nhận';
+                document.querySelector('.js-mode-slot').textContent = delivery ? 'Khung giờ giao' : 'Khung giờ nhận';
                 document.getElementById('delivery-box').classList.toggle('hidden', !delivery);
                 document.querySelectorAll('.js-delivery-required').forEach(function (el) { el.required = delivery; });
                 document.getElementById('place-order').disabled = cartBlocked || (delivery && !inRange);
@@ -434,9 +375,8 @@
             // Reload the page (GET) with the current choices, without the CSRF / checkout token.
             function reload(day) {
                 var params = new URLSearchParams();
-                params.set('pickupDate', day || form.querySelector('input[name="pickupDate"]').value);
-                var slot = selected('slotId');
-                if (slot && !day) params.set('slotId', slot.value);
+                params.set('pickupDate', day || daySelect.value);
+                if (slotSelect.value && !day) params.set('slotId', slotSelect.value);
                 var method = selected('paymentMethod');
                 if (method) params.set('paymentMethod', method.value);
                 var voucherInput = document.getElementById('voucherCode');
@@ -455,12 +395,12 @@
                         if (v) params.set(id, v);
                     });
                 }
-                window.location = form.getAttribute('action') + '?' + params.toString();
+                sessionStorage.setItem('checkout-scroll', String(window.scrollY));
+                window.location.replace(form.getAttribute('action') + '?' + params.toString());
             }
 
-            document.querySelectorAll('.js-day').forEach(function (btn) {
-                btn.addEventListener('click', function () { reload(btn.getAttribute('data-day')); });
-            });
+            daySelect.addEventListener('change', function () { reload(daySelect.value); });
+            slotSelect.addEventListener('change', refresh);
             var applyVoucherBtn = document.getElementById('apply-voucher');
             if (applyVoucherBtn) {
                 applyVoucherBtn.addEventListener('click', function () { reload(null); });
@@ -485,7 +425,7 @@
                     reload(null);
                 });
             });
-            form.querySelectorAll('.js-slot, .js-method, .js-fulfillment').forEach(function (el) {
+            form.querySelectorAll('.js-method, .js-fulfillment').forEach(function (el) {
                 el.addEventListener('change', refresh);
             });
 
@@ -525,7 +465,7 @@
                     fetch('https://nominatim.openstreetmap.org/reverse?format=json&zoom=18&lat=' + latInput.value + '&lon=' + lngInput.value)
                         .then(function (r) { return r.json(); })
                         .then(function (d) {
-                            if (d && d.display_name && !addressInput.value.trim()) addressInput.value = d.display_name.substring(0, 255);
+                            if (d && d.display_name && !addressInput.value.trim()) { addressInput.value = d.display_name.substring(0, 255); refreshBuyer(); }
                         })
                         .catch(function () {});
                 }

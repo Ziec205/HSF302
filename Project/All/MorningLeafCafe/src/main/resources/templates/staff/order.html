@@ -29,7 +29,12 @@
                 &bull; <span th:text="${order.branchName}">Branch</span>
             </p>
         </div>
-        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Quay lại hàng đợi</a>
+        <div class="flex flex-wrap gap-2">
+            <a th:href="@{/staff/orders/{id}/invoice(id=${order.orderId})}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> In hóa đơn
+            </a>
+            <a th:href="@{/staff}" class="btn btn-secondary">&larr; Quay lại hàng đợi</a>
+        </div>
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">
@@ -201,12 +206,17 @@
                         <form th:if="${order.status.name() == 'CONFIRMED'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="PREPARING"/>
-                            <button type="submit" class="btn btn-primary">Bắt đầu pha chế</button>
+                            <button type="submit" class="btn btn-primary">Bắt đầu chuẩn bị</button>
                         </form>
                         <form th:if="${order.status.name() == 'PREPARING'}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">
                             <input type="hidden" name="target" value="READY"/>
-                            <button type="submit" class="btn btn-primary">Đánh dấu sẵn sàng</button>
+                            <button type="submit" class="btn btn-primary disabled:opacity-40" th:disabled="${!kitchenReady}">Đánh dấu sẵn sàng</button>
+                            <p th:unless="${kitchenReady}" class="text-label-sm text-on-surface-variant mt-1">
+                                Bếp chưa làm đủ món. Xem
+                                <a th:href="@{/staff/kitchen}" class="text-primary hover:underline">Bếp</a> hoặc
+                                <a th:href="@{/staff/packing}" class="text-primary hover:underline">Chia đơn</a>.
+                            </p>
                         </form>
                         <form th:if="${order.status.name() == 'READY' and order.delivery}"
                               th:action="@{/staff/orders/{id}/status(id=${order.orderId})}" method="post">

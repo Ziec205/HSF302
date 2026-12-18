@@ -62,7 +62,14 @@ src/main/resources
 └── static        # css, js, images
 ```
 
-Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V22`, file kế tiếp là `V23__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
+**CSS Tailwind** được build sẵn vào `static/css/tailwind.css` để trang hiện đúng giao diện ngay, không bị giật khi chuyển trang. Class mới chưa build vẫn chạy nhờ bản CDN, nên lúc code không cần làm gì. Trước khi nộp hoặc demo thì build lại (cần Node.js), chạy trong `Project/All/MorningLeafCafe`:
+
+```
+npm install --no-save --no-package-lock tailwindcss@3.4.17 @tailwindcss/forms @tailwindcss/container-queries
+npx tailwindcss -c tailwind.build.cjs -o src/main/resources/static/css/tailwind.css --minify
+```
+
+Schema do **Flyway** quản lý, Hibernate chỉ `validate`. Muốn đổi bảng thì thêm file mới với số tiếp theo (hiện mới nhất là `V23`, file kế tiếp là `V24__mo_ta.sql`), **không sửa** file đã chạy. Hai người không được dùng trùng một số version.
 
 Luồng gọi: `Controller → Service → Repository → SQL Server`.
 
@@ -104,7 +111,7 @@ Chi tiết từng nhiệm vụ nằm trong [`Project/Phan_Cong_Nhiem_Vu.xlsx`](P
 CREATE DATABASE MorningLeafCafeDB;
 ```
 
-Không cần chạy script nào: lần chạy đầu, **Flyway** tự tạo bảng và dữ liệu mẫu (V1 → V20).
+Lần chạy app đầu tiên, **Flyway** tự tạo bảng (V1 → V23). Sau đó nạp dữ liệu chung của nhóm ở bước 5.
 
 ### 3. Tạo file `.env`
 
@@ -132,16 +139,34 @@ mvnw spring-boot:run
 
 Mở http://localhost:8080/
 
-### 5. Tài khoản mẫu (mật khẩu đều là `123456`)
+### 5. Nạp dữ liệu chung của nhóm (bắt buộc)
+
+Cả nhóm dùng chung bộ dữ liệu trong [`demo_data.sql`](Project/All/MorningLeafCafe/demo/demo_data.sql): 3 chi nhánh (Quận 1, Thủ Đức, Phú Nhuận), 18 món có ảnh, 5 combo, kho, voucher và đơn mẫu. Không dùng dữ liệu mẫu cũ nữa.
+
+> **Script xóa hết** đơn hàng, chi nhánh, tài khoản đang có trong `MorningLeafCafeDB` rồi tạo lại. Sao lưu trước nếu còn cần dữ liệu cũ.
+
+1. Pull nhánh `Dev` mới nhất và chạy app một lần để Flyway lên đủ `V23`, rồi tắt app.
+2. Mở terminal ở `Project/All/MorningLeafCafe/demo` và chạy (nhập mật khẩu `sa` khi được hỏi):
+
+```
+sqlcmd -S localhost -U sa -C -I -f 65001 -d MorningLeafCafeDB -i demo_data.sql
+```
+
+   Không có `sqlcmd` thì mở file bằng SSMS, chọn database `MorningLeafCafeDB` rồi bấm Execute.
+3. Dòng kết quả cuối phải có 3 chi nhánh và 18 món. Chạy lại app.
+
+Đơn mẫu tính theo ngày chạy script, nên chạy lại khi cần dữ liệu mới cho buổi demo. Thay đổi cấu trúc bảng vẫn làm bằng file migration mới, không sửa vào script này.
+
+### 6. Tài khoản mẫu (mật khẩu đều là `123456`)
 
 | Tài khoản | Vai trò | Trang đầu tiên |
 |---|---|---|
 | `admin` | Admin | `/admin` |
-| `manager1`, `manager2` | Branch Manager (chi nhánh 1, 2) | `/manager` |
-| `staff1`, `staff2` (chi nhánh 1), `staff3` (chi nhánh 2) | Staff | `/staff` |
-| `customer1`, `customer2` | Customer | `/` |
+| `manager1`, `manager2`, `manager3` | Branch Manager (Quận 1, Thủ Đức, Phú Nhuận) | `/manager` |
+| `staff1`, `staff2` (Quận 1), `staff3`, `staff4` (Thủ Đức), `staff5`, `staff6` (Phú Nhuận) | Staff | `/staff` |
+| `customer1` đến `customer4` | Customer | `/` |
 
-### 6. Luồng chạy thử nhanh
+### 7. Luồng chạy thử nhanh
 
 1. **Customer** (`customer1`): chọn chi nhánh ở `/menu` → thêm món vào giỏ → Checkout → chọn **đến lấy** hoặc **giao hàng** (người nhận, SĐT, vị trí trên bản đồ), ngày và khung giờ, voucher `WELCOME10` → trả QR → theo dõi đơn ở `/orders`.
 2. **Staff** (`staff1`): ở `/staff` mở đơn → xác nhận đã nhận chuyển khoản (nếu không có PayOS) → Confirmed → Preparing → Ready → thu phần còn lại nếu đơn mới cọc → Completed. Đơn giao hàng: Ready → Out for delivery → Delivered hoặc Delivery failed. Đơn tại quầy: `/staff/orders/new`. Hoàn tiền: `/staff/refunds`.
@@ -169,7 +194,7 @@ Job tự chạy khi app đang mở:
 | 00:05 | Tạo đơn từ kế hoạch đặt định kỳ |
 | 00:10 | Phát voucher theo sự kiện (sinh nhật, ngày lễ, khuyến mãi) |
 
-### 7. Lỗi thường gặp
+### 8. Lỗi thường gặp
 
 | Lỗi | Cách xử lý |
 |---|---|

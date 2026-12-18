@@ -5,28 +5,41 @@
     <title>Quản lý – Bảng điều khiển</title>
 </head>
 <body>
-<section layout:fragment="content">
+<section layout:fragment="content" class="flex flex-col gap-gutter-lg">
 
+    <!-- Header + Period switcher (7 / 14 / 30 days) + Primary CTAs -->
     <header class="flex flex-wrap items-end justify-between gap-4">
-        <div>
-            <div class="flex items-center gap-2.5">
-                <h1 class="page-title"
-                    th:text="${dash.branchAssigned ? 'Bảng điều khiển ' + dash.branchName : 'Bảng điều khiển Quản lý chi nhánh'}">
-                    Bảng điều khiển Quản lý chi nhánh
-                </h1>
+        <div class="flex flex-col gap-1">
+            <div class="inline-flex items-center gap-2 text-label-md text-primary font-label">
+                <span class="inline-block w-2 h-2 rounded-full bg-forest-green"></span>
+                <span>Vận hành chi nhánh</span>
+                <span class="text-outline">•</span>
+                <span class="font-mono text-on-surface-variant" th:text="${#temporals.format(today, 'dd/MM/yyyy')}">17/12/2026</span>
                 <span th:if="${dash.branchAssigned}"
-                      th:classappend="${dash.branchStatus == 'OPEN'} ? 'badge-primary' : (${dash.branchStatus == 'TEMPORARILY_CLOSED'} ? 'badge-warning' : 'badge-danger')"
+                      th:classappend="${dash.branchStatus == 'OPEN'} ? 'badge-success' : (${dash.branchStatus == 'TEMPORARILY_CLOSED'} ? 'badge-warning' : 'badge-danger')"
                       class="badge"
-                      th:text="${@fmt.label(dash.branchStatus)}">ĐANG MỞ</span>
+                      th:text="${@fmt.label(dash.branchStatus)}">Đang mở</span>
             </div>
+            <h1 class="page-title"
+                th:text="${dash.branchAssigned ? 'Bảng điều khiển – ' + dash.branchName : 'Bảng điều khiển Quản lý chi nhánh'}">
+                Bảng điều khiển Quản lý chi nhánh
+            </h1>
             <p class="page-subtitle"
-               th:text="${dash.branchAssigned} ? (${dash.branchAddress} + ' • Tổng quan ngày ' + ${#temporals.format(today, 'dd/MM/yyyy')}) : 'Bạn chưa được phân công vào chi nhánh nào.'">
-                Tổng quan chi nhánh hôm nay.
+               th:text="${dash.branchAssigned}
+                        ? (${dash.branchAddress} + ' • ' + ${periodLabel} + ' (' + ${#temporals.format(from, 'dd/MM')} + ' – ' + ${#temporals.format(to, 'dd/MM/yyyy')} + ')')
+                        : 'Bạn chưa được phân công vào chi nhánh nào.'">
+                Tổng quan hiệu suất chi nhánh.
             </p>
         </div>
-        <a th:href="@{/staff}" class="btn btn-primary">
-            <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> Hàng đợi đơn hôm nay
-        </a>
+
+        <div class="flex flex-wrap items-center gap-2">
+            <a th:if="${dash.branchAssigned}" th:href="@{/manager/reports(from=${from}, to=${to})}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">analytics</span> Báo cáo chi tiết
+            </a>
+            <a th:href="@{/staff}" class="btn btn-primary">
+                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> Hàng đợi đơn hôm nay
+            </a>
+        </div>
     </header>
 
     <!-- Unassigned branch notice -->
@@ -34,137 +47,721 @@
         Tài khoản quản lý của bạn chưa được phân công vào chi nhánh nào. Vui lòng liên hệ Quản trị viên để được phân công chi nhánh.
     </div>
 
-    <!-- 6 branch KPI cards -->
-    <section th:if="${dash.branchAssigned}" aria-label="Chỉ số chi nhánh" class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md items-stretch">
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Đơn hàng hôm nay</span>
-            <span class="stat-value" th:text="${dash.ordersToday}">0</span>
-        </article>
+    <th:block th:if="${dash.branchAssigned and report != null}">
 
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Doanh thu hôm nay</span>
-            <span class="stat-value text-primary" th:text="${@fmt.vnd(dash.revenueToday)}">0 ₫</span>
-        </article>
-
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Khung giờ sắp đầy</span>
-            <div class="flex items-center justify-between gap-2">
-                <span class="stat-value" th:text="${#lists.size(dash.almostFullSlots)}">0</span>
-                <span th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-warning">≥ 80% sức chứa</span>
-            </div>
-        </article>
-
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Đơn lớn chờ duyệt</span>
-            <div class="flex items-center justify-between gap-2">
-                <span class="stat-value text-primary" th:text="${dash.pendingBulkOrders}">0</span>
-                <span th:if="${dash.pendingBulkOrders > 0}" class="badge badge-lime">Cần duyệt</span>
-            </div>
-        </article>
-
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Đơn trễ hẹn hôm nay</span>
-            <div class="flex items-center justify-between gap-2">
-                <span class="stat-value text-error" th:text="${dash.lateOrdersToday}">0</span>
-                <span th:if="${dash.lateOrdersToday > 0}" class="badge badge-danger">Cần chú ý</span>
-            </div>
-        </article>
-
-        <article class="card p-5 flex flex-col justify-between gap-2">
-            <span class="stat-label">Hoàn tiền chờ xử lý</span>
-            <div class="flex items-center justify-between gap-2">
-                <span class="stat-value text-warning" th:text="${dash.pendingRefunds}">0</span>
-                <span th:if="${dash.pendingRefunds > 0}" class="badge badge-warning">Chờ xử lý</span>
-            </div>
-        </article>
-    </section>
-
-    <!-- Slots almost full today -->
-    <section th:if="${dash.branchAssigned}" class="card p-6 flex flex-col gap-gutter-md">
-        <div class="flex items-center justify-between gap-4">
-            <div>
-                <h2 class="font-headline text-headline-md text-on-surface">Các khung giờ nhận hàng sắp đầy hôm nay</h2>
-                <p class="page-subtitle">Các khung giờ đã đạt từ 80% sức chứa trở lên về số đơn hoặc số món.</p>
-            </div>
-            <a th:href="@{/manager/slots}" class="btn btn-secondary">
-                <span class="material-symbols-outlined" aria-hidden="true">schedule</span> Quản lý khung giờ
-            </a>
-        </div>
-
-        <p th:if="${#lists.isEmpty(dash.almostFullSlots)}" class="text-body-md text-on-surface-variant">
-            Tất cả các khung giờ nhận hàng hôm nay hiện vẫn còn nhiều chỗ trống.
-        </p>
-
-        <div th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="overflow-x-auto">
-            <table class="data-table">
-                <thead>
-                <tr>
-                    <th>Khung giờ nhận</th>
-                    <th>Số đơn đã đặt</th>
-                    <th>Số món đã đặt</th>
-                    <th>Trạng thái</th>
-                </tr>
-                </thead>
-                <tbody>
-                <tr th:each="slot : ${dash.almostFullSlots}">
-                    <td class="font-mono" th:text="${slot.timeRange}">07:30 – 08:00</td>
-                    <td class="font-mono" th:text="${slot.usedOrders} + ' / ' + ${slot.maxOrders}">8 / 10</td>
-                    <td class="font-mono" th:text="${slot.usedItems} + ' / ' + ${slot.maxItems}">40 / 50</td>
-                    <td>
-                        <span th:if="${slot.full}" class="badge badge-danger">Đã đầy</span>
-                        <span th:unless="${slot.full}" class="badge badge-warning">Sắp đầy</span>
-                    </td>
-                </tr>
-                </tbody>
-            </table>
-        </div>
-    </section>
-
-    <!-- Quick links -->
-    <section th:if="${dash.branchAssigned}" class="flex flex-col gap-gutter-md">
-        <h2 class="font-headline text-headline-md text-on-surface">Lối tắt chi nhánh</h2>
-        <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
-            <a th:href="@{/manager/staff}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
-                        <span class="material-symbols-outlined" aria-hidden="true">badge</span>
-                    </span>
-                    <div>
-                        <p class="font-title text-title-md text-on-surface" th:text="'Nhân viên chi nhánh (' + ${dash.staffCount} + ')'">Nhân viên chi nhánh</p>
-                        <p class="page-subtitle">Thêm hoặc khóa tài khoản nhân viên</p>
+        <!-- 6 Upgraded KPI Cards (retaining all 4 operational alerts + today/period revenue & orders) -->
+        <section aria-label="Chỉ số chi nhánh" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-gutter-md items-stretch">
+            <!-- 1. Revenue -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Doanh thu hôm nay</span>
+                        <span class="stat-value text-primary" th:text="${@fmt.vnd(dash.revenueToday)}">0 ₫</span>
                     </div>
-                </div>
-                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
-            </a>
-
-            <a th:href="@{/manager/flagged}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
-                        <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-primary-container text-primary shrink-0">
+                        <span class="material-symbols-outlined" aria-hidden="true">payments</span>
                     </span>
-                    <div>
-                        <p class="font-title text-title-md text-on-surface">Khách hàng bị gắn cờ</p>
-                        <p class="page-subtitle">Xem xét khách không đến nhận &amp; hủy đơn</p>
-                    </div>
                 </div>
-                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
-            </a>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span th:text="'Lũy kế (' + ${periodLabel} + ')'">Lũy kế (7 ngày qua)</span>
+                    <span class="font-mono font-semibold text-on-surface" th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
+                </div>
+            </article>
 
-            <a th:href="@{/manager/bulk}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
-                <div class="flex items-center gap-3">
-                    <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container">
+            <!-- 2. Orders -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Đơn hàng hôm nay</span>
+                        <span class="stat-value text-on-surface" th:text="${dash.ordersToday}">0</span>
+                    </div>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-lime-yellow text-on-secondary-container shrink-0">
+                        <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span>
+                    </span>
+                </div>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span th:text="${periodLabel}">7 ngày qua</span>
+                    <span class="font-mono font-semibold text-on-surface"
+                          th:text="${report.completedOrders} + ' hoàn thành / ' + ${report.totalOrders} + ' tổng đơn'">0 hoàn thành / 0 tổng đơn</span>
+                </div>
+            </article>
+
+            <!-- 3. Almost Full Slots -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors"
+                     th:classappend="${!#lists.isEmpty(dash.almostFullSlots)} ? 'border-amber-300 bg-amber-50/30' : ''">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Khung giờ sắp đầy</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="stat-value text-on-surface" th:text="${#lists.size(dash.almostFullSlots)}">0</span>
+                            <span th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-warning">≥ 80% sức chứa</span>
+                            <span th:if="${#lists.isEmpty(dash.almostFullSlots)}" class="badge badge-success">Thông thoáng</span>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-100 text-warning shrink-0">
+                        <span class="material-symbols-outlined" aria-hidden="true">schedule</span>
+                    </span>
+                </div>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span>Theo dõi sức chứa hôm nay</span>
+                    <a th:href="@{/manager/slots}" class="text-primary font-semibold hover:underline">Khung giờ →</a>
+                </div>
+            </article>
+
+            <!-- 4. Pending Bulk Orders -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Đơn lớn chờ duyệt</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="stat-value text-primary" th:text="${dash.pendingBulkOrders}">0</span>
+                            <span th:if="${dash.pendingBulkOrders > 0}" class="badge badge-lime">Cần duyệt</span>
+                            <span th:if="${dash.pendingBulkOrders == 0}" class="badge badge-success">Đã xử lý</span>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-lime-yellow text-on-secondary-container shrink-0">
                         <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
                     </span>
-                    <div>
-                        <p class="font-title text-title-md text-on-surface">Đơn hàng số lượng lớn</p>
-                        <p class="page-subtitle">Duyệt hoặc từ chối đơn hàng lớn</p>
+                </div>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span th:text="'Tỷ lệ combo kỳ này: ' + ${report.comboRate} + '%'">Tỷ lệ combo: 0%</span>
+                    <a th:href="@{/manager/bulk}" class="text-primary font-semibold hover:underline">Duyệt đơn →</a>
+                </div>
+            </article>
+
+            <!-- 5. Late Orders Today -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors"
+                     th:classappend="${dash.lateOrdersToday > 0} ? 'border-red-200 bg-red-50/30' : ''">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Đơn trễ hẹn hôm nay</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="stat-value text-error" th:text="${dash.lateOrdersToday}">0</span>
+                            <span th:if="${dash.lateOrdersToday > 0}" class="badge badge-danger">Cần chú ý</span>
+                            <span th:if="${dash.lateOrdersToday == 0}" class="badge badge-success">Đúng giờ</span>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-error-container text-error shrink-0">
+                        <span class="material-symbols-outlined" aria-hidden="true">alarm_off</span>
+                    </span>
+                </div>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span th:text="'Tỷ lệ trễ (' + ${periodLabel} + '): ' + ${report.lateRate} + '%'">Tỷ lệ trễ: 0%</span>
+                    <a th:href="@{/staff}" class="text-primary font-semibold hover:underline">Hàng đợi →</a>
+                </div>
+            </article>
+
+            <!-- 6. Pending Refunds -->
+            <article class="card p-5 flex flex-col justify-between gap-3 hover:border-sage-mint transition-colors"
+                     th:classappend="${dash.pendingRefunds > 0} ? 'border-amber-300 bg-amber-50/30' : ''">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <span class="stat-label">Hoàn tiền chờ xử lý</span>
+                        <div class="flex items-center gap-2.5">
+                            <span class="stat-value text-warning" th:text="${dash.pendingRefunds}">0</span>
+                            <span th:if="${dash.pendingRefunds > 0}" class="badge badge-warning">Chờ xử lý</span>
+                            <span th:if="${dash.pendingRefunds == 0}" class="badge badge-success">Ổn định</span>
+                        </div>
+                    </div>
+                    <span class="inline-flex items-center justify-center w-11 h-11 rounded-xl bg-amber-100 text-warning shrink-0">
+                        <span class="material-symbols-outlined" aria-hidden="true">currency_exchange</span>
+                    </span>
+                </div>
+                <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
+                    <span th:text="'Đã hoàn (' + ${periodLabel} + '): ' + ${@fmt.vnd(report.totalRefunded)}">Đã hoàn: 0 ₫</span>
+                    <a th:href="@{/staff/refunds}" class="text-primary font-semibold hover:underline">Hoàn tiền →</a>
+                </div>
+            </article>
+        </section>
+
+        <!-- Charts Row 1: KiotViet-style Net Revenue Card (8 cols) + Order Status Doughnut (4 cols) -->
+        <section aria-label="Biểu đồ doanh thu thuần và trạng thái đơn" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <!-- KiotViet-style Net Revenue Card with 5-option dropdown & 3 tabs (Theo giờ / Theo ngày / Theo thứ) -->
+            <article class="lg:col-span-8 card p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-start justify-between gap-3">
+                    <div class="flex flex-col gap-1">
+                        <div class="inline-flex items-center gap-1.5">
+                            <h2 class="font-headline text-title-lg font-semibold text-on-surface">Doanh thu thuần</h2>
+                            <button type="button"
+                                    class="inline-flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                                    title="Doanh thu thuần = Tổng tiền các đơn hoàn thành / đã giao trừ đi các khoản hoàn tiền đã xử lý."
+                                    aria-label="Giải thích doanh thu thuần">
+                                <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                            </button>
+                        </div>
+                        <div class="flex flex-wrap items-baseline gap-2">
+                            <span class="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                                  th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
+                            <span class="text-body-sm text-on-surface-variant"
+                                  th:text="'(' + ${report.completedOrders} + ' hóa đơn)'">(0 hóa đơn)</span>
+                        </div>
+                    </div>
+
+                    <!-- 5-option KiotViet period dropdown -->
+                    <div class="relative" id="periodDropdownRoot">
+                        <button type="button"
+                                id="periodDropdownBtn"
+                                aria-haspopup="listbox"
+                                aria-expanded="false"
+                                aria-controls="periodDropdownMenu"
+                                class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant text-label-md font-label text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                            <span th:text="${periodLabel}">7 ngày qua</span>
+                            <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform" id="periodDropdownChevron" aria-hidden="true">expand_more</span>
+                        </button>
+
+                        <div id="periodDropdownMenu"
+                             role="listbox"
+                             aria-label="Chọn khoảng thời gian"
+                             class="hidden absolute right-0 mt-1.5 w-44 rounded-xl bg-white border border-outline-variant shadow-lg py-1.5 z-30">
+                            <a th:href="@{/manager(period='today')}"
+                               role="option"
+                               th:attr="aria-selected=${period == 'today'}"
+                               class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                               th:classappend="${period == 'today'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                                <span>Hôm nay</span>
+                                <span th:if="${period == 'today'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                            </a>
+                            <a th:href="@{/manager(period='yesterday')}"
+                               role="option"
+                               th:attr="aria-selected=${period == 'yesterday'}"
+                               class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                               th:classappend="${period == 'yesterday'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                                <span>Hôm qua</span>
+                                <span th:if="${period == 'yesterday'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                            </a>
+                            <a th:href="@{/manager(period='7d')}"
+                               role="option"
+                               th:attr="aria-selected=${period == '7d'}"
+                               class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                               th:classappend="${period == '7d'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                                <span>7 ngày qua</span>
+                                <span th:if="${period == '7d'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                            </a>
+                            <a th:href="@{/manager(period='this_month')}"
+                               role="option"
+                               th:attr="aria-selected=${period == 'this_month'}"
+                               class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                               th:classappend="${period == 'this_month'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                                <span>Tháng này</span>
+                                <span th:if="${period == 'this_month'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                            </a>
+                            <a th:href="@{/manager(period='last_month')}"
+                               role="option"
+                               th:attr="aria-selected=${period == 'last_month'}"
+                               class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                               th:classappend="${period == 'last_month'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                                <span>Tháng trước</span>
+                                <span th:if="${period == 'last_month'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                            </a>
+                        </div>
                     </div>
                 </div>
-                <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
-            </a>
-        </div>
-    </section>
+
+                <!-- 3 KiotViet-style Underline Tabs: Theo giờ | Theo ngày | Theo thứ -->
+                <div class="flex items-center gap-6 border-b border-outline-variant" role="tablist" aria-label="Chế độ xem doanh thu thuần">
+                    <button type="button"
+                            role="tab"
+                            data-rev-tab="hour"
+                            aria-selected="false"
+                            class="rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+                        Theo giờ
+                    </button>
+                    <button type="button"
+                            role="tab"
+                            data-rev-tab="day"
+                            aria-selected="true"
+                            class="rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-primary text-primary font-semibold transition-colors cursor-pointer">
+                        Theo ngày
+                    </button>
+                    <button type="button"
+                            role="tab"
+                            data-rev-tab="weekday"
+                            aria-selected="false"
+                            class="rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+                        Theo thứ
+                    </button>
+                </div>
+
+                <div id="managerRevenueEmptyState"
+                     class="hidden flex-1 flex-col items-center justify-center text-center py-12 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
+                    <span class="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">bar_chart</span>
+                    <p class="font-title text-title-md text-on-surface">Chưa có dữ liệu doanh thu</p>
+                    <p class="page-subtitle mt-1" th:text="'Chưa phát sinh đơn hàng trong ' + ${periodLabel} + '.'">Chưa phát sinh đơn hàng.</p>
+                </div>
+
+                <div id="managerRevenueChartWrap" class="relative h-72 w-full">
+                    <canvas id="managerRevenueTrendChart"></canvas>
+                </div>
+            </article>
+
+            <!-- Doughnut Chart: Order Status Ratio -->
+            <article class="lg:col-span-4 card p-5 flex flex-col gap-4">
+                <div class="flex items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-headline text-headline-sm text-on-surface">Tỷ lệ trạng thái đơn</h2>
+                        <p class="page-subtitle" th:text="'Phân loại ' + ${report.totalOrders} + ' đơn (' + ${periodLabel} + ')'">Phân loại đơn hàng</p>
+                    </div>
+                </div>
+
+                <div th:if="${#lists.isEmpty(report.statusLabels)}"
+                     class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
+                    <span class="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">donut_large</span>
+                    <p class="font-title text-title-md text-on-surface">Chưa có dữ liệu đơn hàng</p>
+                    <p class="page-subtitle mt-1" th:text="'Chưa phát sinh đơn nào trong ' + ${periodLabel} + '.'">Chưa phát sinh đơn nào.</p>
+                </div>
+
+                <div th:if="${!#lists.isEmpty(report.statusLabels)}" class="flex flex-col gap-3 flex-1 justify-between">
+                    <div class="relative h-52 w-full">
+                        <canvas id="managerStatusChart"></canvas>
+                    </div>
+                    <div class="grid grid-cols-3 gap-2 pt-2 border-t border-outline-variant text-center">
+                        <div class="rounded-lg bg-surface-container-low p-2">
+                            <div class="text-label-sm text-on-surface-variant">Combo</div>
+                            <div class="font-mono font-semibold text-primary" th:text="${report.comboRate} + '%'">0%</div>
+                        </div>
+                        <div class="rounded-lg bg-surface-container-low p-2">
+                            <div class="text-label-sm text-on-surface-variant">Giao trễ</div>
+                            <div class="font-mono font-semibold text-warning" th:text="${report.lateRate} + '%'">0%</div>
+                        </div>
+                        <div class="rounded-lg bg-surface-container-low p-2">
+                            <div class="text-label-sm text-on-surface-variant">Không đến</div>
+                            <div class="font-mono font-semibold text-error" th:text="${report.noShowRate} + '%'">0%</div>
+                        </div>
+                    </div>
+                </div>
+            </article>
+        </section>
+
+        <!-- Charts Row 2: Items Sold by Pickup Slot (6 cols) + Best-selling Items per Slot (6 cols) -->
+        <section aria-label="Số lượng món bán và món bán chạy theo khung giờ" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+            <!-- Bar Chart: Items Sold by Pickup Slot -->
+            <article class="lg:col-span-6 card p-5 flex flex-col gap-4">
+                <div class="flex flex-wrap items-center justify-between gap-2">
+                    <div>
+                        <h2 class="font-headline text-headline-sm text-on-surface">Số lượng món bán theo khung giờ</h2>
+                        <p class="page-subtitle">Tổng số món bán ra ở từng khung giờ nhận (không tính đơn hủy/từ chối/hết hạn)</p>
+                    </div>
+                    <span class="badge badge-lime" th:text="${periodLabel}">7 ngày qua</span>
+                </div>
+                <div th:if="${#lists.isEmpty(report.slotLabels)}"
+                     class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
+                    <span class="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">schedule</span>
+                    <p class="font-title text-title-md text-on-surface">Chưa có dữ liệu khung giờ</p>
+                    <p class="page-subtitle mt-1">Biểu đồ sẽ hiển thị khi chi nhánh có đơn đặt theo khung giờ.</p>
+                </div>
+                <div th:if="${!#lists.isEmpty(report.slotLabels)}" class="relative h-64 w-full">
+                    <canvas id="managerSlotItemsChart"></canvas>
+                </div>
+            </article>
+
+            <!-- Best-selling Items per Slot (from report.slotTopItems) -->
+            <article class="lg:col-span-6 card overflow-hidden flex flex-col">
+                <div class="card-header">
+                    <div>
+                        <h2 class="card-title">Món bán chạy theo từng khung giờ</h2>
+                        <p class="page-subtitle" th:text="'Top món được đặt nhiều nhất ở mỗi khung giờ (' + ${periodLabel} + ')'">
+                            Top món được đặt nhiều nhất theo khung giờ
+                        </p>
+                    </div>
+                    <a th:href="@{/manager/menu}" class="text-label-md font-label text-primary hover:underline">Thực đơn →</a>
+                </div>
+                <div class="overflow-x-auto flex-1">
+                    <table class="data-table">
+                        <thead>
+                        <tr>
+                            <th>Khung giờ</th>
+                            <th class="text-right">SL món</th>
+                            <th>Món bán chạy</th>
+                        </tr>
+                        </thead>
+                        <tbody>
+                        <tr th:if="${#lists.isEmpty(report.slotTopItems)}">
+                            <td colspan="3" class="table-empty">Chưa có dữ liệu món bán chạy theo khung giờ trong kỳ này.</td>
+                        </tr>
+                        <tr th:each="row : ${report.slotTopItems}">
+                            <td class="font-mono cell-strong whitespace-nowrap">
+                                <div th:text="${row.slot}">07:00 – 07:30</div>
+                                <div class="text-label-sm text-on-surface-variant font-normal" th:text="${row.orders} + ' đơn'">0 đơn</div>
+                            </td>
+                            <td class="text-right font-mono font-semibold text-primary whitespace-nowrap" th:text="${row.items} + ' món'">0 món</td>
+                            <td>
+                                <span th:if="${#lists.isEmpty(row.topItems)}" class="text-label-sm text-on-surface-variant">Chưa có món hợp lệ</span>
+                                <div th:if="${!#lists.isEmpty(row.topItems)}" class="flex flex-col gap-1.5">
+                                    <div th:each="item : ${row.topItems}" class="flex items-center justify-between gap-2 text-body-sm">
+                                        <span class="flex items-center gap-1.5 min-w-0">
+                                            <span class="badge"
+                                                  th:classappend="${item.type == 'COMBO'} ? 'badge-primary' : 'badge-lime'"
+                                                  th:text="${item.type == 'COMBO'} ? 'Combo' : 'Món'">Món</span>
+                                            <span class="font-medium text-on-surface truncate" th:text="${item.name}">Latte</span>
+                                        </span>
+                                        <span class="font-mono font-semibold text-on-surface shrink-0" th:text="'×' + ${item.quantity}">×5</span>
+                                    </div>
+                                </div>
+                            </td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </article>
+        </section>
+
+        <!-- Slots almost full today (retained) -->
+        <section class="card p-6 flex flex-col gap-gutter-md" aria-labelledby="almost-full-slots-title">
+            <div class="flex flex-wrap items-center justify-between gap-4">
+                <div>
+                    <h2 id="almost-full-slots-title" class="font-headline text-headline-sm text-on-surface">Các khung giờ nhận hàng sắp đầy hôm nay</h2>
+                    <p class="page-subtitle">Các khung giờ đã đạt từ 80% sức chứa trở lên về số đơn hoặc số món.</p>
+                </div>
+                <a th:href="@{/manager/slots}" class="btn btn-secondary">
+                    <span class="material-symbols-outlined" aria-hidden="true">schedule</span> Quản lý khung giờ
+                </a>
+            </div>
+
+            <p th:if="${#lists.isEmpty(dash.almostFullSlots)}" class="text-body-md text-on-surface-variant">
+                Tất cả các khung giờ nhận hàng hôm nay hiện vẫn còn nhiều chỗ trống.
+            </p>
+
+            <div th:if="${!#lists.isEmpty(dash.almostFullSlots)}" class="overflow-x-auto">
+                <table class="data-table">
+                    <thead>
+                    <tr>
+                        <th>Khung giờ nhận</th>
+                        <th>Số đơn đã đặt</th>
+                        <th>Số món đã đặt</th>
+                        <th>Trạng thái</th>
+                    </tr>
+                    </thead>
+                    <tbody>
+                    <tr th:each="slot : ${dash.almostFullSlots}">
+                        <td class="font-mono" th:text="${slot.timeRange}">07:30 – 08:00</td>
+                        <td class="font-mono" th:text="${slot.usedOrders} + ' / ' + ${slot.maxOrders}">8 / 10</td>
+                        <td class="font-mono" th:text="${slot.usedItems} + ' / ' + ${slot.maxItems}">40 / 50</td>
+                        <td>
+                            <span th:if="${slot.full}" class="badge badge-danger">Đã đầy</span>
+                            <span th:unless="${slot.full}" class="badge badge-warning">Sắp đầy</span>
+                        </td>
+                    </tr>
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+        <!-- Quick links (retained) -->
+        <section aria-label="Lối tắt chi nhánh" class="flex flex-col gap-gutter-sm">
+            <h2 class="font-headline text-headline-sm text-on-surface">Lối tắt chi nhánh</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-gutter-md">
+                <a th:href="@{/manager/staff}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container shrink-0">
+                            <span class="material-symbols-outlined" aria-hidden="true">badge</span>
+                        </span>
+                        <div>
+                            <p class="font-title text-title-md text-on-surface" th:text="'Nhân viên chi nhánh (' + ${dash.staffCount} + ')'">Nhân viên chi nhánh</p>
+                            <p class="text-label-sm text-on-surface-variant">Thêm hoặc khóa tài khoản nhân viên</p>
+                        </div>
+                    </div>
+                    <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+                </a>
+
+                <a th:href="@{/manager/flagged}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container shrink-0">
+                            <span class="material-symbols-outlined" aria-hidden="true">flag</span>
+                        </span>
+                        <div>
+                            <p class="font-title text-title-md text-on-surface">Khách hàng bị gắn cờ</p>
+                            <p class="text-label-sm text-on-surface-variant">Xem xét khách không đến nhận &amp; hủy đơn</p>
+                        </div>
+                    </div>
+                    <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+                </a>
+
+                <a th:href="@{/manager/bulk}" class="card-cream p-4 flex items-center justify-between hover:border-sage-mint transition-colors">
+                    <div class="flex items-center gap-3">
+                        <span class="inline-flex items-center justify-center w-10 h-10 rounded-full bg-lime-yellow text-on-secondary-container shrink-0">
+                            <span class="material-symbols-outlined" aria-hidden="true">inventory_2</span>
+                        </span>
+                        <div>
+                            <p class="font-title text-title-md text-on-surface">Đơn hàng số lượng lớn</p>
+                            <p class="text-label-sm text-on-surface-variant">Duyệt hoặc từ chối đơn hàng lớn</p>
+                        </div>
+                    </div>
+                    <span class="material-symbols-outlined text-primary" aria-hidden="true">arrow_forward</span>
+                </a>
+            </div>
+        </section>
+
+    </th:block>
 
 </section>
+
+<th:block layout:fragment="scripts" th:if="${dash.branchAssigned and report != null}">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    <script th:inline="javascript">
+        (function () {
+            if (!window.Chart) return;
+
+            Chart.defaults.font.family = '"Be Vietnam Pro", sans-serif';
+            Chart.defaults.color = '#49473E';
+
+            var currentPeriod = /*[[${period}]]*/ '7d';
+            var dailyLabels = /*[[${report.dailyLabels}]]*/ [];
+            var dailyRevenue = /*[[${report.dailyRevenue}]]*/ [];
+            var dailyOrders = /*[[${report.dailyOrders}]]*/ [];
+            var hourlyLabels = /*[[${report.hourlyLabels}]]*/ [];
+            var hourlyRevenue = /*[[${report.hourlyRevenue}]]*/ [];
+            var hourlyOrders = /*[[${report.hourlyOrders}]]*/ [];
+            var weekdayLabels = /*[[${report.weekdayLabels}]]*/ [];
+            var weekdayRevenue = /*[[${report.weekdayRevenue}]]*/ [];
+            var weekdayOrders = /*[[${report.weekdayOrders}]]*/ [];
+            var statusLabels = /*[[${report.statusLabels}]]*/ [];
+            var statusCounts = /*[[${report.statusCounts}]]*/ [];
+            var slotLabels = /*[[${report.slotLabels}]]*/ [];
+            var slotCounts = /*[[${report.slotCounts}]]*/ [];
+            var slotItemCounts = /*[[${report.slotItemCounts}]]*/ [];
+
+            // Period dropdown toggle + click outside + Escape
+            var ddRoot = document.getElementById('periodDropdownRoot');
+            var ddBtn = document.getElementById('periodDropdownBtn');
+            var ddMenu = document.getElementById('periodDropdownMenu');
+            var ddChevron = document.getElementById('periodDropdownChevron');
+            function setDropdownOpen(open) {
+                if (!ddBtn || !ddMenu) return;
+                ddMenu.classList.toggle('hidden', !open);
+                ddBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (ddChevron) ddChevron.style.transform = open ? 'rotate(180deg)' : '';
+            }
+            if (ddBtn && ddMenu) {
+                ddBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    setDropdownOpen(ddMenu.classList.contains('hidden'));
+                });
+                document.addEventListener('click', function (e) {
+                    if (ddRoot && !ddRoot.contains(e.target)) setDropdownOpen(false);
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') setDropdownOpen(false);
+                });
+            }
+
+            function fmtVndShort(v) {
+                var n = Number(v) || 0;
+                if (n === 0) return '0';
+                if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' Tr';
+                if (n >= 1000) return Math.round(n / 1000) + ' K';
+                return String(n);
+            }
+            function fmtVndFull(v) {
+                return (Number(v) || 0).toLocaleString('vi-VN') + ' ₫';
+            }
+
+            // 1. KiotViet-style Net Revenue (Bar) + Orders (Line) Chart with 3 tabs
+            var revDatasets = {
+                hour: { labels: hourlyLabels, revenue: hourlyRevenue, orders: hourlyOrders },
+                day: { labels: dailyLabels, revenue: dailyRevenue, orders: dailyOrders },
+                weekday: { labels: weekdayLabels, revenue: weekdayRevenue, orders: weekdayOrders }
+            };
+            var defaultTab = (currentPeriod === 'today' || currentPeriod === 'yesterday') ? 'hour' : 'day';
+            var revCtx = document.getElementById('managerRevenueTrendChart');
+            var revWrap = document.getElementById('managerRevenueChartWrap');
+            var revEmpty = document.getElementById('managerRevenueEmptyState');
+            var revChart = null;
+
+            function renderRevenueTab(tabKey) {
+                var series = revDatasets[tabKey] || revDatasets.day;
+                var tabBtns = document.querySelectorAll('.rev-tab-btn');
+                tabBtns.forEach(function (btn) {
+                    var active = btn.getAttribute('data-rev-tab') === tabKey;
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                    btn.classList.toggle('border-primary', active);
+                    btn.classList.toggle('text-primary', active);
+                    btn.classList.toggle('font-semibold', active);
+                    btn.classList.toggle('border-transparent', !active);
+                    btn.classList.toggle('text-on-surface-variant', !active);
+                });
+
+                var hasLabels = series.labels && series.labels.length > 0;
+                if (revWrap) revWrap.classList.toggle('hidden', !hasLabels);
+                if (revEmpty) {
+                    revEmpty.classList.toggle('hidden', hasLabels);
+                    revEmpty.classList.toggle('flex', !hasLabels);
+                }
+                if (!hasLabels || !revCtx) return;
+
+                if (revChart) {
+                    revChart.data.labels = series.labels;
+                    revChart.data.datasets[0].data = series.revenue;
+                    revChart.data.datasets[1].data = series.orders;
+                    revChart.update();
+                    return;
+                }
+
+                revChart = new Chart(revCtx, {
+                    data: {
+                        labels: series.labels,
+                        datasets: [
+                            {
+                                type: 'bar',
+                                label: 'Doanh thu thuần (₫)',
+                                data: series.revenue,
+                                yAxisID: 'yRevenue',
+                                backgroundColor: '#118B50',
+                                hoverBackgroundColor: '#006D3C',
+                                borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+                                borderSkipped: 'bottom',
+                                maxBarThickness: 28,
+                                order: 2
+                            },
+                            {
+                                type: 'line',
+                                label: 'Số đơn hàng',
+                                data: series.orders,
+                                yAxisID: 'yOrders',
+                                borderColor: '#B45309',
+                                backgroundColor: '#FBF6E9',
+                                borderWidth: 2.2,
+                                pointRadius: 3.5,
+                                pointHoverRadius: 5.5,
+                                pointBackgroundColor: '#B45309',
+                                tension: 0.35,
+                                order: 1
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        interaction: { mode: 'index', intersect: false },
+                        plugins: {
+                            legend: {
+                                position: 'top',
+                                align: 'end',
+                                labels: { usePointStyle: true, boxWidth: 8 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        if (ctx.dataset.yAxisID === 'yRevenue') {
+                                            return ' Doanh thu thuần: ' + fmtVndFull(ctx.parsed.y);
+                                        }
+                                        return ' Đơn hàng: ' + ctx.parsed.y + ' đơn';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            yRevenue: {
+                                type: 'linear',
+                                position: 'left',
+                                beginAtZero: true,
+                                border: { display: false },
+                                grid: { color: '#E7E2D6', tickLength: 0 },
+                                ticks: { callback: fmtVndShort }
+                            },
+                            yOrders: {
+                                type: 'linear',
+                                position: 'right',
+                                beginAtZero: true,
+                                border: { display: false },
+                                grid: { drawOnChartArea: false },
+                                ticks: { precision: 0 }
+                            }
+                        }
+                    }
+                });
+            }
+
+            document.querySelectorAll('.rev-tab-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    renderRevenueTab(btn.getAttribute('data-rev-tab'));
+                });
+            });
+            renderRevenueTab(defaultTab);
+
+            // 2. Order Status Doughnut Chart
+            var statusCtx = document.getElementById('managerStatusChart');
+            if (statusCtx && statusLabels.length > 0) {
+                var totalStatusOrders = statusCounts.reduce(function (a, b) { return a + (Number(b) || 0); }, 0);
+                new Chart(statusCtx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: statusLabels,
+                        datasets: [{
+                            data: statusCounts,
+                            backgroundColor: ['#006D3C', '#5DB996', '#E3F0AF', '#B45309', '#BA1A1A', '#7A776D', '#238666', '#D97706'],
+                            borderColor: '#FFFFFF',
+                            borderWidth: 2,
+                            hoverOffset: 6
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        cutout: '64%',
+                        plugins: {
+                            legend: {
+                                position: 'bottom',
+                                labels: { usePointStyle: true, boxWidth: 8, padding: 12 }
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        var val = Number(ctx.parsed) || 0;
+                                        var pct = totalStatusOrders > 0 ? ((val * 100) / totalStatusOrders).toFixed(1) : '0.0';
+                                        return ' ' + ctx.label + ': ' + val + ' đơn (' + pct + '%)';
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+            }
+
+            // 3. Items Sold by Pickup Slot Bar Chart
+            var slotCtx = document.getElementById('managerSlotItemsChart');
+            if (slotCtx && slotLabels.length > 0) {
+                new Chart(slotCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: slotLabels,
+                        datasets: [{
+                            label: 'Số lượng món bán',
+                            data: slotItemCounts,
+                            backgroundColor: 'rgba(93, 185, 150, 0.85)',
+                            hoverBackgroundColor: '#118B50',
+                            borderRadius: 6,
+                            maxBarThickness: 36
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: {
+                            legend: { display: false },
+                            tooltip: {
+                                callbacks: {
+                                    label: function (ctx) {
+                                        var idx = ctx.dataIndex;
+                                        var ord = slotCounts[idx] || 0;
+                                        return ' ' + ctx.parsed.y + ' món (' + ord + ' đơn)';
+                                    }
+                                }
+                            }
+                        },
+                        scales: {
+                            x: { grid: { display: false } },
+                            y: {
+                                beginAtZero: true,
+                                grid: { color: '#E7E2D6' },
+                                ticks: { precision: 0 }
+                            }
+                        }
+                    }
+                });
+            }
+        })();
+    </script>
+</th:block>
 </body>
 </html>

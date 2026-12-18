@@ -54,7 +54,7 @@
                             <span th:if="${openCount > 1}" th:text="'Đang mở cửa • ' + ${openCount} + ' chi nhánh'">Đang mở cửa • 2 chi nhánh</span>
                         </span>
                         <span class="font-mono text-[11px] uppercase tracking-[0.14em] text-[#57534E]">
-                            06:30 – 14:00 mỗi ngày
+                            06:00 – 21:00 mỗi ngày
                         </span>
                     </div>
 
@@ -104,6 +104,7 @@
                                     <option value="08:30-09:30">08:30 – 09:30 (Công sở)</option>
                                     <option value="09:30-11:00">09:30 – 11:00 (Thư thả)</option>
                                     <option value="11:00-14:00">11:00 – 14:00 (Trưa)</option>
+                                    <option value="14:00-21:00">14:00 – 21:00 (Chiều tối)</option>
                                 </select>
                             </div>
                         </div>
@@ -235,7 +236,7 @@
                                  class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
 
                             <!-- Translucent Top-Left Category Pill -->
-                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/88 text-[#1C1917] font-mono text-[11px] uppercase tracking-[0.12em]"
+                            <span class="absolute top-4 left-4 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/90 text-[#1C1917] font-mono text-[11px] uppercase tracking-[0.12em]"
                                   th:text="${e.combo} ? 'Combo tiết kiệm' : ${e.categoryName}">Cà phê</span>
 
                             <!-- Bottom-Right Quick-Add '+' Circular Button -->
@@ -401,17 +402,18 @@
                 </p>
 
                 <!-- Clean 2-Column Horizontal Architectural Branch Cards -->
-                <div th:unless="${#lists.isEmpty(branches)}" class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <div th:unless="${#lists.isEmpty(branches)}" class="grid grid-cols-1 md:grid-cols-2 gap-8"
+                     th:classappend="${#lists.size(branches) % 3 == 0} ? 'lg:grid-cols-3'">
                     <th:block th:each="b, st : ${branches}">
                         <!-- Open Branch -->
                         <a th:if="${b.open}" th:href="@{/menu(branchId=${b.branchId})}"
                            class="cursor-pointer group bg-white rounded-2xl overflow-hidden border border-stone-300/70 hover:border-[#1E4D35] shadow-[0_8px_30px_-15px_rgba(28,25,23,0.1)] hover:shadow-[0_18px_45px_-20px_rgba(30,77,53,0.22)] transition-all duration-300 flex flex-col">
                             <div class="relative aspect-[16/9] overflow-hidden bg-stone-200">
-                                <img th:src="${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85'"
+                                <img th:src="${!#strings.isEmpty(b.imageUrl)} ? ${b.imageUrl} : (${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85')"
                                      th:alt="${b.branchName}"
                                      class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700 ease-out">
                                 <div class="absolute inset-0 bg-gradient-to-t from-[#181512]/45 via-transparent to-transparent"></div>
-                                <span class="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/92 text-[#1E4D35] font-mono text-[11px] uppercase tracking-[0.12em]">
+                                <span class="absolute top-4 left-4 inline-flex items-center gap-2 px-3 py-1 rounded-full backdrop-blur-md bg-[#F7F4EF]/95 text-[#1E4D35] font-mono text-[11px] uppercase tracking-[0.12em]">
                                     <span class="w-1.5 h-1.5 rounded-full bg-[#1E4D35]" aria-hidden="true"></span>
                                     Đang nhận đơn
                                 </span>
@@ -446,7 +448,7 @@
                         <div th:unless="${b.open}"
                              class="bg-white/60 rounded-2xl overflow-hidden border border-stone-300/60 flex flex-col opacity-75">
                             <div class="relative aspect-[16/9] overflow-hidden bg-stone-200">
-                                <img th:src="${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85'"
+                                <img th:src="${!#strings.isEmpty(b.imageUrl)} ? ${b.imageUrl} : (${st.index % 2 == 0} ? 'https://images.unsplash.com/photo-1554118811-1e0d58224f24?auto=format&fit=crop&w=1200&q=85' : 'https://images.unsplash.com/photo-1445116572660-236099ec97a0?auto=format&fit=crop&w=1200&q=85')"
                                      th:alt="${b.branchName}"
                                      class="w-full h-full object-cover grayscale">
                                 <span class="absolute top-4 left-4 inline-flex items-center px-3 py-1 rounded-full bg-[#BA1A1A]/90 text-white font-mono text-[11px] uppercase tracking-[0.12em]">

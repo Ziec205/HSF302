@@ -1,5 +1,12 @@
 package com.morningleaf.mvc.controller.customer.menu;
 
+import java.util.Map;
+import java.util.HashMap;
+import java.math.BigDecimal;
+import jakarta.servlet.http.HttpSession;
+import com.morningleaf.mvc.service.order.CartService;
+import com.morningleaf.mvc.dto.order.request.CartLine;
+import com.morningleaf.mvc.dto.order.request.Cart;
 import com.morningleaf.mvc.config.AppSettings;
 import com.morningleaf.mvc.dto.branch.request.BranchDTO;
 import com.morningleaf.mvc.dto.menu.request.DishMediaDTO;
@@ -32,19 +39,23 @@ public class MenuController {
     private final BranchMenuService branchMenuService;
     private final DishMediaService dishMediaService;
     private final AppSettings appSettings;
+    private final CartService cartService;
 
-    public MenuController(BranchService branchService, BranchMenuService branchMenuService, DishMediaService dishMediaService, AppSettings appSettings) {
+    public MenuController(BranchService branchService, BranchMenuService branchMenuService, DishMediaService dishMediaService, AppSettings appSettings,
+                          CartService cartService) {
         this.branchService = branchService;
         this.branchMenuService = branchMenuService;
         this.dishMediaService = dishMediaService;
         this.appSettings = appSettings;
+        this.cartService = cartService;
     }
 
     @GetMapping("/menu")
     public String menu(@RequestParam(required = false) Integer branchId,
                        @RequestParam(required = false) String tab,
                        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate day,
-                       Model model) {
+                       HttpSession session, Model model) {
+        Cart cart = session.getAttribute(Cart.SESSION_KEY) instanceof Cart saved ? saved : new Cart();
 
         List<BranchDTO> openBranches = new ArrayList<>();
         for (Branch branch : branchService.findOpen()) {
@@ -57,7 +68,8 @@ public class MenuController {
                 model.addAttribute("noBranch", true);
                 return "customer/menu/list";
             }
-            branchId = openBranches.get(0).getBranchId();
+            // Come back to the branch the customer is already ordering from.
+            branchId = cart.isEmpty() || cart.getBranchId() == null ? openBranches.get(0).getBranchId() : cart.getBranchId();
         }
         Branch branch = branchService.getById(branchId);
 
@@ -73,14 +85,17 @@ public class MenuController {
             selectedDay = days.get(0);
         }
 
-        List<MenuEntryView> entries = new ArrayList<>();
-        for (MenuEntryView entry : branchMenuService.buildMenu(branch, selectedDay)) {
-            if (selectedTab.equals(TAB_ALL)) {
-                entries.add(entry);
-            } else if (selectedTab.equals(entry.getGroup())) {
-                entries.add(entry);
+        // Every item is sent; the tabs only show or hide them in the page, so changing tab is instant.
+        List<MenuEntryView> entries = branchMenuService.buildMenu(branch, selectedDay);
+
+        Map<String, Integer> cartQuantities = new HashMap<>();
+        if (branch.getBranchId().equals(cart.getBranchId())) {
+            for (CartLine line : cart.getLines()) {
+                cartQuantities.put(line.getType() + "-" + line.getRefId(), line.getQuantity());
             }
         }
+        model.addAttribute("cartQuantities", cartQuantities);
+        model.addAttribute("cartTotal", cart.isEmpty() ? BigDecimal.ZERO : cartService.price(cart, LocalDate.now()).getTotal());
 
         model.addAttribute("branch", branchService.toDto(branch));
         model.addAttribute("branchHours", branch.getHoursLabel());

@@ -18,32 +18,13 @@
             </div>
             <h1 class="page-title">Bảng điều khiển vận hành quản trị</h1>
             <p class="page-subtitle"
-               th:text="'Tổng quan hiệu suất ' + ${days} + ' ngày gần nhất (' + ${#temporals.format(from, 'dd/MM')} + ' – ' + ${#temporals.format(today, 'dd/MM/yyyy')} + ') trên toàn hệ thống Morning Leaf Cafe.'">
-                Tổng quan hiệu suất 7 ngày gần nhất trên toàn hệ thống Morning Leaf Cafe.
+               th:text="'Tổng quan hiệu suất ' + ${periodLabel} + ' (' + ${#temporals.format(from, 'dd/MM')} + ' – ' + ${#temporals.format(to, 'dd/MM/yyyy')} + ') trên toàn hệ thống Morning Leaf Cafe.'">
+                Tổng quan hiệu suất 7 ngày qua trên toàn hệ thống Morning Leaf Cafe.
             </p>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <!-- Period selector segmented control -->
-            <div class="inline-flex items-center rounded-full bg-surface-container-low border border-outline-variant p-1" role="group" aria-label="Chọn khoảng thời gian thống kê">
-                <a th:href="@{/admin(days=7)}"
-                   class="px-3.5 py-1.5 rounded-full text-label-md font-label transition-colors"
-                   th:classappend="${days == 7} ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'">
-                    7 ngày
-                </a>
-                <a th:href="@{/admin(days=14)}"
-                   class="px-3.5 py-1.5 rounded-full text-label-md font-label transition-colors"
-                   th:classappend="${days == 14} ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'">
-                    14 ngày
-                </a>
-                <a th:href="@{/admin(days=30)}"
-                   class="px-3.5 py-1.5 rounded-full text-label-md font-label transition-colors"
-                   th:classappend="${days == 30} ? 'bg-primary text-on-primary shadow-sm' : 'text-on-surface-variant hover:text-primary'">
-                    30 ngày
-                </a>
-            </div>
-
-            <a th:href="@{/admin/reports(from=${from}, to=${today})}" class="btn btn-secondary">
+            <a th:href="@{/admin/reports(from=${from}, to=${to})}" class="btn btn-secondary">
                 <span class="material-symbols-outlined" aria-hidden="true">analytics</span> Báo cáo chi tiết
             </a>
             <a th:href="@{/admin/vouchers}" class="btn btn-primary">
@@ -66,7 +47,7 @@
                 </span>
             </div>
             <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
-                <span th:text="'Lũy kế ' + ${days} + ' ngày'">Lũy kế 7 ngày</span>
+                <span th:text="'Lũy kế (' + ${periodLabel} + ')'">Lũy kế (7 ngày qua)</span>
                 <span class="font-mono font-semibold text-on-surface" th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
             </div>
         </article>
@@ -83,7 +64,7 @@
                 </span>
             </div>
             <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
-                <span th:text="'Kỳ ' + ${days} + ' ngày'">Kỳ 7 ngày</span>
+                <span th:text="${periodLabel}">7 ngày qua</span>
                 <span class="font-mono font-semibold text-on-surface"
                       th:text="${report.completedOrders} + ' hoàn thành / ' + ${report.totalOrders} + ' tổng đơn'">0 hoàn thành / 0 tổng đơn</span>
             </div>
@@ -137,7 +118,7 @@
                 </span>
             </div>
             <div class="pt-3 border-t border-outline-variant flex items-center justify-between text-label-sm text-on-surface-variant">
-                <span th:text="'Đã hoàn (' + ${days} + ' ngày): ' + ${@fmt.vnd(report.totalRefunded)}">Đã hoàn: 0 ₫</span>
+                <span th:text="'Đã hoàn (' + ${periodLabel} + '): ' + ${@fmt.vnd(report.totalRefunded)}">Đã hoàn: 0 ₫</span>
                 <a th:href="@{/admin/finance}" class="text-primary font-semibold hover:underline">Tài chính →</a>
             </div>
         </article>
@@ -183,23 +164,122 @@
         </article>
     </section>
 
-    <!-- Charts Row 1: Revenue & Orders Trend (8 cols) + Order Status Doughnut (4 cols) -->
-    <section aria-label="Biểu đồ xu hướng và trạng thái đơn hàng" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
-        <!-- Combined Bar + Line Chart: Daily Revenue & Orders -->
+    <!-- Charts Row 1: KiotViet-style Net Revenue Card (8 cols) + Order Status Doughnut (4 cols) -->
+    <section aria-label="Biểu đồ doanh thu thuần và trạng thái đơn hàng" class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg">
+        <!-- KiotViet-style Net Revenue Card with 5-option dropdown & 3 tabs -->
         <article class="lg:col-span-8 card p-5 flex flex-col gap-4">
-            <div class="flex flex-wrap items-center justify-between gap-3">
-                <div>
-                    <h2 class="font-headline text-headline-sm text-on-surface">Xu hướng doanh thu &amp; đơn hàng</h2>
-                    <p class="page-subtitle" th:text="'Doanh thu thuần (cột) và tổng số đơn hàng (đường) trong ' + ${days} + ' ngày qua'">
-                        Doanh thu thuần và tổng số đơn hàng theo ngày
-                    </p>
+            <div class="flex flex-wrap items-start justify-between gap-3">
+                <div class="flex flex-col gap-1">
+                    <div class="inline-flex items-center gap-1.5">
+                        <h2 class="font-headline text-title-lg font-semibold text-on-surface">Doanh thu thuần</h2>
+                        <button type="button"
+                                class="inline-flex items-center justify-center text-on-surface-variant hover:text-primary transition-colors"
+                                title="Doanh thu thuần = Tổng tiền các đơn hoàn thành / đã giao trừ đi các khoản hoàn tiền đã xử lý."
+                                aria-label="Giải thích doanh thu thuần">
+                            <span class="material-symbols-outlined text-[18px]" aria-hidden="true">info</span>
+                        </button>
+                    </div>
+                    <div class="flex flex-wrap items-baseline gap-2">
+                        <span class="font-headline text-2xl sm:text-3xl font-bold text-on-surface tracking-tight"
+                              th:text="${@fmt.vnd(report.totalRevenue)}">0 ₫</span>
+                        <span class="text-body-sm text-on-surface-variant"
+                              th:text="'(' + ${report.completedOrders} + ' hóa đơn)'">(0 hóa đơn)</span>
+                    </div>
                 </div>
-                <div class="flex flex-wrap items-center gap-2">
-                    <span class="badge badge-success" th:text="'Doanh thu: ' + ${@fmt.vnd(report.totalRevenue)}">Doanh thu: 0 ₫</span>
-                    <span class="badge badge-lime" th:text="${report.totalOrders} + ' đơn'">0 đơn</span>
+
+                <!-- 5-option KiotViet period dropdown -->
+                <div class="relative" id="adminPeriodDropdownRoot">
+                    <button type="button"
+                            id="adminPeriodDropdownBtn"
+                            aria-haspopup="listbox"
+                            aria-expanded="false"
+                            aria-controls="adminPeriodDropdownMenu"
+                            class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container border border-outline-variant text-label-md font-label text-on-surface transition-colors focus:outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary">
+                        <span th:text="${periodLabel}">7 ngày qua</span>
+                        <span class="material-symbols-outlined text-[18px] text-on-surface-variant transition-transform" id="adminPeriodDropdownChevron" aria-hidden="true">expand_more</span>
+                    </button>
+
+                    <div id="adminPeriodDropdownMenu"
+                         role="listbox"
+                         aria-label="Chọn khoảng thời gian"
+                         class="hidden absolute right-0 mt-1.5 w-44 rounded-xl bg-white border border-outline-variant shadow-lg py-1.5 z-30">
+                        <a th:href="@{/admin(period='today')}"
+                           role="option"
+                           th:attr="aria-selected=${period == 'today'}"
+                           class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                           th:classappend="${period == 'today'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                            <span>Hôm nay</span>
+                            <span th:if="${period == 'today'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                        </a>
+                        <a th:href="@{/admin(period='yesterday')}"
+                           role="option"
+                           th:attr="aria-selected=${period == 'yesterday'}"
+                           class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                           th:classappend="${period == 'yesterday'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                            <span>Hôm qua</span>
+                            <span th:if="${period == 'yesterday'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                        </a>
+                        <a th:href="@{/admin(period='7d')}"
+                           role="option"
+                           th:attr="aria-selected=${period == '7d'}"
+                           class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                           th:classappend="${period == '7d'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                            <span>7 ngày qua</span>
+                            <span th:if="${period == '7d'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                        </a>
+                        <a th:href="@{/admin(period='this_month')}"
+                           role="option"
+                           th:attr="aria-selected=${period == 'this_month'}"
+                           class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                           th:classappend="${period == 'this_month'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                            <span>Tháng này</span>
+                            <span th:if="${period == 'this_month'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                        </a>
+                        <a th:href="@{/admin(period='last_month')}"
+                           role="option"
+                           th:attr="aria-selected=${period == 'last_month'}"
+                           class="flex items-center justify-between px-3.5 py-2 text-body-sm transition-colors"
+                           th:classappend="${period == 'last_month'} ? 'bg-primary-container/60 text-primary font-semibold' : 'text-on-surface hover:bg-surface-container-low'">
+                            <span>Tháng trước</span>
+                            <span th:if="${period == 'last_month'}" class="material-symbols-outlined text-[18px] text-primary" aria-hidden="true">check</span>
+                        </a>
+                    </div>
                 </div>
             </div>
-            <div class="relative h-72 w-full">
+
+            <!-- 3 KiotViet-style Underline Tabs: Theo giờ | Theo ngày | Theo thứ -->
+            <div class="flex items-center gap-6 border-b border-outline-variant" role="tablist" aria-label="Chế độ xem doanh thu thuần">
+                <button type="button"
+                        role="tab"
+                        data-admin-rev-tab="hour"
+                        aria-selected="false"
+                        class="admin-rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+                    Theo giờ
+                </button>
+                <button type="button"
+                        role="tab"
+                        data-admin-rev-tab="day"
+                        aria-selected="true"
+                        class="admin-rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-primary text-primary font-semibold transition-colors cursor-pointer">
+                    Theo ngày
+                </button>
+                <button type="button"
+                        role="tab"
+                        data-admin-rev-tab="weekday"
+                        aria-selected="false"
+                        class="admin-rev-tab-btn pb-2.5 -mb-px text-label-md font-label border-b-2 border-transparent text-on-surface-variant hover:text-primary transition-colors cursor-pointer">
+                    Theo thứ
+                </button>
+            </div>
+
+            <div id="adminRevenueEmptyState"
+                 class="hidden flex-1 flex-col items-center justify-center text-center py-12 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
+                <span class="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">bar_chart</span>
+                <p class="font-title text-title-md text-on-surface">Chưa có dữ liệu doanh thu</p>
+                <p class="page-subtitle mt-1" th:text="'Chưa phát sinh đơn hàng trong ' + ${periodLabel} + '.'">Chưa phát sinh đơn hàng.</p>
+            </div>
+
+            <div id="adminRevenueChartWrap" class="relative h-72 w-full">
                 <canvas id="adminRevenueTrendChart"></canvas>
             </div>
         </article>
@@ -209,7 +289,7 @@
             <div class="flex items-center justify-between gap-2">
                 <div>
                     <h2 class="font-headline text-headline-sm text-on-surface">Cơ cấu trạng thái đơn</h2>
-                    <p class="page-subtitle" th:text="'Phân loại ' + ${report.totalOrders} + ' đơn trong ' + ${days} + ' ngày'">Phân loại đơn hàng</p>
+                    <p class="page-subtitle" th:text="'Phân loại ' + ${report.totalOrders} + ' đơn (' + ${periodLabel} + ')'">Phân loại đơn hàng</p>
                 </div>
             </div>
 
@@ -217,7 +297,7 @@
                  class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
                 <span class="material-symbols-outlined text-[40px] text-outline mb-2" aria-hidden="true">donut_large</span>
                 <p class="font-title text-title-md text-on-surface">Chưa có dữ liệu đơn hàng</p>
-                <p class="page-subtitle mt-1" th:text="'Chưa phát sinh đơn nào trong ' + ${days} + ' ngày qua.'">Chưa phát sinh đơn nào.</p>
+                <p class="page-subtitle mt-1" th:text="'Chưa phát sinh đơn nào trong ' + ${periodLabel} + '.'">Chưa phát sinh đơn nào.</p>
             </div>
 
             <div th:if="${!#lists.isEmpty(report.statusLabels)}" class="flex flex-col gap-3 flex-1 justify-between">
@@ -249,7 +329,7 @@
             <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                     <h2 class="font-headline text-headline-sm text-on-surface">So sánh doanh thu theo chi nhánh</h2>
-                    <p class="page-subtitle" th:text="'Doanh thu thuần của từng chi nhánh trong ' + ${days} + ' ngày qua'">So sánh chi nhánh</p>
+                    <p class="page-subtitle" th:text="'Doanh thu thuần của từng chi nhánh (' + ${periodLabel} + ')'">So sánh chi nhánh</p>
                 </div>
                 <span class="stat-label" th:text="${#lists.size(report.branchRows)} + ' chi nhánh'">3 chi nhánh</span>
             </div>
@@ -265,7 +345,7 @@
                     <h2 class="font-headline text-headline-sm text-on-surface">Mật độ đơn theo khung giờ nhận</h2>
                     <p class="page-subtitle">Giúp nhận diện khung giờ cao điểm toàn chuỗi</p>
                 </div>
-                <span class="badge badge-lime" th:text="${days} + ' ngày qua'">7 ngày qua</span>
+                <span class="badge badge-lime" th:text="${periodLabel}">7 ngày qua</span>
             </div>
             <div th:if="${#lists.isEmpty(report.slotLabels)}"
                  class="flex-1 flex flex-col items-center justify-center text-center py-10 px-4 rounded-lg bg-surface-container-low border border-dashed border-outline-variant">
@@ -286,7 +366,7 @@
             <div class="card-header">
                 <div>
                     <h2 class="card-title">Hiệu suất chi nhánh chi tiết</h2>
-                    <p class="page-subtitle" th:text="'Số liệu hôm nay &amp; lũy kế ' + ${days} + ' ngày'">Số liệu hôm nay &amp; lũy kế</p>
+                    <p class="page-subtitle" th:text="'Số liệu hôm nay &amp; lũy kế (' + ${periodLabel} + ')'">Số liệu hôm nay &amp; lũy kế</p>
                 </div>
                 <a th:href="@{/admin/branches}" class="text-label-md font-label text-primary hover:underline">Quản lý chi nhánh →</a>
             </div>
@@ -296,9 +376,9 @@
                     <tr>
                         <th>Chi nhánh</th>
                         <th>Trạng thái</th>
-                        <th class="text-right" th:text="'Đơn (' + ${days} + 'n)'">Đơn (7n)</th>
+                        <th class="text-right">Số đơn</th>
                         <th class="text-right">Hoàn thành</th>
-                        <th class="text-right" th:text="'Doanh thu (' + ${days} + 'n)'">Doanh thu (7n)</th>
+                        <th class="text-right">Doanh thu thuần</th>
                     </tr>
                     </thead>
                     <tbody>
@@ -307,7 +387,7 @@
                     </tr>
                     <tr th:each="b : ${report.branchRows}">
                         <td class="cell-strong">
-                            <a th:href="@{/admin/reports(branchId=${b.branchId}, from=${from}, to=${today})}"
+                            <a th:href="@{/admin/reports(branchId=${b.branchId}, from=${from}, to=${to})}"
                                class="text-on-surface hover:text-primary hover:underline" th:text="${b.branchName}">Morning Leaf - Quận 1</a>
                         </td>
                         <td th:switch="${b.status}">
@@ -329,7 +409,7 @@
             <div class="card-header">
                 <div>
                     <h2 class="card-title">Top 5 món &amp; combo bán chạy</h2>
-                    <p class="page-subtitle" th:text="'Xếp hạng theo số lượng trong ' + ${days} + ' ngày'">Xếp hạng theo số lượng</p>
+                    <p class="page-subtitle" th:text="'Xếp hạng theo số lượng (' + ${periodLabel} + ')'">Xếp hạng theo số lượng</p>
                 </div>
                 <a th:href="@{/admin/dishes}" class="text-label-md font-label text-primary hover:underline">Thực đơn →</a>
             </div>
@@ -460,53 +540,124 @@
             Chart.defaults.font.family = '"Be Vietnam Pro", sans-serif';
             Chart.defaults.color = '#49473E';
 
+            var currentPeriod = /*[[${period}]]*/ '7d';
             var dailyLabels = /*[[${report.dailyLabels}]]*/ [];
             var dailyRevenue = /*[[${report.dailyRevenue}]]*/ [];
             var dailyOrders = /*[[${report.dailyOrders}]]*/ [];
+            var hourlyLabels = /*[[${report.hourlyLabels}]]*/ [];
+            var hourlyRevenue = /*[[${report.hourlyRevenue}]]*/ [];
+            var hourlyOrders = /*[[${report.hourlyOrders}]]*/ [];
+            var weekdayLabels = /*[[${report.weekdayLabels}]]*/ [];
+            var weekdayRevenue = /*[[${report.weekdayRevenue}]]*/ [];
+            var weekdayOrders = /*[[${report.weekdayOrders}]]*/ [];
             var statusLabels = /*[[${report.statusLabels}]]*/ [];
             var statusCounts = /*[[${report.statusCounts}]]*/ [];
             var slotLabels = /*[[${report.slotLabels}]]*/ [];
             var slotCounts = /*[[${report.slotCounts}]]*/ [];
             var branchRows = /*[[${report.branchRows}]]*/ [];
 
+            // Period dropdown toggle + click outside + Escape
+            var ddRoot = document.getElementById('adminPeriodDropdownRoot');
+            var ddBtn = document.getElementById('adminPeriodDropdownBtn');
+            var ddMenu = document.getElementById('adminPeriodDropdownMenu');
+            var ddChevron = document.getElementById('adminPeriodDropdownChevron');
+            function setDropdownOpen(open) {
+                if (!ddBtn || !ddMenu) return;
+                ddMenu.classList.toggle('hidden', !open);
+                ddBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+                if (ddChevron) ddChevron.style.transform = open ? 'rotate(180deg)' : '';
+            }
+            if (ddBtn && ddMenu) {
+                ddBtn.addEventListener('click', function (e) {
+                    e.stopPropagation();
+                    setDropdownOpen(ddMenu.classList.contains('hidden'));
+                });
+                document.addEventListener('click', function (e) {
+                    if (ddRoot && !ddRoot.contains(e.target)) setDropdownOpen(false);
+                });
+                document.addEventListener('keydown', function (e) {
+                    if (e.key === 'Escape') setDropdownOpen(false);
+                });
+            }
+
             function fmtVndShort(v) {
                 var n = Number(v) || 0;
-                if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' tr ₫';
-                if (n >= 1000) return Math.round(n / 1000) + 'k ₫';
-                return n + ' ₫';
+                if (n === 0) return '0';
+                if (n >= 1000000) return (n / 1000000).toFixed(1).replace(/\.0$/, '') + ' Tr';
+                if (n >= 1000) return Math.round(n / 1000) + ' K';
+                return String(n);
             }
             function fmtVndFull(v) {
                 return (Number(v) || 0).toLocaleString('vi-VN') + ' ₫';
             }
 
-            // 1. Combined Revenue (Bar) + Orders (Line) Chart
+            // 1. KiotViet-style Net Revenue (Bar) + Orders (Line) Chart with 3 tabs
+            var revDatasets = {
+                hour: { labels: hourlyLabels, revenue: hourlyRevenue, orders: hourlyOrders },
+                day: { labels: dailyLabels, revenue: dailyRevenue, orders: dailyOrders },
+                weekday: { labels: weekdayLabels, revenue: weekdayRevenue, orders: weekdayOrders }
+            };
+            var defaultTab = (currentPeriod === 'today' || currentPeriod === 'yesterday') ? 'hour' : 'day';
             var revCtx = document.getElementById('adminRevenueTrendChart');
-            if (revCtx) {
-                new Chart(revCtx, {
+            var revWrap = document.getElementById('adminRevenueChartWrap');
+            var revEmpty = document.getElementById('adminRevenueEmptyState');
+            var revChart = null;
+
+            function renderRevenueTab(tabKey) {
+                var series = revDatasets[tabKey] || revDatasets.day;
+                var tabBtns = document.querySelectorAll('.admin-rev-tab-btn');
+                tabBtns.forEach(function (btn) {
+                    var active = btn.getAttribute('data-admin-rev-tab') === tabKey;
+                    btn.setAttribute('aria-selected', active ? 'true' : 'false');
+                    btn.classList.toggle('border-primary', active);
+                    btn.classList.toggle('text-primary', active);
+                    btn.classList.toggle('font-semibold', active);
+                    btn.classList.toggle('border-transparent', !active);
+                    btn.classList.toggle('text-on-surface-variant', !active);
+                });
+
+                var hasLabels = series.labels && series.labels.length > 0;
+                if (revWrap) revWrap.classList.toggle('hidden', !hasLabels);
+                if (revEmpty) {
+                    revEmpty.classList.toggle('hidden', hasLabels);
+                    revEmpty.classList.toggle('flex', !hasLabels);
+                }
+                if (!hasLabels || !revCtx) return;
+
+                if (revChart) {
+                    revChart.data.labels = series.labels;
+                    revChart.data.datasets[0].data = series.revenue;
+                    revChart.data.datasets[1].data = series.orders;
+                    revChart.update();
+                    return;
+                }
+
+                revChart = new Chart(revCtx, {
                     data: {
-                        labels: dailyLabels,
+                        labels: series.labels,
                         datasets: [
                             {
                                 type: 'bar',
                                 label: 'Doanh thu thuần (₫)',
-                                data: dailyRevenue,
+                                data: series.revenue,
                                 yAxisID: 'yRevenue',
-                                backgroundColor: 'rgba(17, 139, 80, 0.80)',
+                                backgroundColor: '#118B50',
                                 hoverBackgroundColor: '#006D3C',
-                                borderRadius: 8,
-                                maxBarThickness: 36,
+                                borderRadius: { topLeft: 8, topRight: 8, bottomLeft: 0, bottomRight: 0 },
+                                borderSkipped: 'bottom',
+                                maxBarThickness: 28,
                                 order: 2
                             },
                             {
                                 type: 'line',
                                 label: 'Số đơn hàng',
-                                data: dailyOrders,
+                                data: series.orders,
                                 yAxisID: 'yOrders',
                                 borderColor: '#B45309',
                                 backgroundColor: '#FBF6E9',
-                                borderWidth: 2.5,
-                                pointRadius: 4,
-                                pointHoverRadius: 6,
+                                borderWidth: 2.2,
+                                pointRadius: 3.5,
+                                pointHoverRadius: 5.5,
                                 pointBackgroundColor: '#B45309',
                                 tension: 0.35,
                                 order: 1
@@ -527,7 +678,7 @@
                                 callbacks: {
                                     label: function (ctx) {
                                         if (ctx.dataset.yAxisID === 'yRevenue') {
-                                            return ' Doanh thu: ' + fmtVndFull(ctx.parsed.y);
+                                            return ' Doanh thu thuần: ' + fmtVndFull(ctx.parsed.y);
                                         }
                                         return ' Đơn hàng: ' + ctx.parsed.y + ' đơn';
                                     }
@@ -540,13 +691,15 @@
                                 type: 'linear',
                                 position: 'left',
                                 beginAtZero: true,
-                                grid: { color: '#E7E2D6' },
+                                border: { display: false },
+                                grid: { color: '#E7E2D6', tickLength: 0 },
                                 ticks: { callback: fmtVndShort }
                             },
                             yOrders: {
                                 type: 'linear',
                                 position: 'right',
                                 beginAtZero: true,
+                                border: { display: false },
                                 grid: { drawOnChartArea: false },
                                 ticks: { precision: 0 }
                             }
@@ -554,6 +707,13 @@
                     }
                 });
             }
+
+            document.querySelectorAll('.admin-rev-tab-btn').forEach(function (btn) {
+                btn.addEventListener('click', function () {
+                    renderRevenueTab(btn.getAttribute('data-admin-rev-tab'));
+                });
+            });
+            renderRevenueTab(defaultTab);
 
             // 2. Order Status Doughnut Chart
             var statusCtx = document.getElementById('adminStatusChart');

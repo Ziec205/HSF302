@@ -42,6 +42,7 @@ import com.morningleaf.mvc.repository.order.OrderRepository;
 import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.account.AntiSpamService;
 import com.morningleaf.mvc.service.branch.SlotService;
+import com.morningleaf.mvc.service.inventory.StockService;
 import com.morningleaf.mvc.service.order.CartService;
 import com.morningleaf.mvc.service.order.DeliveryService;
 import com.morningleaf.mvc.service.order.OrderService;
@@ -86,6 +87,7 @@ public class OrderServiceImpl implements OrderService {
     private final PaymentService paymentService;
     private final AccountService accountService;
     private final DeliveryService deliveryService;
+    private final StockService stockService;
     // Implemented by other members (P6, V6, F9): looked up lazily so the app still starts before they are merged.
     private final ObjectProvider<CartService> cartServiceProvider;
     private final ObjectProvider<VoucherService> voucherServiceProvider;
@@ -96,6 +98,7 @@ public class OrderServiceImpl implements OrderService {
                             DishRepository dishRepository, ComboRepository comboRepository,
                             SlotService slotService, AppSettings settings, PaymentService paymentService,
                             AccountService accountService, DeliveryService deliveryService,
+                            StockService stockService,
                             ObjectProvider<CartService> cartServiceProvider,
                             ObjectProvider<VoucherService> voucherServiceProvider,
                             ObjectProvider<AntiSpamService> antiSpamServiceProvider) {
@@ -110,6 +113,7 @@ public class OrderServiceImpl implements OrderService {
         this.paymentService = paymentService;
         this.accountService = accountService;
         this.deliveryService = deliveryService;
+        this.stockService = stockService;
         this.cartServiceProvider = cartServiceProvider;
         this.voucherServiceProvider = voucherServiceProvider;
         this.antiSpamServiceProvider = antiSpamServiceProvider;
@@ -448,6 +452,7 @@ public class OrderServiceImpl implements OrderService {
             order.setPaymentStatus(OrderPaymentStatus.UNPAID);
         }
 
+        stockService.checkStockForNewOrder(order); // orders for today need the ingredients on the shelf now
         Order saved = orderRepository.save(order);
         if (voucher != null) {
             voucherService.markUsed(voucher, owner, saved);
@@ -685,6 +690,7 @@ public class OrderServiceImpl implements OrderService {
             order.setPaymentStatus(OrderPaymentStatus.UNPAID);
         }
 
+        stockService.checkStockForNewOrder(order); // orders for today need the ingredients on the shelf now
         Order saved = orderRepository.save(order);
         if (voucher != null) {
             voucherService.markUsed(voucher, customer, saved);
@@ -922,7 +928,12 @@ public class OrderServiceImpl implements OrderService {
         LocalDateTime now = LocalDateTime.now();
         assignStaff(order, user);
         switch (target) {
-            case CONFIRMED, PREPARING -> order.setStatus(target);
+            case CONFIRMED -> order.setStatus(OrderStatus.CONFIRMED);
+            case PREPARING -> {
+                // The kitchen starts cooking: take the recipe ingredients of the whole order (fails when stock is short).
+                stockService.useForOrder(order);
+                order.setStatus(OrderStatus.PREPARING);
+            }
             case READY -> {
                 order.setStatus(OrderStatus.READY);
                 order.setReadyAt(now);
@@ -1040,16 +1051,26 @@ public class OrderServiceImpl implements OrderService {
         orderRepository.save(order);
     }
 
-    /** Manager rejects a bulk order: the deposit is refunded and the customer gets a voucher. */
+    /** Manager rejects a bulk order: the deposit is refunded; a voucher too, except for a suspected fake order. */
     @Override
     @Transactional
-    public void rejectBulk(Account manager, Integer orderId, String reason) {
+    public boolean rejectBulk(Account manager, Integer orderId, RejectReason reasonCode, String note) {
+        if (reasonCode == null) {
+            throw new BusinessException("Vui lòng chọn lý do từ chối đơn số lượng lớn");
+        }
+        if (reasonCode == RejectReason.OTHER && (note == null || note.isBlank())) {
+            throw new BusinessException("Vui lòng nhập ghi chú khi chọn lý do \"Khác\"");
+        }
         Order order = getBulkAwaiting(manager, orderId);
-        String why = requireReason(reason, "Vui lòng nhập lý do từ chối đơn số lượng lớn");
+        String why = reasonCode.format(note);
         LocalDateTime now = LocalDateTime.now();
         refundAll(order, manager, "Đơn số lượng lớn bị từ chối: " + why);
         closeOrder(order, OrderStatus.REJECTED, "Đơn số lượng lớn bị từ chối: " + why, now);
-        issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION, "Xin lỗi bạn, đơn số lượng lớn " + order.getCode() + " đã bị từ chối");
+        if (!reasonCode.isEligibleForCompensationVoucher()) {
+            return false; // suspected fake order: refund only, no voucher
+        }
+        return issueVoucher(order, VoucherPurpose.CANCEL_COMPENSATION,
+                "Xin lỗi bạn, đơn số lượng lớn " + order.getCode() + " đã bị từ chối: " + why);
     }
 
     // ------------------------------------------------------------------ A5: scheduled jobs
@@ -1115,6 +1136,7 @@ public class OrderServiceImpl implements OrderService {
 
     /** Final status of an order that will not be picked up; the voucher goes back to the customer. */
     private void closeOrder(Order order, OrderStatus status, String reason, LocalDateTime now) {
+        stockService.returnForOrder(order); // gives back the ingredients if the kitchen had already started
         order.setStatus(status);
         order.setStatusReason(reason.length() > 500 ? reason.substring(0, 500) : reason);
         order.setCancelledAt(now);

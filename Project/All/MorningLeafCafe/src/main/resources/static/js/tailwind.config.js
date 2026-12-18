@@ -3,13 +3,13 @@ tailwind.config = {
     theme: {
         extend: {
             colors: {
-                'forest-green': '#118B50', 'sage-mint': '#5DB996', 'lime-yellow': '#E3F0AF', 'morning-cream': '#FBF6E9',
-                'primary': '#006D3C', 'on-primary': '#FFFFFF', 'primary-container': '#C2FFD1', 'on-primary-container': '#00210E',
+                'forest-green': '#143725', 'sage-mint': '#5DB996', 'lime-yellow': '#E3F0AF', 'morning-cream': '#FBF6E9',
+                'primary': '#1E4D35', 'on-primary': '#FFFFFF', 'primary-container': '#DFEBDD', 'on-primary-container': '#00210E',
                 'secondary': '#238666', 'on-secondary': '#060606', 'secondary-container': '#E3F0AF', 'on-secondary-container': '#171E00',
                 'tertiary': '#5DB996', 'on-tertiary': '#002116',
                 'surface': '#FFFFFF', 'surface-container-low': '#FBF6E9', 'surface-container': '#F5F0E4', 'surface-container-high': '#E7E2D6',
                 'on-surface': '#1D1C14', 'on-surface-variant': '#49473E', 'outline': '#7A776D', 'outline-variant': '#E7E2D6',
-                'success': '#118B50', 'warning': '#B45309', 'on-warning': '#FFFFFF',
+                'success': '#1E4D35', 'warning': '#B45309', 'on-warning': '#FFFFFF',
                 'error': '#BA1A1A', 'on-error': '#FFFFFF', 'error-container': '#FFDAD6', 'on-error-container': '#410002'
             },
             borderRadius: {'sm': '6px', 'DEFAULT': '12px', 'md': '16px', 'lg': '20px', 'xl': '24px', 'full': '9999px'},

@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 @Service
 @Transactional(readOnly=true)
@@ -95,6 +97,62 @@ public class CartServiceImpl implements CartService {
         //The customer confirmed on the page, so emptying the cart is expected here.
         cart.clear();
         cart.setBranchId(branchId);
+    }
+
+    @Override
+    public void setQuantity(Cart cart, Integer branchId, CartLine.Type type, Integer refId, int quantity) {
+        requireCart(cart);
+        CartLine line = cart.find(type, refId);
+        int current = line == null ? 0 : line.getQuantity();
+        if (quantity > current) {
+            add(cart, branchId, type, refId, quantity - current);
+            return;
+        }
+        cart.update(type, refId, quantity);
+        if (cart.isEmpty()) {
+            cart.clear();
+        }
+    }
+
+    @Override
+    public List<String> findNotSoldAt(Cart cart, Integer branchId) {
+        requireCart(cart);
+        Branch branch = findBranch(branchId);
+        List<String> names = new ArrayList<>();
+        for (CartLine line : cart.getLines()) {
+            if (!isSoldAt(branch, line)) {
+                names.add(itemName(line));
+            }
+        }
+        return names;
+    }
+
+    @Override
+    public List<String> moveToBranch(Cart cart, Integer branchId) {
+        List<String> removed = findNotSoldAt(cart, branchId);
+        Branch branch = findBranch(branchId);
+        if (!branch.isOpen()) {
+            throw new BusinessException(branch.getBranchName() + " hiện không nhận đơn.");
+        }
+        cart.getLines().removeIf(line -> !isSoldAt(branch, line));
+        cart.setBranchId(branchId);
+        return removed;
+    }
+
+    private boolean isSoldAt(Branch branch, CartLine line) {
+        try {
+            checkItemIsSold(branch, line.getType(), line.getRefId());
+            return true;
+        } catch (BusinessException | NotFoundException ex) {
+            return false;
+        }
+    }
+
+    private String itemName(CartLine line) {
+        if (line.getType() == CartLine.Type.DISH) {
+            return dishRepository.findById(line.getRefId()).map(Dish::getDishName).orElse("Món không xác định");
+        }
+        return comboRepository.findById(line.getRefId()).map(Combo::getComboName).orElse("Combo không xác định");
     }
 
     @Override
