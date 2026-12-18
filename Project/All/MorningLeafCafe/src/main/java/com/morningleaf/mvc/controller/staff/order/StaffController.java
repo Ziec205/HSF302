@@ -18,6 +18,7 @@ import com.morningleaf.mvc.service.account.AccountService;
 import com.morningleaf.mvc.service.branch.SlotService;
 import com.morningleaf.mvc.service.menu.BranchMenuService;
 import com.morningleaf.mvc.service.order.OrderService;
+import com.morningleaf.mvc.service.order.PackingService;
 import com.morningleaf.mvc.service.payment.PaymentService;
 import jakarta.validation.Valid;
 import org.springframework.format.annotation.DateTimeFormat;
@@ -52,17 +53,20 @@ public class StaffController {
     private final PaymentService paymentService;
     private final BranchMenuService branchMenuService;
     private final SlotService slotService;
+    private final PackingService packingService;
 
     public StaffController(AccountService accountService,
                            OrderService orderService,
                            PaymentService paymentService,
                            BranchMenuService branchMenuService,
-                           SlotService slotService) {
+                           SlotService slotService,
+                           PackingService packingService) {
         this.accountService = accountService;
         this.orderService = orderService;
         this.paymentService = paymentService;
         this.branchMenuService = branchMenuService;
         this.slotService = slotService;
+        this.packingService = packingService;
     }
 
     @GetMapping
@@ -198,6 +202,9 @@ public class StaffController {
         Account user = currentUser(principal);
         Order order = orderService.getForBranchUser(user, id);
         model.addAttribute("order", StaffOrderViewDTO.toDto(order, orderService.isLate(order)));
+        // "Mark ready" stays off until the kitchen has made every dish of the order.
+        model.addAttribute("kitchenReady", order.getStatus() != OrderStatus.PREPARING
+                || packingService.isReadyToPack(order.getBranch(), id));
         model.addAttribute("paymentMethods", PaymentMethod.availableMethods());
         model.addAttribute("failReasons", DeliveryFailReason.values());
         model.addAttribute("rejectReasons", RejectReason.values());
@@ -231,6 +238,11 @@ public class StaffController {
             }
             effectiveReason = rejectReasonCode.format(reason);
         }
+        // An order can be ready only when the kitchen has made all its dishes (packing page, order page and queue alike).
+        if (target == OrderStatus.READY
+                && user.getBranch() != null && !packingService.isReadyToPack(user.getBranch(), id)) {
+            throw new BusinessException("Bếp chưa làm đủ món cho đơn #" + id + ", chưa thể chuyển sang \"Đã sẵn sàng\".");
+        }
         orderService.changeStatus(user, id, target, effectiveReason);
         ra.addFlashAttribute("success", "Đơn #" + id + " đã chuyển sang \"" + target.getLabel() + "\".");
         if ("queue".equalsIgnoreCase(back)) {
@@ -241,6 +253,9 @@ public class StaffController {
                 ra.addAttribute("page", page);
             }
             return "redirect:/staff";
+        }
+        if ("packing".equalsIgnoreCase(back)) {
+            return "redirect:/staff/packing";
         }
         return "redirect:/staff/orders/" + id;
     }
