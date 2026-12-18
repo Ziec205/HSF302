@@ -51,7 +51,7 @@ public class SecurityConfig {
                         .requestMatchers("/manager/**").hasRole("MANAGER")
                         .requestMatchers("/staff/**").hasAnyRole("STAFF", "MANAGER")
                         .requestMatchers("/cart/**", "/checkout/**", "/payment/**").access(anonymousOrCustomer())
-                        .requestMatchers(HttpMethod.GET, "/orders/*").access(anonymousOrCustomer())
+                        .requestMatchers(HttpMethod.GET, "/orders/*", "/orders/*/invoice").access(anonymousOrCustomer())
                         .requestMatchers("/orders/**", "/recurring/**", "/vouchers/**").hasRole("CUSTOMER")
                         .anyRequest().authenticated())
                 .formLogin(form -> form

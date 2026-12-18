@@ -71,14 +71,7 @@ public class CustomerOrderController {
     public String detail(@PathVariable Integer id, @ModelAttribute("currentUser") Account customer,
                          HttpSession session, Model model) {
         boolean guest = (customer == null);
-        Account viewer = customer;
-        if (guest) {
-            if (!CheckoutController.isGuestOrderOwner(session, id)) {
-                throw new NotFoundException("Không tìm thấy đơn hàng");
-            }
-            viewer = accountService.getOrCreateWalkInCustomer();
-        }
-        Order order = orderService.getForCustomer(viewer, id); // other customers' orders -> 404
+        Order order = ownOrder(id, customer, session);
         boolean cancellable = !guest && CANCELLABLE.contains(order.getStatus());
         model.addAttribute("guest", guest);
         model.addAttribute("order", order);
@@ -95,6 +88,15 @@ public class CustomerOrderController {
         return "customer/order/detail";
     }
 
+    /** Printable invoice of the customer's own order (a guest may open the orders placed in this browser session). */
+    @GetMapping("/{id}/invoice")
+    public String invoice(@PathVariable Integer id, @ModelAttribute("currentUser") Account customer,
+                          HttpSession session, Model model) {
+        model.addAttribute("order", ownOrder(id, customer, session));
+        model.addAttribute("backUrl", "/orders/" + id);
+        return "order/invoice";
+    }
+
     @PostMapping("/{id}/cancel")
     public String cancel(@PathVariable Integer id, @ModelAttribute("currentUser") Account customer,
                          RedirectAttributes redirect) {
@@ -105,6 +107,18 @@ public class CustomerOrderController {
                 ? "Đã hủy đơn " + order.getCode() + ". Chi nhánh đang xử lý hoàn tiền cho bạn."
                 : "Đã hủy đơn " + order.getCode() + ".");
         return "redirect:/orders/" + id;
+    }
+
+    /** The order, only when it belongs to this customer, or to this guest's browser session; otherwise 404. */
+    private Order ownOrder(Integer id, Account customer, HttpSession session) {
+        Account viewer = customer;
+        if (customer == null) {
+            if (!CheckoutController.isGuestOrderOwner(session, id)) {
+                throw new NotFoundException("Không tìm thấy đơn hàng");
+            }
+            viewer = accountService.getOrCreateWalkInCustomer();
+        }
+        return orderService.getForCustomer(viewer, id); // other customers' orders -> 404
     }
 
     /**

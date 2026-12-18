@@ -10,6 +10,7 @@
         <div>
             <h2>Hóa đơn</h2>
             <p th:text="${placed} ? 'Mã đơn ' + ${order.code} : 'Mã đơn có sau khi đặt hàng'">Mã đơn #ML-0001</p>
+            <p th:if="${placed}" id="bill-order-date" th:text="'Ngày đặt ' + ${@fmt.dateTime(order.orderDate)}">Ngày đặt 17/12/2026 07:32</p>
         </div>
         <span th:if="${placed}" id="payment-status-badge" role="status" class="badge"
               th:classappend="${paid} ? 'badge-success' : 'badge-warning'"
@@ -76,7 +77,11 @@
     <dl th:with="voucherOff=${placed ? order.voucherDiscount : (stage == 'checkout' and giftDishName == null ? voucherDiscount : null)}">
         <div><dt>Tạm tính</dt><dd th:text="${@fmt.vnd(placed ? order.subTotal : cart.total)}">110.000 ₫</dd></div>
         <div><dt>Ưu đãi đặt trước</dt><dd id="bill-preorder" th:text="${placed and order.preOrderDiscount.signum() > 0} ? '−' + ${@fmt.vnd(order.preOrderDiscount)} : '—'">—</dd></div>
-        <div><dt>Voucher</dt><dd th:text="${voucherOff != null and voucherOff.signum() > 0} ? '−' + ${@fmt.vnd(voucherOff)} : '—'">—</dd></div>
+        <!--/* A Buy X Get Y voucher takes no money off: its gift is the 0 ₫ line in the table above. */-->
+        <div th:with="giftVoucher=${placed ? (order.voucher != null and order.voucher.buyXGetY) : (stage == 'checkout' and giftDishName != null)}">
+            <dt>Voucher</dt>
+            <dd th:text="${giftVoucher} ? 'Tặng kèm món' : (${voucherOff != null and voucherOff.signum() > 0} ? '−' + ${@fmt.vnd(voucherOff)} : '—')">—</dd>
+        </div>
         <div><dt>Phí giao hàng</dt><dd id="fee" th:text="${placed and order.delivery} ? ${@fmt.vnd(order.deliveryFee)} : '—'">—</dd></div>
         <div class="bill-total"><dt>Thành tiền</dt><dd id="total" th:text="${@fmt.vnd(placed ? order.totalAmount : cart.total)}">110.000 ₫</dd></div>
         <th:block th:with="now=${placed ? (payment != null ? (payment.paymentType.name() == 'DEPOSIT' ? payment.amount : null) : (order.remainingAmount.signum() > 0 ? order.paidAmount : null)) : (depositOrder ? depositAmount : null)}">

@@ -29,7 +29,12 @@
                 &bull; <span th:text="${order.branchName}">Branch</span>
             </p>
         </div>
-        <a th:href="@{/staff}" class="btn btn-secondary">&larr; Quay lại hàng đợi</a>
+        <div class="flex flex-wrap gap-2">
+            <a th:href="@{/staff/orders/{id}/invoice(id=${order.orderId})}" class="btn btn-secondary">
+                <span class="material-symbols-outlined" aria-hidden="true">receipt_long</span> In hóa đơn
+            </a>
+            <a th:href="@{/staff}" class="btn btn-secondary">&larr; Quay lại hàng đợi</a>
+        </div>
     </header>
 
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter-lg items-start">

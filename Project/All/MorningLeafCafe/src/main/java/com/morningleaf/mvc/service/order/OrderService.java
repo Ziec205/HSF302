@@ -8,6 +8,7 @@ import com.morningleaf.mvc.entity.branch.Branch;
 import com.morningleaf.mvc.entity.order.DeliveryFailReason;
 import com.morningleaf.mvc.entity.order.Order;
 import com.morningleaf.mvc.entity.order.OrderStatus;
+import com.morningleaf.mvc.entity.order.RejectReason;
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
@@ -58,7 +59,11 @@ public interface OrderService {
     
     void approveBulk(Account manager, Integer orderId);
 
-    void rejectBulk(Account manager, Integer orderId, String reason);
+    /**
+     * Rejects a bulk order with one of the standard reasons (note required for OTHER): the deposit is refunded,
+     * and the customer gets a compensation voucher unless the reason is SUSPECTED_FAKE. Returns true when a voucher was issued.
+     */
+    boolean rejectBulk(Account manager, Integer orderId, RejectReason reasonCode, String note);
 
     
     int expireUnpaidOrders();
