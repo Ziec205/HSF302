@@ -721,6 +721,8 @@
             // 3. Items Sold by Pickup Slot Bar Chart
             var slotCtx = document.getElementById('managerSlotItemsChart');
             if (slotCtx && slotLabels.length > 0) {
+                var slotPalette = ['#006D3C', '#118B50', '#2E9E6B', '#5DB996', '#84CC16', '#C0D725', '#EAB308', '#F59E0B', '#D97706', '#0D9488', '#0284C7', '#4F46E5'];
+                var slotColors = slotLabels.map(function (_, i) { return slotPalette[i % slotPalette.length]; });
                 new Chart(slotCtx, {
                     type: 'bar',
                     data: {
@@ -728,10 +730,12 @@
                         datasets: [{
                             label: 'Số lượng món bán',
                             data: slotItemCounts,
-                            backgroundColor: 'rgba(93, 185, 150, 0.85)',
-                            hoverBackgroundColor: '#118B50',
-                            borderRadius: 6,
-                            maxBarThickness: 36
+                            backgroundColor: slotColors,
+                            borderColor: '#FFFFFF',
+                            borderWidth: 1,
+                            borderRadius: { topLeft: 4, topRight: 4 },
+                            barPercentage: 1.0,
+                            categoryPercentage: 1.0
                         }]
                     },
                     options: {
