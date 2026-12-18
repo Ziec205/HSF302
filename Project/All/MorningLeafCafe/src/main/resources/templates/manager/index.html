@@ -728,13 +728,19 @@
                     afterDatasetsDraw: function (chart) {
                         var c = chart.ctx;
                         c.save();
-                        c.font = '600 12px monospace';
-                        c.fillStyle = '#1D1C14';
+                        c.font = '700 12px monospace';
                         c.textAlign = 'center';
-                        c.textBaseline = 'bottom';
                         chart.getDatasetMeta(0).data.forEach(function (bar, idx) {
                             var val = chart.data.datasets[0].data[idx];
-                            if (val != null) {
+                            if (val == null) return;
+                            var barHeight = Math.abs(bar.base - bar.y);
+                            if (barHeight >= 22) {
+                                c.fillStyle = '#FFFFFF';
+                                c.textBaseline = 'middle';
+                                c.fillText(String(val), bar.x, (bar.y + bar.base) / 2);
+                            } else {
+                                c.fillStyle = '#1D1C14';
+                                c.textBaseline = 'bottom';
                                 c.fillText(String(val), bar.x, bar.y - 4);
                             }
                         });
